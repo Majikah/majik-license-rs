@@ -504,3 +504,10 @@ The names below are the source Vitest case descriptions observed in the TypeScri
 - limits.test.ts → tests/unit/limits.rs: protocol defaults, stricter overrides, hard-ceiling rejection, malformed/unknown dynamic configuration, and immutable resolved limits.
 
 These suites are implemented in the current core-foundation PR. They remain unchecked until cargo fmt, Clippy, and cargo test have been run on the branch.
+
+
+## Foundational shared domain types — implementation added, local verification pending
+
+The Rust equivalents for common identifiers/JSON values, signature policy, acceptance policy, subject proof policy, audience context, entitlement scope/grants, license constraints, public-key descriptors/bindings, issuer identity/trust records, subject identity, and validity/time context are in `src/core/types/`. The focused assertions are in `tests/unit/core_types.rs`.
+
+This is a foundational type slice, not completion of the public API type-contract suite or the corresponding source behavior suites. Provider traits, document/proof aggregates, metadata generics, and validation behavior remain open. Serde derives are convenience representations only; they are not the normative strict JSON or deterministic-CBOR implementation.

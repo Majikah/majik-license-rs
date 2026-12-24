@@ -25,7 +25,7 @@ This file is the live acceptance ledger for the Rust port. Do not mark an item c
 
 ## Core types and models
 
-- [ ] Port all shared types and discriminated unions.
+- [ ] Port all shared types and discriminated unions (initial identity and policy primitives implemented in PR #4; remaining protocol, proof, metadata, and provider contracts pending local verification).
 - [ ] Port stable typed error codes, categories, context, and causes (implementation added; test verification pending).
 - [ ] Port immutable draft/document model behavior.
 - [ ] Port protocol and schema descriptors.
