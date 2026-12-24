@@ -60,7 +60,7 @@ fn v1_signing_purpose_bytes_match_every_published_domain_vector() {
         "../vectors/phase6-v1-conformance-vectors.json"
     ))
     .unwrap();
-    assert_eq!(vectors.domain_vectors.len(), 8);
+    assert_eq!(vectors.domain_vectors.len(), 7);
     for vector in vectors.domain_vectors {
         let purpose = purpose(&vector.id).expect("known domain identifier");
         assert_eq!(purpose.domain(), vector.domain, "domain {}", vector.id);
@@ -111,4 +111,12 @@ fn v1_payload_canonicalizer_maps_only_declared_public_keys_to_cbor_bytes() {
     let binding = array_item(field(subject, "keyBindings"), 0);
     let key = array_item(field(binding, "keys"), 0);
     assert_eq!(field(key, "publicKey"), &Value::Bytes(b"abc".to_vec()));
+}
+
+#[test]
+fn activation_enrollment_purpose_has_its_own_domain_even_without_a_published_shared_vector() {
+    assert_eq!(
+        V1SigningPurpose::ActivationEnrollment.domain().as_bytes(),
+        b"MJKLIC:ACTIVATION-ENROLLMENT:V1\\0"
+    );
 }

@@ -130,9 +130,9 @@ All 36 source test files must have Rust counterparts. Track suite-level completi
 - Version tuple extraction reads only the declared MJKLIC format/protocol/payload-schema/container fields from normalized JSON or decoded CBOR.
 - The version-neutral protocol handler and dispatcher snapshot supported version declarations, reject invalid/duplicate registrations, and resolve the exact tuple without protocol fallback.
 - The V1 handler delegates to the existing payload/document validators, schema-specific wire mapper, deterministic-CBOR canonicalizer, and immutable document model.
-- All eight V1 signature-purpose domains are explicit constants and purpose values. The language-neutral vector set now includes activation-enrollment as the eighth purpose.
+- All eight V1 signature-purpose domains are explicit constants and purpose values. The shared language-neutral fixture remains aligned with TypeScript's seven published domain vectors; activation-enrollment has a dedicated Rust assertion until the source fixture publishes that vector.
 - The factory exposes validated draft creation (generic, single-user, multi-user, perpetual), JSON/CBOR parsing and serialization, and explicit byte-format selection.
 - The root facade supports V1 plus additional future-version handlers, checks model/document version descriptor agreement, and dispatches decoded JSON/CBOR without fallback.
-- Focused Rust tests cover exact dispatch, registration validation/snapshots, factory profiles and round trips, root routing, and all signing-purpose vectors.
+- Focused Rust tests cover exact dispatch, registration validation/snapshots, factory profiles and round trips, root routing, the seven published signing-purpose vectors, and the separate activation-enrollment domain assertion.
 - Signing, issuer lifecycle, recipient acceptance, and verification remain out of scope for Phase 4. No dependencies, lockfile, or CI workflows are added.
 - These tests are initial Phase 4 parity coverage only. All mandatory Cargo and source-case verification gates remain unchecked until run successfully.

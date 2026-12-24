@@ -25,23 +25,13 @@ use serde_json::Value;
 use std::sync::Arc;
 
 /// Configuration for the root SDK, including codecs, limits, and protocol handlers.
+#[derive(Default)]
 pub struct MajikLicenseOptions {
     pub codecs: LicenseDocumentCodecs,
     pub limits: Option<LicenseLimitsOverrides>,
     pub additional_protocol_handlers: Vec<Arc<dyn ProtocolHandler>>,
     /// Optional replacement for the default V1 payload canonicalizer.
     pub v1_canonicalizer: Option<Arc<dyn V1PayloadCanonicalizer>>,
-}
-
-impl Default for MajikLicenseOptions {
-    fn default() -> Self {
-        Self {
-            codecs: LicenseDocumentCodecs::default(),
-            limits: None,
-            additional_protocol_handlers: Vec::new(),
-            v1_canonicalizer: None,
-        }
-    }
 }
 
 /// Explicit V1 construction and parsing facade.

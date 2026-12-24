@@ -579,9 +579,10 @@ Rust coverage: `tests/unit/factory.rs`.
 Rust coverage: `tests/unit/root_orchestrator.rs`.
 
 ### V1 canonical purpose bytes
-- publishes all eight V1 purpose constants, including activation-enrollment
-- verifies exact UTF-8 domain bytes (including terminal NUL) and concatenated domain-plus-payload bytes against the shared language-neutral vectors
+- exposes all eight V1 purpose constants, including activation-enrollment
+- verifies the seven domain vectors currently published by the TypeScript shared fixture, including exact UTF-8 bytes and domain-plus-payload transcripts
+- separately asserts the activation-enrollment domain constant and its terminal NUL; it is not added to the shared vector set until the TypeScript fixture publishes it
 
-Rust coverage: `tests/unit/canonical_purpose.rs`; vector extension in `tests/vectors/phase6-v1-conformance-vectors.json`.
+Rust coverage: `tests/unit/canonical_purpose.rs`; shared source vectors remain in `tests/vectors/phase6-v1-conformance-vectors.json`.
 
 These are focused Phase 4 implementation tests, not a claim that every TypeScript assertion has been ported. Cargo fmt, Clippy, all-feature tests, and remaining source-case parity review are pending.
