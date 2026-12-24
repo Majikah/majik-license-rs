@@ -3,8 +3,7 @@ mod helpers;
 use serde_json::Value;
 use std::collections::HashSet;
 
-const SOURCE_VECTORS: &str =
-    include_str!("vectors/phase6-v1-conformance-vectors.json");
+const SOURCE_VECTORS: &str = include_str!("vectors/phase6-v1-conformance-vectors.json");
 const SOURCE_PARITY: &str = include_str!("TEST_PARITY.md");
 
 #[test]
@@ -112,14 +111,9 @@ fn source_suite_inventory_is_contiguous_and_complete() {
 
 #[test]
 fn subject_enrollment_test_material_is_deterministic() {
-    use helpers::subject_enrollment::{
-        deterministic_challenge_nonce, SUBJECT_ENROLLMENT_DOMAIN,
-    };
+    use helpers::subject_enrollment::{deterministic_challenge_nonce, SUBJECT_ENROLLMENT_DOMAIN};
 
-    assert_eq!(
-        SUBJECT_ENROLLMENT_DOMAIN,
-        b"MJKLIC:SUBJECT-ENROLLMENT:V1\0"
-    );
+    assert_eq!(SUBJECT_ENROLLMENT_DOMAIN, b"MJKLIC:SUBJECT-ENROLLMENT:V1\0");
 
     let first = deterministic_challenge_nonce(7);
     assert_eq!(first, [7; 32]);
