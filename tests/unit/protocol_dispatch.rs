@@ -53,13 +53,6 @@ impl ProtocolHandler for TestHandler {
     ) -> Result<Vec<u8>, ProtocolError> {
         Ok(vec![self.protocol as u8])
     }
-    fn decode_wire_document(
-        &self,
-        _input: CborValue,
-        _limits: majik_license::core::limits::LicenseLimits,
-    ) -> Result<Value, ProtocolError> {
-        Err(MajikLicenseConfigurationError::new("wire decode is not part of this test").into())
-    }
     fn create_model(
         &self,
         _input: &Value,
