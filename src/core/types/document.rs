@@ -37,4 +37,5 @@ pub enum LicenseDocumentInput {
     Document(Box<MjklicDocumentV1>),
     Bytes(Vec<u8>),
     JsonText(String),
+    Json(serde_json::Value),
 }

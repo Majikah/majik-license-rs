@@ -62,7 +62,7 @@ pub const MJKLIC_V1_CBOR_OPTIONS: CborEncodeOptions = CborEncodeOptions {
 };
 
 /// Port for a deterministic-CBOR implementation.
-pub trait DeterministicCborCodec {
+pub trait DeterministicCborCodec: Send + Sync {
     fn encode(
         &self,
         value: &CborValue,
