@@ -1,0 +1,116 @@
+# MajikLicense Rust Port — Checklist
+
+This file is the live acceptance ledger for the Rust port. Do not mark an item complete based only on code presence; attach test or review evidence.
+
+## Repository initialization
+
+- [x] Create the Rust repository bootstrap commit.
+- [x] Establish a feature branch for initialization.
+- [x] Add Cargo package manifest and Rust module skeleton.
+- [x] Add Masterplan, README, Roadmap, Checklist, and PR template.
+- [x] Add approved Superpowers design and implementation plan.
+- [x] Add a complete TypeScript Vitest suite-to-Rust parity inventory.
+- [x] Keep CI workflows out of the initialization PR.
+- [ ] Run cargo fmt, Clippy, and Cargo tests once a Rust toolchain is available.
+
+## Compatibility and source audit
+
+- [ ] Inventory every exported TypeScript symbol and method signature.
+- [ ] Inventory every TypeScript test case and expected assertion.
+- [ ] Extract shared TypeScript fixtures and conformance vectors.
+- [ ] Record all MJKLIC V1 domain-separation byte strings.
+- [ ] Record all schema fields, wire mappings, and protocol hard ceilings.
+- [ ] Record all TypeScript dependency-to-Rust dependency mappings.
+- [ ] Review the Rust public API against API_REFERENCE.md.
+
+## Core types and models
+
+- [ ] Port all shared types and discriminated unions.
+- [ ] Port stable typed error codes, categories, context, and causes.
+- [ ] Port immutable draft/document model behavior.
+- [ ] Port protocol and schema descriptors.
+- [ ] Port validation guards, metadata, limits, and relationship checks.
+- [ ] Implement non-cloneable secret wrappers and zeroization policy.
+- [ ] Ensure secret types cannot be accidentally formatted or serialized.
+
+## Serialization and protocol
+
+- [ ] Implement strict JSON duplicate-key detection.
+- [ ] Implement bounded JSON parsing and normalized serialization.
+- [ ] Implement RFC 8949 core-deterministic CBOR encoding.
+- [ ] Implement strict CBOR preflight scanning.
+- [ ] Implement V1 CBOR wire mapping and public-key byte-field conversion.
+- [ ] Implement exact .mjklic one-item container behavior.
+- [ ] Implement canonical V1 payload bytes and every purpose domain.
+- [ ] Implement exact version tuple dispatch with no fallback.
+- [ ] Verify all published TypeScript vectors byte-for-byte.
+
+## Cryptographic adapters and lifecycle
+
+- [ ] Implement Majik Key provider adapter using local key handles.
+- [ ] Implement Majik Signature V2 adapter using native Rust SDK APIs.
+- [ ] Preserve signer identity, full public descriptor, algorithm order, and algorithm allowlists.
+- [ ] Preserve exact hybrid signature completeness requirements.
+- [ ] Implement detached proof, seal, and finalization adapter boundaries.
+- [ ] Implement validated factory APIs.
+- [ ] Implement issuer issue, collect, finalize, and generated-key flow.
+- [ ] Implement recipient acceptance and independent issuer trust resolution.
+- [ ] Keep recovery material separate from license data and ordinary provider outputs.
+
+## Proofs, activation, and verification
+
+- [ ] Implement subject enrollment proof and one-time challenge consumption.
+- [ ] Implement subject-session proof and replay handling.
+- [ ] Implement registered-device proof and device registry requirements.
+- [ ] Implement detached activation receipt verification.
+- [ ] Implement atomic activation challenge consumption and seat contract.
+- [ ] Implement structured verifier and independent issuer trust.
+- [ ] Implement validity and exact expiry-boundary checks.
+- [ ] Implement revocation binding, freshness, and fail-closed behavior.
+- [ ] Implement critical extension evaluation and fail-closed behavior.
+- [ ] Implement runtime usability and entitlement gating.
+
+## CLI and packaging
+
+- [ ] Port CLI provider loading, validation, output, and error handling.
+- [ ] Keep CLI optional behind the cli Cargo feature.
+- [ ] Preserve CLI commands and lifecycle semantics.
+- [ ] Add installation, usage, security, and API documentation.
+- [ ] Verify library builds without default features.
+- [ ] Verify CLI builds when explicitly enabled.
+- [ ] Review package metadata and release readiness.
+
+## Test parity register
+
+All 36 source test files must have Rust counterparts. Track suite-level completion in tests/TEST_PARITY.md.
+
+- [ ] 4 CLI suites
+- [ ] 1 E2E lifecycle suite
+- [ ] 1 fuzz/mutation suite
+- [ ] 1 public API type-contract suite
+- [ ] 29 unit suites
+- [ ] Fixture and helper parity
+- [ ] Shared conformance-vector parity
+- [ ] TypeScript-to-Rust document interoperability
+- [ ] Rust-to-TypeScript document interoperability
+
+## Mandatory verification
+
+- [ ] cargo fmt --all
+- [ ] cargo fmt --all -- --check
+- [ ] cargo clippy --all-targets --all-features -- -D warnings
+- [ ] cargo test --all-features
+- [ ] Targeted tests run before every implementation commit.
+- [ ] Full suite rerun after any test or implementation change.
+- [ ] No CI workflow added without a separate explicit request.
+
+## Release gate
+
+- [ ] No known critical or important security findings.
+- [ ] No missing source test scenarios.
+- [ ] No byte-level interoperability differences.
+- [ ] No secret-bearing serialization path.
+- [ ] No parser downgrade or protocol fallback.
+- [ ] Threat model and residual risks reviewed.
+- [ ] README and API reference reflect implemented behavior, not roadmap promises.
+- [ ] Release readiness approved.

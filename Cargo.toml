@@ -1,0 +1,49 @@
+[package]
+name = "majik-license"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "Apache-2.0"
+description = "Native Rust SDK for issuing, accepting, finalizing, and verifying cryptographically authenticated software licenses."
+repository = "https://github.com/Majikah/majik-license-rs"
+homepage = "https://majikah.solutions"
+readme = "README.md"
+keywords = ["software-licensing", "license-verification", "cryptography", "deterministic-cbor", "post-quantum"]
+categories = ["cryptography", "authentication"]
+
+[lib]
+name = "majik_license"
+crate-type = ["lib"]
+
+[features]
+default = []
+# The CLI remains opt-in so library consumers do not compile command-line dependencies.
+cli = ["dep:clap"]
+
+[dependencies]
+majik-key = "1.4.0"
+majik-signature = "2.3.0"
+base64 = "0.23.1"
+ciborium = "0.2.2"
+clap = { version = "4.6.10", features = ["derive"], optional = true }
+getrandom = "0.4.4"
+jiff = "1.1.1"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["arbitrary_precision"] }
+sha2 = "0.11.3"
+thiserror = "2.0.21"
+uuid = { version = "1.29.3", features = ["v4", "serde"] }
+zeroize = { version = "1.9.2", features = ["derive"] }
+
+[dev-dependencies]
+hex = "0.4"
+tempfile = "3"
+
+[profile.test]
+opt-level = 3
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[lints.rust]
+unsafe_code = "forbid"
