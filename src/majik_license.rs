@@ -14,11 +14,11 @@ use crate::core::model::{MajikLicenseDraft, VersionedLicenseDocumentModel};
 use crate::core::types::document::LicenseDocumentInput;
 use crate::core::validation::error::CoreValidationError;
 use crate::factory::{FactoryOptions, LicenseDocumentCodecs, MajikLicenseFactory};
+use crate::protocol::v1::MajikLicenseV1Handler;
 use crate::protocol::{
     MajikLicenseProtocolDispatcher, ProtocolError, ProtocolHandler, ProtocolModelContext,
     ProtocolVersionDescriptor, RegisteredProtocolHandler, V1PayloadCanonicalizer,
 };
-use crate::protocol::v1::MajikLicenseV1Handler;
 use crate::serialization::json::StrictJsonDecodeOptions;
 use ciborium::value::Value as CborValue;
 use serde_json::Value;
@@ -122,15 +122,12 @@ impl MajikLicense {
         )?);
 
         let v1_handler = Arc::new(match options.v1_canonicalizer.clone() {
-            Some(canonicalizer) => {
-                MajikLicenseV1Handler::with_canonicalizer(canonicalizer)
-            }
+            Some(canonicalizer) => MajikLicenseV1Handler::with_canonicalizer(canonicalizer),
             None => MajikLicenseV1Handler::new(options.codecs.cbor.clone()),
         });
         let v1_handler_trait: Arc<dyn ProtocolHandler> = v1_handler.clone();
 
-        let mut handlers =
-            Vec::with_capacity(1 + options.additional_protocol_handlers.len());
+        let mut handlers = Vec::with_capacity(1 + options.additional_protocol_handlers.len());
         handlers.push(v1_handler_trait);
         handlers.extend(options.additional_protocol_handlers);
 
@@ -182,9 +179,7 @@ impl MajikLicense {
         .validate()?;
 
         let document = model.to_json_value().map_err(|error| {
-            MajikLicenseInputError::new(format!(
-                "Unable to inspect versioned model: {error}"
-            ))
+            MajikLicenseInputError::new(format!("Unable to inspect versioned model: {error}"))
         })?;
         if Self::get_protocol_descriptor(&document)? != declared {
             return Err(MajikLicenseInputError::new(
@@ -217,10 +212,7 @@ impl MajikLicense {
             .require(Self::get_protocol_descriptor(input)?)
     }
 
-    pub fn create_draft(
-        &self,
-        input: &Value,
-    ) -> Result<MajikLicenseDraft, CoreValidationError> {
+    pub fn create_draft(&self, input: &Value) -> Result<MajikLicenseDraft, CoreValidationError> {
         self.v1.create_draft(input)
     }
 
@@ -361,9 +353,7 @@ impl MajikLicense {
         match input {
             LicenseDocumentInput::Document(document) => {
                 let json = serde_json::to_value(*document).map_err(|error| {
-                    MajikLicenseInputError::new(format!(
-                        "Document serialization failed: {error}"
-                    ))
+                    MajikLicenseInputError::new(format!("Document serialization failed: {error}"))
                 })?;
                 self.from_json(&json)
             }
@@ -380,9 +370,7 @@ impl MajikLicense {
     ) -> Result<Box<dyn VersionedLicenseDocumentModel>, ProtocolError> {
         let descriptor = Self::get_model_protocol_descriptor(model)?;
         let document = model.to_json_value().map_err(|error| {
-            MajikLicenseInputError::new(format!(
-                "Unable to read versioned model document: {error}"
-            ))
+            MajikLicenseInputError::new(format!("Unable to read versioned model document: {error}"))
         })?;
         if Self::get_protocol_descriptor(&document)? != descriptor {
             return Err(MajikLicenseInputError::new(

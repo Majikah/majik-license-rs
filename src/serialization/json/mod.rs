@@ -9,12 +9,20 @@ pub use strict_json::{StrictJsonCodecV1, StrictJsonDecodeOptions};
 
 /// Injectable strict JSON codec used for secondary interchange and parsing.
 pub trait StrictJsonCodec: Send + Sync {
-    fn decode(&self, text: &str, options: StrictJsonDecodeOptions) -> Result<Value, MajikLicenseCodecError>;
+    fn decode(
+        &self,
+        text: &str,
+        options: StrictJsonDecodeOptions,
+    ) -> Result<Value, MajikLicenseCodecError>;
     fn encode(&self, value: &Value) -> Result<String, MajikLicenseCodecError>;
 }
 
 impl StrictJsonCodec for StrictJsonCodecV1 {
-    fn decode(&self, text: &str, options: StrictJsonDecodeOptions) -> Result<Value, MajikLicenseCodecError> {
+    fn decode(
+        &self,
+        text: &str,
+        options: StrictJsonDecodeOptions,
+    ) -> Result<Value, MajikLicenseCodecError> {
         StrictJsonCodecV1::decode(self, text, options)
     }
 

@@ -48,14 +48,46 @@ impl StdError for ProtocolError {
         }
     }
 }
-impl From<MajikLicenseInputError> for ProtocolError { fn from(e: MajikLicenseInputError) -> Self { Self::Input(e) } }
-impl From<MajikLicenseParseError> for ProtocolError { fn from(e: MajikLicenseParseError) -> Self { Self::Parse(e) } }
-impl From<MajikLicenseLimitError> for ProtocolError { fn from(e: MajikLicenseLimitError) -> Self { Self::Limit(e) } }
-impl From<MajikLicenseSchemaError> for ProtocolError { fn from(e: MajikLicenseSchemaError) -> Self { Self::Schema(e) } }
-impl From<MajikLicenseConfigurationError> for ProtocolError { fn from(e: MajikLicenseConfigurationError) -> Self { Self::Configuration(e) } }
-impl From<MajikLicenseUnsupportedVersionError> for ProtocolError { fn from(e: MajikLicenseUnsupportedVersionError) -> Self { Self::UnsupportedVersion(e) } }
-impl From<CoreValidationError> for ProtocolError { fn from(e: CoreValidationError) -> Self { Self::Validation(e) } }
-impl From<MajikLicenseCodecError> for ProtocolError { fn from(e: MajikLicenseCodecError) -> Self { Self::Codec(e) } }
+impl From<MajikLicenseInputError> for ProtocolError {
+    fn from(e: MajikLicenseInputError) -> Self {
+        Self::Input(e)
+    }
+}
+impl From<MajikLicenseParseError> for ProtocolError {
+    fn from(e: MajikLicenseParseError) -> Self {
+        Self::Parse(e)
+    }
+}
+impl From<MajikLicenseLimitError> for ProtocolError {
+    fn from(e: MajikLicenseLimitError) -> Self {
+        Self::Limit(e)
+    }
+}
+impl From<MajikLicenseSchemaError> for ProtocolError {
+    fn from(e: MajikLicenseSchemaError) -> Self {
+        Self::Schema(e)
+    }
+}
+impl From<MajikLicenseConfigurationError> for ProtocolError {
+    fn from(e: MajikLicenseConfigurationError) -> Self {
+        Self::Configuration(e)
+    }
+}
+impl From<MajikLicenseUnsupportedVersionError> for ProtocolError {
+    fn from(e: MajikLicenseUnsupportedVersionError) -> Self {
+        Self::UnsupportedVersion(e)
+    }
+}
+impl From<CoreValidationError> for ProtocolError {
+    fn from(e: CoreValidationError) -> Self {
+        Self::Validation(e)
+    }
+}
+impl From<MajikLicenseCodecError> for ProtocolError {
+    fn from(e: MajikLicenseCodecError) -> Self {
+        Self::Codec(e)
+    }
+}
 impl From<LicenseLimitsError> for ProtocolError {
     fn from(e: LicenseLimitsError) -> Self {
         match e {

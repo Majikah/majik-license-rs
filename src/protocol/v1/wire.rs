@@ -5,9 +5,9 @@
 
 use crate::core::cbor::CborValue;
 use crate::core::errors::{MajikLicenseCodecError, MajikLicenseInputError, MajikLicenseParseError};
+use crate::core::limits::LicenseLimits;
 use crate::core::types::document::MjklicDocumentV1;
 use crate::core::types::proofs::LicenseDigest;
-use crate::core::limits::LicenseLimits;
 use crate::core::validation::document::validate_license_document_v1_with_limits;
 use crate::core::validation::validate_license_document_v1;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -508,10 +508,8 @@ impl MajikLicenseV1WireMapper {
     ) -> Result<CborValue, MajikLicenseCodecError> {
         let payload_json = serde_json::to_value(payload)
             .map_err(|error| codec_input(format!("Payload serialization failed: {error}")))?;
-        let wrapper_json = JsonValue::Object(Map::from_iter([(
-            "payload".to_owned(),
-            payload_json,
-        )]));
+        let wrapper_json =
+            JsonValue::Object(Map::from_iter([("payload".to_owned(), payload_json)]));
         let mut wrapper = json_to_cbor(&wrapper_json, "payload", 0)?;
         map_subject_key_bindings(&mut wrapper, false)?;
         let wire_payload = cbor_map_field(&wrapper, "payload", "document")?.clone();

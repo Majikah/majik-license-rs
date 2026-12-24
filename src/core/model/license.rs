@@ -190,9 +190,14 @@ impl LicenseDocumentModel for MajikLicense {
     }
 }
 
-
 impl crate::core::model::types::VersionedLicenseDocumentModel for MajikLicense {
-    fn protocol_descriptor(&self) -> SchemaVersionDescriptor { MajikLicense::protocol_descriptor(self) }
-    fn to_json_value(&self) -> Result<Value, serde_json::Error> { serde_json::to_value(&self.document) }
-    fn as_any(&self) -> &dyn std::any::Any { self }
+    fn protocol_descriptor(&self) -> SchemaVersionDescriptor {
+        MajikLicense::protocol_descriptor(self)
+    }
+    fn to_json_value(&self) -> Result<Value, serde_json::Error> {
+        serde_json::to_value(&self.document)
+    }
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
 }

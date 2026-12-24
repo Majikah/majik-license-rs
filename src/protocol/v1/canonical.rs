@@ -21,8 +21,14 @@ pub const MJKLIC_V1_ACTIVATION_ENROLLMENT_DOMAIN: &str = "MJKLIC:ACTIVATION-ENRO
 /// Protocol-defined signature purposes. Domain strings include their terminal NUL byte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum V1SigningPurpose {
-    LicensePayload, RecipientAcceptance, Finalization, ActivationReceipt,
-    SubjectSession, DeviceSession, SubjectEnrollment, ActivationEnrollment,
+    LicensePayload,
+    RecipientAcceptance,
+    Finalization,
+    ActivationReceipt,
+    SubjectSession,
+    DeviceSession,
+    SubjectEnrollment,
+    ActivationEnrollment,
 }
 impl V1SigningPurpose {
     pub const fn domain(self) -> &'static str {
@@ -53,7 +59,9 @@ pub struct DeterministicCborV1PayloadCanonicalizer {
     cbor: Arc<dyn DeterministicCborCodec>,
 }
 impl DeterministicCborV1PayloadCanonicalizer {
-    pub fn new(cbor: Arc<dyn DeterministicCborCodec>) -> Self { Self { cbor } }
+    pub fn new(cbor: Arc<dyn DeterministicCborCodec>) -> Self {
+        Self { cbor }
+    }
 
     pub fn encode(&self, input: &Value, limits: LicenseLimits) -> Result<Vec<u8>, ProtocolError> {
         let payload = validate_license_payload_v1_with_limits(input, &limits)?;
@@ -62,7 +70,8 @@ impl DeterministicCborV1PayloadCanonicalizer {
         if bytes.is_empty() || bytes.len() > limits.max_payload_bytes() {
             return Err(MajikLicenseLimitError::new(
                 "Canonical V1 payload exceeds the configured payload-size limit",
-            ).into());
+            )
+            .into());
         }
         Ok(bytes)
     }

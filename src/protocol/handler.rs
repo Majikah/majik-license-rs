@@ -205,13 +205,7 @@ fn json_to_cbor(
                 budget.consume_bytes(limits, key.len(), &format!("{field}.{key} key"))?;
                 entries.push((
                     CborValue::Text(key.clone()),
-                    json_to_cbor(
-                        value,
-                        &format!("{field}.{key}"),
-                        depth + 1,
-                        limits,
-                        budget,
-                    )?,
+                    json_to_cbor(value, &format!("{field}.{key}"), depth + 1, limits, budget)?,
                 ));
             }
             Ok(CborValue::Map(entries))
@@ -249,10 +243,10 @@ fn cbor_to_json(
             } else if let Ok(value) = u64::try_from(integer) {
                 Ok(Value::Number(Number::from(value)))
             } else {
-                Err(MajikLicenseInputError::new(format!(
-                    "{field} contains an unsupported integer"
-                ))
-                .into())
+                Err(
+                    MajikLicenseInputError::new(format!("{field} contains an unsupported integer"))
+                        .into(),
+                )
             }
         }
         CborValue::Text(value) => {
@@ -299,13 +293,7 @@ fn cbor_to_json(
                 budget.consume_bytes(limits, key.len(), &format!("{field}.{key} key"))?;
                 result.insert(
                     key.clone(),
-                    cbor_to_json(
-                        value,
-                        &format!("{field}.{key}"),
-                        depth + 1,
-                        limits,
-                        budget,
-                    )?,
+                    cbor_to_json(value, &format!("{field}.{key}"), depth + 1, limits, budget)?,
                 );
             }
             Ok(Value::Object(result))
@@ -314,9 +302,9 @@ fn cbor_to_json(
             "{field} contains a byte string that requires a protocol-specific wire decoder"
         ))
         .into()),
-        CborValue::Float(_) | CborValue::Tag(_, _) => Err(MajikLicenseInputError::new(
-            format!("{field} contains a value outside the MJKLIC JSON data model"),
-        )
+        CborValue::Float(_) | CborValue::Tag(_, _) => Err(MajikLicenseInputError::new(format!(
+            "{field} contains a value outside the MJKLIC JSON data model"
+        ))
         .into()),
         _ => Err(MajikLicenseInputError::new(format!(
             "{field} contains an unsupported CBOR simple value"

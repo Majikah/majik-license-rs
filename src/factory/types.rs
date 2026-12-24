@@ -12,10 +12,7 @@ pub struct LicenseDocumentCodecs {
 }
 
 impl LicenseDocumentCodecs {
-    pub fn new(
-        cbor: Arc<dyn DeterministicCborCodec>,
-        json: Arc<dyn StrictJsonCodec>,
-    ) -> Self {
+    pub fn new(cbor: Arc<dyn DeterministicCborCodec>, json: Arc<dyn StrictJsonCodec>) -> Self {
         Self { cbor, json }
     }
 }

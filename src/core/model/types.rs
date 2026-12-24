@@ -25,7 +25,6 @@ pub trait LicenseDocumentModel {
     fn payload(&self) -> &Self::Payload;
 }
 
-
 /// Object-safe immutable model contract shared by protocol generations.
 pub trait VersionedLicenseDocumentModel: Send + Sync {
     fn protocol_descriptor(&self) -> SchemaVersionDescriptor;
