@@ -46,14 +46,18 @@ pub struct StrictJsonCodecV1 {
 
 impl Default for StrictJsonCodecV1 {
     fn default() -> Self {
-        Self { limits: DEFAULT_LICENSE_LIMITS }
+        Self {
+            limits: DEFAULT_LICENSE_LIMITS,
+        }
     }
 }
 
 impl StrictJsonCodecV1 {
     /// Construct a codec with the protocol defaults.
     pub const fn new() -> Self {
-        Self { limits: DEFAULT_LICENSE_LIMITS }
+        Self {
+            limits: DEFAULT_LICENSE_LIMITS,
+        }
     }
 
     /// Construct a codec with application limits that cannot exceed protocol ceilings.
@@ -115,8 +119,12 @@ impl StrictJsonCodecV1 {
 
 fn map_limits_error(error: crate::core::limits::LicenseLimitsError) -> MajikLicenseCodecError {
     match error {
-        crate::core::limits::LicenseLimitsError::Input(error) => MajikLicenseCodecError::Input(error),
-        crate::core::limits::LicenseLimitsError::Limit(error) => MajikLicenseCodecError::Limit(error),
+        crate::core::limits::LicenseLimitsError::Input(error) => {
+            MajikLicenseCodecError::Input(error)
+        }
+        crate::core::limits::LicenseLimitsError::Limit(error) => {
+            MajikLicenseCodecError::Limit(error)
+        }
     }
 }
 
@@ -125,17 +133,37 @@ fn stricter_limits(
     requested: LicenseLimits,
 ) -> Result<LicenseLimits, MajikLicenseCodecError> {
     let overrides = LicenseLimitsOverrides {
-        max_document_bytes: Some(configured.max_document_bytes().min(requested.max_document_bytes()) as u64),
-        max_payload_bytes: Some(configured.max_payload_bytes().min(requested.max_payload_bytes()) as u64),
+        max_document_bytes: Some(
+            configured
+                .max_document_bytes()
+                .min(requested.max_document_bytes()) as u64,
+        ),
+        max_payload_bytes: Some(
+            configured
+                .max_payload_bytes()
+                .min(requested.max_payload_bytes()) as u64,
+        ),
         max_subjects: Some(configured.max_subjects().min(requested.max_subjects()) as u64),
-        max_signature_proofs: Some(configured.max_signature_proofs().min(requested.max_signature_proofs()) as u64),
+        max_signature_proofs: Some(
+            configured
+                .max_signature_proofs()
+                .min(requested.max_signature_proofs()) as u64,
+        ),
         max_entitlements_per_collection: Some(
-            configured.max_entitlements_per_collection().min(requested.max_entitlements_per_collection()) as u64,
+            configured
+                .max_entitlements_per_collection()
+                .min(requested.max_entitlements_per_collection()) as u64,
         ),
         max_metadata_string_bytes: Some(
-            configured.max_metadata_string_bytes().min(requested.max_metadata_string_bytes()) as u64,
+            configured
+                .max_metadata_string_bytes()
+                .min(requested.max_metadata_string_bytes()) as u64,
         ),
-        max_nesting_depth: Some(configured.max_nesting_depth().min(requested.max_nesting_depth()) as u64),
+        max_nesting_depth: Some(
+            configured
+                .max_nesting_depth()
+                .min(requested.max_nesting_depth()) as u64,
+        ),
         max_extensions: Some(configured.max_extensions().min(requested.max_extensions()) as u64),
         max_nodes: Some(configured.max_nodes().min(requested.max_nodes()) as u64),
     };
@@ -193,10 +221,9 @@ fn check_key(key: &str, limits: LicenseLimits) -> Result<(), MajikLicenseCodecEr
         .into());
     }
     if matches!(key, "__proto__" | "prototype" | "constructor") {
-        return Err(MajikLicenseInputError::new(
-            "JSON object contains a prototype-sensitive key",
-        )
-        .into());
+        return Err(
+            MajikLicenseInputError::new("JSON object contains a prototype-sensitive key").into(),
+        );
     }
     Ok(())
 }
@@ -213,16 +240,14 @@ fn normalize_number(number: &Number, field: &str) -> Result<Value, MajikLicenseC
         }
     }
     let Some(value) = number.as_f64() else {
-        return Err(MajikLicenseInputError::new(format!(
-            "{field} must be a finite safe integer"
-        ))
-        .into());
+        return Err(
+            MajikLicenseInputError::new(format!("{field} must be a finite safe integer")).into(),
+        );
     };
     if !value.is_finite() || value.fract() != 0.0 || value.abs() > MAX_SAFE_INTEGER as f64 {
-        return Err(MajikLicenseInputError::new(format!(
-            "{field} must be a finite safe integer"
-        ))
-        .into());
+        return Err(
+            MajikLicenseInputError::new(format!("{field} must be a finite safe integer")).into(),
+        );
     }
     Ok(Value::Number(Number::from(value as i64)))
 }
@@ -276,13 +301,7 @@ fn normalize_json(
                 check_key(key, limits)?;
                 result.insert(
                     key.clone(),
-                    normalize_json(
-                        item,
-                        limits,
-                        &format!("{path}.{key}"),
-                        depth + 1,
-                        budget,
-                    )?,
+                    normalize_json(item, limits, &format!("{path}.{key}"), depth + 1, budget)?,
                 );
             }
             Ok(Value::Object(result))
@@ -320,15 +339,14 @@ impl<'a> Parser<'a> {
     }
 
     fn fail<T>(&self, message: &str) -> Result<T, MajikLicenseCodecError> {
-        Err(MajikLicenseParseError::new(format!(
-            "{message} at JSON byte {}",
-            self.offset
-        ))
-        .into())
+        Err(MajikLicenseParseError::new(format!("{message} at JSON byte {}", self.offset)).into())
     }
 
     fn skip_whitespace(&mut self) {
-        while matches!(self.bytes.get(self.offset), Some(b' ' | b'\t' | b'\n' | b'\r')) {
+        while matches!(
+            self.bytes.get(self.offset),
+            Some(b' ' | b'\t' | b'\n' | b'\r')
+        ) {
             self.offset += 1;
         }
     }

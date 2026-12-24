@@ -4,9 +4,7 @@
 //! to CBOR byte strings. Arbitrary metadata strings are never heuristically decoded.
 
 use crate::core::cbor::CborValue;
-use crate::core::errors::{
-    MajikLicenseCodecError, MajikLicenseInputError, MajikLicenseParseError,
-};
+use crate::core::errors::{MajikLicenseCodecError, MajikLicenseInputError, MajikLicenseParseError};
 use crate::core::types::document::MjklicDocumentV1;
 use crate::core::types::proofs::LicenseDigest;
 use crate::core::validation::validate_license_document_v1;
@@ -15,9 +13,7 @@ use base64::Engine as _;
 use ciborium::value::Value;
 use majik_signature::core::hash::{MajikHash, MajikHashCBOR, MajikHashJSON};
 use majik_signature::protocol::v2::types::MultiSigEnvelopeV2JSON;
-use majik_signature::{
-    MajikSignatureEnvelopeV2, MajikSignatureRecordV2, MajikSignatureV2JSON,
-};
+use majik_signature::{MajikSignatureEnvelopeV2, MajikSignatureRecordV2, MajikSignatureV2JSON};
 use serde_json::{Map, Number, Value as JsonValue};
 
 fn codec_input(message: impl Into<String>) -> MajikLicenseCodecError {
@@ -33,7 +29,9 @@ fn decode_library_cbor(bytes: &[u8], field: &str) -> Result<Value, MajikLicenseC
     let value = ciborium::de::from_reader(&mut remaining)
         .map_err(|error| codec_input(format!("{field} CBOR conversion failed: {error}")))?;
     if !remaining.is_empty() {
-        return Err(codec_input(format!("{field} CBOR conversion produced trailing data")));
+        return Err(codec_input(format!(
+            "{field} CBOR conversion produced trailing data"
+        )));
     }
     Ok(value)
 }
@@ -51,19 +49,27 @@ fn signature_record_to_wire(input: &JsonValue) -> Result<CborValue, MajikLicense
     let record = MajikSignatureRecordV2::from_json(record)
         .map_err(|error| codec_input(format!("Invalid Majik Signature V2 record: {error}")))?;
     decode_library_cbor(
-        &record
-            .to_cbor()
-            .map_err(|error| codec_input(format!("Majik Signature V2 record encoding failed: {error}")))?,
+        &record.to_cbor().map_err(|error| {
+            codec_input(format!(
+                "Majik Signature V2 record encoding failed: {error}"
+            ))
+        })?,
         "Majik Signature V2 record",
     )
 }
 
 fn signature_record_from_wire(input: &CborValue) -> Result<JsonValue, MajikLicenseCodecError> {
     let bytes = encode_library_cbor(input, "Majik Signature V2 record")?;
-    let record = MajikSignatureRecordV2::from_cbor(&bytes)
-        .map_err(|error| codec_parse(format!("Invalid Majik Signature V2 record in CBOR: {error}")))?;
-    serde_json::to_value(record.to_json())
-        .map_err(|error| codec_parse(format!("Majik Signature V2 record normalization failed: {error}")))
+    let record = MajikSignatureRecordV2::from_cbor(&bytes).map_err(|error| {
+        codec_parse(format!(
+            "Invalid Majik Signature V2 record in CBOR: {error}"
+        ))
+    })?;
+    serde_json::to_value(record.to_json()).map_err(|error| {
+        codec_parse(format!(
+            "Majik Signature V2 record normalization failed: {error}"
+        ))
+    })
 }
 
 fn signature_envelope_to_wire(input: &JsonValue) -> Result<CborValue, MajikLicenseCodecError> {
@@ -72,17 +78,25 @@ fn signature_envelope_to_wire(input: &JsonValue) -> Result<CborValue, MajikLicen
     let envelope = MajikSignatureEnvelopeV2::from_json(envelope_json)
         .map_err(|error| codec_input(format!("Invalid Majik Signature V2 envelope: {error}")))?;
     let bytes = envelope.to_cbor().map_err(|error| {
-        codec_input(format!("Majik Signature V2 envelope encoding failed: {error}"))
+        codec_input(format!(
+            "Majik Signature V2 envelope encoding failed: {error}"
+        ))
     })?;
     decode_library_cbor(&bytes, "Majik Signature V2 envelope")
 }
 
 fn signature_envelope_from_wire(input: &CborValue) -> Result<JsonValue, MajikLicenseCodecError> {
     let bytes = encode_library_cbor(input, "Majik Signature V2 envelope")?;
-    let envelope = MajikSignatureEnvelopeV2::from_cbor(&bytes)
-        .map_err(|error| codec_parse(format!("Invalid Majik Signature V2 envelope in CBOR: {error}")))?;
-    serde_json::to_value(envelope.to_json())
-        .map_err(|error| codec_parse(format!("Majik Signature V2 envelope normalization failed: {error}")))
+    let envelope = MajikSignatureEnvelopeV2::from_cbor(&bytes).map_err(|error| {
+        codec_parse(format!(
+            "Invalid Majik Signature V2 envelope in CBOR: {error}"
+        ))
+    })?;
+    serde_json::to_value(envelope.to_json()).map_err(|error| {
+        codec_parse(format!(
+            "Majik Signature V2 envelope normalization failed: {error}"
+        ))
+    })
 }
 
 fn digest_algorithm_to_signature(algorithm: &str) -> String {
@@ -149,12 +163,22 @@ fn digest_from_wire(input: &CborValue, field: &str) -> Result<JsonValue, MajikLi
     };
     let hash = match cbor_map_field(input, "hash", field)? {
         Value::Bytes(value) => value.clone(),
-        _ => return Err(codec_parse(format!("{field}.hash must be a CBOR byte string"))),
+        _ => {
+            return Err(codec_parse(format!(
+                "{field}.hash must be a CBOR byte string"
+            )))
+        }
     };
-    let parsed = MajikHash::from_cbor(&MajikHashCBOR { alg: algorithm, hash })
-        .map_err(|error| codec_parse(format!("{field} is an invalid MajikHash: {error}")))?;
+    let parsed = MajikHash::from_cbor(&MajikHashCBOR {
+        alg: algorithm,
+        hash,
+    })
+    .map_err(|error| codec_parse(format!("{field} is an invalid MajikHash: {error}")))?;
     let normalized = parsed.to_json();
-    let algorithm = normalized.alg.strip_prefix("hash:").unwrap_or(&normalized.alg);
+    let algorithm = normalized
+        .alg
+        .strip_prefix("hash:")
+        .unwrap_or(&normalized.alg);
     serde_json::to_value(LicenseDigest {
         algorithm: algorithm.to_owned(),
         value: normalized.hash,
@@ -162,9 +186,15 @@ fn digest_from_wire(input: &CborValue, field: &str) -> Result<JsonValue, MajikLi
     .map_err(|error| codec_parse(format!("{field} normalization failed: {error}")))
 }
 
-fn json_to_cbor(input: &JsonValue, field: &str, depth: usize) -> Result<CborValue, MajikLicenseCodecError> {
+fn json_to_cbor(
+    input: &JsonValue,
+    field: &str,
+    depth: usize,
+) -> Result<CborValue, MajikLicenseCodecError> {
     if depth > 16 {
-        return Err(codec_input(format!("{field} exceeds the maximum CBOR nesting depth")));
+        return Err(codec_input(format!(
+            "{field} exceeds the maximum CBOR nesting depth"
+        )));
     }
     match input {
         JsonValue::Null => Ok(Value::Null),
@@ -198,9 +228,15 @@ fn json_to_cbor(input: &JsonValue, field: &str, depth: usize) -> Result<CborValu
     }
 }
 
-fn cbor_to_json(input: &CborValue, field: &str, depth: usize) -> Result<JsonValue, MajikLicenseCodecError> {
+fn cbor_to_json(
+    input: &CborValue,
+    field: &str,
+    depth: usize,
+) -> Result<JsonValue, MajikLicenseCodecError> {
     if depth > 16 {
-        return Err(codec_parse(format!("{field} exceeds the maximum CBOR nesting depth")));
+        return Err(codec_parse(format!(
+            "{field} exceeds the maximum CBOR nesting depth"
+        )));
     }
     match input {
         Value::Null => Ok(JsonValue::Null),
@@ -212,7 +248,9 @@ fn cbor_to_json(input: &CborValue, field: &str, depth: usize) -> Result<JsonValu
             } else if let Ok(value) = u64::try_from(value) {
                 Ok(JsonValue::Number(Number::from(value)))
             } else {
-                Err(codec_parse(format!("{field} contains an unsupported CBOR integer")))
+                Err(codec_parse(format!(
+                    "{field} contains an unsupported CBOR integer"
+                )))
             }
         }
         Value::Text(value) => Ok(JsonValue::String(value.clone())),
@@ -258,7 +296,9 @@ fn public_key_to_cbor(value: &mut CborValue, field: &str) -> Result<(), MajikLic
         .decode(encoded.as_bytes())
         .map_err(|error| codec_input(format!("{field} is invalid base64url: {error}")))?;
     if URL_SAFE_NO_PAD.encode(&decoded) != *encoded {
-        return Err(codec_input(format!("{field} must use canonical unpadded base64url")));
+        return Err(codec_input(format!(
+            "{field} must use canonical unpadded base64url"
+        )));
     }
     *value = Value::Bytes(decoded);
     Ok(())
@@ -279,7 +319,9 @@ fn map_subject_key_bindings(
     let payload = cbor_map_field_mut(document, "payload", "document")?;
     let subjects = cbor_map_field_mut(payload, "subjects", "document.payload")?;
     let Value::Array(subjects) = subjects else {
-        return Err(codec_parse("document.payload.subjects must be a CBOR array"));
+        return Err(codec_parse(
+            "document.payload.subjects must be a CBOR array",
+        ));
     };
     for (subject_index, subject) in subjects.iter_mut().enumerate() {
         let bindings = match subject {
@@ -363,23 +405,26 @@ impl MajikLicenseV1WireMapper {
                 "finalizationAttestation",
             )?;
             for name in ["payloadDigest", "sealedEnvelopeDigest", "sealHash"] {
-                let digest = statement_json
-                    .get(name)
-                    .ok_or_else(|| codec_input(format!("finalization statement {name} is required")))?;
+                let digest = statement_json.get(name).ok_or_else(|| {
+                    codec_input(format!("finalization statement {name} is required"))
+                })?;
                 *cbor_map_field_mut(statement_wire, name, "finalization statement")? =
                     digest_to_wire(digest, name)?;
             }
-            let issuer_signature = attestation_json
-                .get("issuerSignature")
-                .ok_or_else(|| codec_input("finalizationAttestation.issuerSignature is required"))?;
+            let issuer_signature = attestation_json.get("issuerSignature").ok_or_else(|| {
+                codec_input("finalizationAttestation.issuerSignature is required")
+            })?;
             let issuer_signature_wire = signature_record_to_wire(issuer_signature)?;
             let attestation_wire = cbor_map_field_mut(
                 cbor_map_field_mut(&mut wire, "proofs", "document")?,
                 "finalizationAttestation",
                 "document.proofs",
             )?;
-            *cbor_map_field_mut(attestation_wire, "issuerSignature", "finalizationAttestation")? =
-                issuer_signature_wire;
+            *cbor_map_field_mut(
+                attestation_wire,
+                "issuerSignature",
+                "finalizationAttestation",
+            )? = issuer_signature_wire;
         }
 
         Ok(wire)
@@ -408,16 +453,19 @@ impl MajikLicenseV1WireMapper {
             json_to_cbor(&envelope_json, "signatureEnvelope", 0)?;
 
         let has_attestation = match proofs {
-            Value::Map(entries) => entries.iter().any(|(key, _)| {
-                matches!(key, Value::Text(name) if name == "finalizationAttestation")
-            }),
+            Value::Map(entries) => entries.iter().any(
+                |(key, _)| matches!(key, Value::Text(name) if name == "finalizationAttestation"),
+            ),
             _ => false,
         };
         if has_attestation {
-            let attestation = cbor_map_field_mut(proofs, "finalizationAttestation", "document.proofs")?;
-            let statement = cbor_map_field_mut(attestation, "statement", "finalizationAttestation")?;
+            let attestation =
+                cbor_map_field_mut(proofs, "finalizationAttestation", "document.proofs")?;
+            let statement =
+                cbor_map_field_mut(attestation, "statement", "finalizationAttestation")?;
             for name in ["payloadDigest", "sealedEnvelopeDigest", "sealHash"] {
-                let digest_wire = cbor_map_field(statement, name, "finalization statement")?.clone();
+                let digest_wire =
+                    cbor_map_field(statement, name, "finalization statement")?.clone();
                 let digest_json = digest_from_wire(&digest_wire, name)?;
                 *cbor_map_field_mut(statement, name, "finalization statement")? =
                     json_to_cbor(&digest_json, name, 0)?;
@@ -430,7 +478,10 @@ impl MajikLicenseV1WireMapper {
         }
 
         let json = cbor_to_json(&input, "document", 0)?;
-        validate_license_document_v1(&json, overrides)
-            .map_err(|error| codec_parse(format!("Decoded MJKLIC V1 document failed validation: {error}")))
+        validate_license_document_v1(&json, overrides).map_err(|error| {
+            codec_parse(format!(
+                "Decoded MJKLIC V1 document failed validation: {error}"
+            ))
+        })
     }
 }

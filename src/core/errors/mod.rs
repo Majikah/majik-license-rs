@@ -3,11 +3,11 @@
 mod base;
 mod codec;
 
-pub use codec::MajikLicenseCodecError;
 pub use base::{
     MajikLicenseError, MajikLicenseErrorCategory, MajikLicenseErrorOptions, SafeErrorContext,
     SafeErrorValue,
 };
+pub use codec::MajikLicenseCodecError;
 
 use crate::core::types::result::VerificationResult;
 use std::error::Error as StdError;

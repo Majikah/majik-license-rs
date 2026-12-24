@@ -8,7 +8,7 @@ use crate::core::cbor::{
 };
 use crate::core::errors::MajikLicenseCodecError;
 use crate::core::limits::{
-    resolve_license_limits, LicenseLimits, LicenseLimitsOverrides, LicenseLimitsError,
+    resolve_license_limits, LicenseLimits, LicenseLimitsError, LicenseLimitsOverrides,
     DEFAULT_LICENSE_LIMITS,
 };
 use crate::core::types::document::MjklicDocumentV1;
@@ -90,17 +90,14 @@ impl MjklicContainerCodec {
     }
 
     /// Encode a structurally valid document into one deterministic-CBOR data item.
-    pub fn encode(
-        &self,
-        document: &MjklicDocumentV1,
-    ) -> Result<Vec<u8>, MajikLicenseCodecError> {
+    pub fn encode(&self, document: &MjklicDocumentV1) -> Result<Vec<u8>, MajikLicenseCodecError> {
         let json = serde_json::to_value(document).map_err(|error| {
             crate::core::errors::MajikLicenseInputError::new(format!(
                 "MJKLIC document serialization failed: {error}"
             ))
         })?;
-        let normalized = validate_license_document_v1(&json, Some(&self.overrides))
-            .map_err(|error| {
+        let normalized =
+            validate_license_document_v1(&json, Some(&self.overrides)).map_err(|error| {
                 crate::core::errors::MajikLicenseInputError::new(format!(
                     "MJKLIC document failed structural validation: {error}"
                 ))
@@ -110,10 +107,7 @@ impl MjklicContainerCodec {
     }
 
     /// Decode exactly one deterministic-CBOR data item and validate its V1 document.
-    pub fn decode(
-        &self,
-        bytes: &[u8],
-    ) -> Result<MjklicDocumentV1, MajikLicenseCodecError> {
+    pub fn decode(&self, bytes: &[u8]) -> Result<MjklicDocumentV1, MajikLicenseCodecError> {
         let wire = self.cbor.decode(
             bytes,
             CborDecodeOptions {

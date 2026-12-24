@@ -84,13 +84,17 @@ pub struct CborV1Codec {
 
 impl Default for CborV1Codec {
     fn default() -> Self {
-        Self { limits: DEFAULT_LICENSE_LIMITS }
+        Self {
+            limits: DEFAULT_LICENSE_LIMITS,
+        }
     }
 }
 
 impl CborV1Codec {
     pub const fn new() -> Self {
-        Self { limits: DEFAULT_LICENSE_LIMITS }
+        Self {
+            limits: DEFAULT_LICENSE_LIMITS,
+        }
     }
 
     pub const fn with_limits(limits: LicenseLimits) -> Self {
@@ -101,9 +105,7 @@ impl CborV1Codec {
         self.limits
     }
 
-    fn validate_encode_options(
-        options: CborEncodeOptions,
-    ) -> Result<(), MajikLicenseCodecError> {
+    fn validate_encode_options(options: CborEncodeOptions) -> Result<(), MajikLicenseCodecError> {
         if options.profile != CborProfile::Rfc8949CoreDeterministic
             || options.allow_tags
             || options.allow_indefinite_lengths
@@ -118,9 +120,7 @@ impl CborV1Codec {
         Ok(())
     }
 
-    fn validate_decode_options(
-        options: CborDecodeOptions,
-    ) -> Result<(), MajikLicenseCodecError> {
+    fn validate_decode_options(options: CborDecodeOptions) -> Result<(), MajikLicenseCodecError> {
         if options.profile != CborProfile::Rfc8949CoreDeterministic
             || !options.require_deterministic
             || options.allow_tags
@@ -155,9 +155,9 @@ impl DeterministicCborCodec for CborV1Codec {
                     "CBOR encoded document exceeds the configured document-size limit",
                 ))
             } else {
-                MajikLicenseCodecError::Configuration(MajikLicenseConfigurationError::new(
-                    format!("CBOR serialization failed: {error}"),
-                ))
+                MajikLicenseCodecError::Configuration(MajikLicenseConfigurationError::new(format!(
+                    "CBOR serialization failed: {error}"
+                )))
             }
         })?;
         let bytes = writer.into_inner();
@@ -196,17 +196,37 @@ fn stricter_limits(
     requested: LicenseLimits,
 ) -> Result<LicenseLimits, MajikLicenseCodecError> {
     let overrides = crate::core::limits::LicenseLimitsOverrides {
-        max_document_bytes: Some(configured.max_document_bytes().min(requested.max_document_bytes()) as u64),
-        max_payload_bytes: Some(configured.max_payload_bytes().min(requested.max_payload_bytes()) as u64),
+        max_document_bytes: Some(
+            configured
+                .max_document_bytes()
+                .min(requested.max_document_bytes()) as u64,
+        ),
+        max_payload_bytes: Some(
+            configured
+                .max_payload_bytes()
+                .min(requested.max_payload_bytes()) as u64,
+        ),
         max_subjects: Some(configured.max_subjects().min(requested.max_subjects()) as u64),
-        max_signature_proofs: Some(configured.max_signature_proofs().min(requested.max_signature_proofs()) as u64),
+        max_signature_proofs: Some(
+            configured
+                .max_signature_proofs()
+                .min(requested.max_signature_proofs()) as u64,
+        ),
         max_entitlements_per_collection: Some(
-            configured.max_entitlements_per_collection().min(requested.max_entitlements_per_collection()) as u64,
+            configured
+                .max_entitlements_per_collection()
+                .min(requested.max_entitlements_per_collection()) as u64,
         ),
         max_metadata_string_bytes: Some(
-            configured.max_metadata_string_bytes().min(requested.max_metadata_string_bytes()) as u64,
+            configured
+                .max_metadata_string_bytes()
+                .min(requested.max_metadata_string_bytes()) as u64,
         ),
-        max_nesting_depth: Some(configured.max_nesting_depth().min(requested.max_nesting_depth()) as u64),
+        max_nesting_depth: Some(
+            configured
+                .max_nesting_depth()
+                .min(requested.max_nesting_depth()) as u64,
+        ),
         max_extensions: Some(configured.max_extensions().min(requested.max_extensions()) as u64),
         max_nodes: Some(configured.max_nodes().min(requested.max_nodes()) as u64),
     };
@@ -256,10 +276,9 @@ fn normalize_value(
         Value::Integer(value) => {
             let integer = i128::from(*value);
             if integer < -(MAX_SAFE_INTEGER as i128) || integer > MAX_SAFE_INTEGER as i128 {
-                return Err(MajikLicenseInputError::new(format!(
-                    "{path} must be a safe integer"
-                ))
-                .into());
+                return Err(
+                    MajikLicenseInputError::new(format!("{path} must be a safe integer")).into(),
+                );
             }
             Ok(Value::Integer(*value))
         }
@@ -361,10 +380,9 @@ fn normalize_value(
                     .collect(),
             ))
         }
-        Value::Tag(_, _) => Err(MajikLicenseInputError::new(format!(
-            "{path} CBOR tags are not permitted"
-        ))
-        .into()),
+        Value::Tag(_, _) => {
+            Err(MajikLicenseInputError::new(format!("{path} CBOR tags are not permitted")).into())
+        }
         _ => Err(MajikLicenseInputError::new(format!(
             "{path} contains a CBOR value unsupported by the MJKLIC profile"
         ))
@@ -452,7 +470,11 @@ impl Scanner<'_> {
         Ok(())
     }
 
-    fn read_argument(&mut self, additional: u8, field: &str) -> Result<u64, MajikLicenseCodecError> {
+    fn read_argument(
+        &mut self,
+        additional: u8,
+        field: &str,
+    ) -> Result<u64, MajikLicenseCodecError> {
         if additional < 24 {
             return Ok(u64::from(additional));
         }
@@ -533,10 +555,9 @@ impl Scanner<'_> {
             .into());
         }
         if major == 6 {
-            return Err(MajikLicenseParseError::new(
-                "CBOR tags are not permitted by MJKLIC V1",
-            )
-            .into());
+            return Err(
+                MajikLicenseParseError::new("CBOR tags are not permitted by MJKLIC V1").into(),
+            );
         }
 
         let argument = self.read_argument(additional, "item argument")?;
@@ -569,16 +590,29 @@ impl Scanner<'_> {
                     )
                     .into());
                 }
-                self.require_bytes(length, if major == 2 { "byte string" } else { "text string" })?;
+                self.require_bytes(
+                    length,
+                    if major == 2 {
+                        "byte string"
+                    } else {
+                        "text string"
+                    },
+                )?;
                 let start = self.offset;
                 self.offset += length;
                 if major == 2 {
                     Ok(ItemInfo { major, text: None })
                 } else {
-                    let text = std::str::from_utf8(&self.bytes[start..self.offset]).map_err(|error| {
-                        MajikLicenseParseError::new(format!("CBOR text string is not valid UTF-8: {error}"))
-                    })?;
-                    Ok(ItemInfo { major, text: Some(text.to_owned()) })
+                    let text =
+                        std::str::from_utf8(&self.bytes[start..self.offset]).map_err(|error| {
+                            MajikLicenseParseError::new(format!(
+                                "CBOR text string is not valid UTF-8: {error}"
+                            ))
+                        })?;
+                    Ok(ItemInfo {
+                        major,
+                        text: Some(text.to_owned()),
+                    })
                 }
             }
             4 => {
@@ -631,10 +665,9 @@ impl Scanner<'_> {
                         .into());
                     }
                     if !seen.insert(text_key) {
-                        return Err(MajikLicenseParseError::new(
-                            "Duplicate CBOR map key detected",
-                        )
-                        .into());
+                        return Err(
+                            MajikLicenseParseError::new("Duplicate CBOR map key detected").into(),
+                        );
                     }
                     let encoded_key = self.bytes[key_start..key_end].to_vec();
                     if previous.as_ref().is_some_and(|prior| prior >= &encoded_key) {
@@ -683,7 +716,10 @@ struct BoundedWriter {
 
 impl BoundedWriter {
     fn new(limit: usize) -> Self {
-        Self { bytes: Vec::new(), limit }
+        Self {
+            bytes: Vec::new(),
+            limit,
+        }
     }
 
     fn into_inner(self) -> Vec<u8> {

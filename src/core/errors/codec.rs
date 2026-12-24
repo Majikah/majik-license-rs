@@ -39,17 +39,25 @@ impl StdError for MajikLicenseCodecError {
 }
 
 impl From<MajikLicenseInputError> for MajikLicenseCodecError {
-    fn from(error: MajikLicenseInputError) -> Self { Self::Input(error) }
+    fn from(error: MajikLicenseInputError) -> Self {
+        Self::Input(error)
+    }
 }
 
 impl From<MajikLicenseParseError> for MajikLicenseCodecError {
-    fn from(error: MajikLicenseParseError) -> Self { Self::Parse(error) }
+    fn from(error: MajikLicenseParseError) -> Self {
+        Self::Parse(error)
+    }
 }
 
 impl From<MajikLicenseLimitError> for MajikLicenseCodecError {
-    fn from(error: MajikLicenseLimitError) -> Self { Self::Limit(error) }
+    fn from(error: MajikLicenseLimitError) -> Self {
+        Self::Limit(error)
+    }
 }
 
 impl From<MajikLicenseConfigurationError> for MajikLicenseCodecError {
-    fn from(error: MajikLicenseConfigurationError) -> Self { Self::Configuration(error) }
+    fn from(error: MajikLicenseConfigurationError) -> Self {
+        Self::Configuration(error)
+    }
 }
