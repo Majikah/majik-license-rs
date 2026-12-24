@@ -6,6 +6,7 @@ use crate::core::limits::{
 };
 use crate::core::types::acceptance::{RecipientAcceptancePolicy, SubjectProofPolicy};
 use crate::core::types::activation::LicenseActivationPolicyV1;
+use crate::core::types::entitlement::EntitlementScope;
 use crate::core::types::payload::LicensePayloadV1;
 use crate::core::validation::error::{
     invalid_input, invalid_schema, policy_error, CoreValidationError,
