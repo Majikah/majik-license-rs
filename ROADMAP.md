@@ -10,7 +10,7 @@ Deliverables: Cargo crate metadata, Rust module skeleton, architecture specifica
 Exit gate: repository structure and implementation sequence are reviewable; no CI or incomplete protocol implementation is represented as production-ready.
 
 ## Phase 1 — Compatibility audit and shared test foundation
-**Status: Not started**
+**Status: In progress — initial audit and vector-test foundation in this PR**
 
 Inventory all exported classes, interfaces, methods, options, errors, data types, hard limits, canonicalization domains, fixture dependencies, and Vitest scenarios. Establish a Rust test organization and reusable fixture helpers. Extract portable vectors and verify their provenance.
 

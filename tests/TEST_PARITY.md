@@ -492,6 +492,7 @@ The names below are the source Vitest case descriptions observed in the TypeScri
 
 - [x] Source tree and all 36 Vitest suite files inventoried.
 - [x] Suite mapping and scenario inventory recorded.
-- [ ] Rust test files created.
+- [x] Initial Rust source-compatibility and conformance-vector harness created.
+- [ ] Rust counterparts implemented for all 36 source suites.
 - [ ] Every source assertion ported.
 - [ ] Cross-language conformance tests pass.
