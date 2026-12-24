@@ -1,0 +1,84 @@
+# MajikLicense Rust — Roadmap
+
+The roadmap tracks delivery of a native Rust port that preserves the TypeScript SDK's observable behavior and MJKLIC V1 wire contract. It is not a protocol redesign.
+
+## Phase 0 — Repository and design foundation
+**Status: Initialized in this PR**
+
+Deliverables: Cargo crate metadata, Rust module skeleton, architecture specification, Masterplan, Checklist, Roadmap, PR template, implementation plan, and test-parity inventory.
+
+Exit gate: repository structure and implementation sequence are reviewable; no CI or incomplete protocol implementation is represented as production-ready.
+
+## Phase 1 — Compatibility audit and shared test foundation
+**Status: Not started**
+
+Inventory all exported classes, interfaces, methods, options, errors, data types, hard limits, canonicalization domains, fixture dependencies, and Vitest scenarios. Establish a Rust test organization and reusable fixture helpers. Extract portable vectors and verify their provenance.
+
+Exit gate: each TypeScript suite and test scenario has a Rust destination and a clear expected behavior.
+
+## Phase 2 — Core domain and security primitives
+**Status: Not started**
+
+Implement errors, common types, limits, draft/document models, lifecycle state, shared guards, metadata, and zeroizing secret abstractions.
+
+Exit gate: core type/validation behavior and source tests pass without cryptographic or serialization shortcuts.
+
+## Phase 3 — Strict serialization and MJKLIC container
+**Status: Not started**
+
+Implement duplicate-aware strict JSON, bounded parsing, deterministic CBOR, strict CBOR scanning, V1 wire conversion, and the one-item .mjklic format.
+
+Exit gate: all codec/container tests pass and cross-language canonical bytes match.
+
+## Phase 4 — Protocol V1 and factory
+**Status: Not started**
+
+Implement protocol descriptors, the version-neutral handler contract, exact dispatcher, V1 payload validation, canonical purpose-separated bytes, immutable models, and factory APIs.
+
+Exit gate: version tuple dispatch, validation, factory, and published conformance tests pass without fallback behavior.
+
+## Phase 5 — First-party cryptographic adapters
+**Status: Not started**
+
+Integrate Majik Key and Majik Signature Rust libraries. Preserve full signer descriptors, registered algorithm sets, exact role/domain separation, detached signatures, envelope seal integrity, and finalization attestations.
+
+Exit gate: adapter tests and signature interoperability vectors pass; verifier does not require issuer private keys.
+
+## Phase 6 — Issuer and recipient lifecycle
+**Status: Not started**
+
+Port issue, pending recipient acceptance, collection, finalization, issuer-only finalization, provisioning capability, and the separation of recovery material from license serialization.
+
+Exit gate: all issuer/recipient lifecycle tests and full E2E issuance tests pass.
+
+## Phase 7 — Enrollment, device, and activation proofs
+**Status: Not started**
+
+Port subject enrollment, subject session proof, device proof, detached activation receipts, challenge freshness, replay resistance, first-key enrollment, and provider-defined atomic seat reservations.
+
+Exit gate: proof and activation tests pass; every challenge is context-bound and durable state is delegated to explicit host providers.
+
+## Phase 8 — Verifier, revocation, and runtime policy
+**Status: Not started**
+
+Port independent issuer trust, signature verification, finalization attestation, time validity, audience/subject checks, device policy, critical extensions, revocation, activation usability, and entitlement gating.
+
+Exit gate: all verifier/runtime suites pass and no untrusted embedded key or stale/unknown revocation result is accepted.
+
+## Phase 9 — CLI and developer experience
+**Status: Not started**
+
+Port provider-module loading and all existing CLI operations. Keep CLI dependency compilation optional. Add comprehensive usage, integration, provider, and error documentation.
+
+Exit gate: CLI suite parity passes and the base library remains usable without the cli feature.
+
+## Phase 10 — Cross-language assurance and release readiness
+**Status: Not started**
+
+Run bidirectional TypeScript/Rust document fixtures, canonical-byte comparisons, deterministic parser mutation tests, dependency/license review, full Clippy and test verification, threat-model review, and release packaging.
+
+Exit gate: every source test is represented, all cross-language conformance vectors match, and the release checklist is complete.
+
+## Release policy
+
+No phase is considered complete from documentation or scaffolding alone. Do not publish a crate, claim production readiness, or change MJKLIC protocol semantics until the relevant gates have passed. CI is intentionally not part of the initialization PR.
