@@ -31,6 +31,13 @@ impl MajikLicense {
         Self::from_document_with_limits(input, limits)
     }
 
+    pub(crate) fn from_document_with_resolved_limits(
+        input: &Value,
+        limits: LicenseLimits,
+    ) -> Result<Self, CoreValidationError> {
+        Self::from_document_with_limits(input, limits)
+    }
+
     fn from_document_with_limits(
         input: &Value,
         limits: LicenseLimits,
@@ -181,4 +188,11 @@ impl LicenseDocumentModel for MajikLicense {
     fn payload(&self) -> &Self::Payload {
         MajikLicense::payload(self)
     }
+}
+
+
+impl crate::core::model::types::VersionedLicenseDocumentModel for MajikLicense {
+    fn protocol_descriptor(&self) -> SchemaVersionDescriptor { MajikLicense::protocol_descriptor(self) }
+    fn to_json_value(&self) -> Result<Value, serde_json::Error> { serde_json::to_value(&self.document) }
+    fn as_any(&self) -> &dyn std::any::Any { self }
 }

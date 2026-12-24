@@ -7,6 +7,8 @@ use crate::core::cbor::CborValue;
 use crate::core::errors::{MajikLicenseCodecError, MajikLicenseInputError, MajikLicenseParseError};
 use crate::core::types::document::MjklicDocumentV1;
 use crate::core::types::proofs::LicenseDigest;
+use crate::core::limits::LicenseLimits;
+use crate::core::validation::document::validate_license_document_v1_with_limits;
 use crate::core::validation::validate_license_document_v1;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine as _;
@@ -494,6 +496,40 @@ impl MajikLicenseV1WireMapper {
         validate_license_document_v1(&json, overrides).map_err(|error| {
             codec_parse(format!(
                 "Decoded MJKLIC V1 document failed validation: {error}"
+            ))
+        })
+    }
+
+    /// Convert a validated V1 payload to its CBOR-native representation,
+    /// mapping only schema-declared subject public-key fields to byte strings.
+    pub fn payload_to_wire(
+        &self,
+        payload: &crate::core::types::payload::LicensePayloadV1,
+    ) -> Result<CborValue, MajikLicenseCodecError> {
+        let payload_json = serde_json::to_value(payload)
+            .map_err(|error| codec_input(format!("Payload serialization failed: {error}")))?;
+        let wrapper_json = JsonValue::Object(Map::from_iter([(
+            "payload".to_owned(),
+            payload_json,
+        )]));
+        let mut wrapper = json_to_cbor(&wrapper_json, "payload", 0)?;
+        map_subject_key_bindings(&mut wrapper, false)?;
+        let wire_payload = cbor_map_field(&wrapper, "payload", "document")?.clone();
+        Ok(wire_payload)
+    }
+
+    /// Decode a V1 document with an already-resolved application limit set.
+    pub fn document_from_wire_with_resolved_limits(
+        &self,
+        input: CborValue,
+        limits: LicenseLimits,
+    ) -> Result<MjklicDocumentV1, MajikLicenseCodecError> {
+        let normalized = self.document_from_wire_with_limits(input, None)?;
+        let json = serde_json::to_value(normalized)
+            .map_err(|error| codec_parse(format!("Document normalization failed: {error}")))?;
+        validate_license_document_v1_with_limits(&json, &limits).map_err(|error| {
+            codec_parse(format!(
+                "Decoded MJKLIC V1 document failed configured-limit validation: {error}"
             ))
         })
     }

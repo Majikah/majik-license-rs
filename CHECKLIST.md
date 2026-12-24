@@ -116,10 +116,23 @@ All 36 source test files must have Rust counterparts. Track suite-level completi
 - [ ] Release readiness approved.
 
 
-## Phase 3 implementation added — local verification pending
+## Phase 3 implementation merged in PR #8 — final verification status unrecorded
 
 - Strict JSON parser and normalized serializer are implemented in `src/serialization/json/strict_json.rs` with duplicate-key, prototype-key, safe-integer, UTF-8 byte, nesting, and aggregate-node checks.
 - RFC 8949 core-deterministic CBOR encoder/decoder and preflight scanner are implemented in `src/core/cbor/codec.rs`. Maps are text-key-only and bytewise ordered; tags, floats, indefinite lengths, duplicates, non-preferred encodings, and trailing items are rejected.
 - MJKLIC V1 schema-specific byte mapping is implemented in `src/protocol/v1/wire.rs`. Subject public keys, Majik Signature V2 records/envelopes, and finalization digests use first-party Majik Signature 2.3.0 conversion APIs.
 - The one-item `.mjklic` container and binary format constants are implemented in `src/format/mjklic/container.rs`.
 - Focused suites were added for strict JSON, deterministic CBOR, shared CBOR conformance vectors, and MJKLIC container round trips. These implementation notes do not mark the phase complete; all verification items above remain unchecked until Cargo has run successfully on the branch.
+
+
+## Phase 4 implementation added — local verification pending
+
+- Version tuple extraction reads only the declared MJKLIC format/protocol/payload-schema/container fields from normalized JSON or decoded CBOR.
+- The version-neutral protocol handler and dispatcher snapshot supported version declarations, reject invalid/duplicate registrations, and resolve the exact tuple without protocol fallback.
+- The V1 handler delegates to the existing payload/document validators, schema-specific wire mapper, deterministic-CBOR canonicalizer, and immutable document model.
+- All eight V1 signature-purpose domains are explicit constants and purpose values. The language-neutral vector set now includes activation-enrollment as the eighth purpose.
+- The factory exposes validated draft creation (generic, single-user, multi-user, perpetual), JSON/CBOR parsing and serialization, and explicit byte-format selection.
+- The root facade supports V1 plus additional future-version handlers, checks model/document version descriptor agreement, and dispatches decoded JSON/CBOR without fallback.
+- Focused Rust tests cover exact dispatch, registration validation/snapshots, factory profiles and round trips, root routing, and all signing-purpose vectors.
+- Signing, issuer lifecycle, recipient acceptance, and verification remain out of scope for Phase 4. No dependencies, lockfile, or CI workflows are added.
+- These tests are initial Phase 4 parity coverage only. All mandatory Cargo and source-case verification gates remain unchecked until run successfully.
