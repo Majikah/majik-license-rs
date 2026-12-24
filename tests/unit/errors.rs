@@ -9,9 +9,8 @@ use majik_license::core::errors::{
 };
 use majik_license::core::types::activation::ActivationStatus;
 use majik_license::core::types::result::{
-    VerificationCheck, VerificationCheckStatus, VerificationResult,
+    VerificationCheck, VerificationCheckStatus, VerificationChecks, VerificationResult,
 };
-use std::collections::BTreeMap;
 use std::error::Error;
 
 fn sample_verification_result() -> VerificationResult {
@@ -20,10 +19,24 @@ fn sample_verification_result() -> VerificationResult {
         finalized: true,
         activation_status: ActivationStatus::NotRequired,
         usable: false,
-        checks: BTreeMap::from([(
-            VerificationCheck::IssuerSignature,
-            VerificationCheckStatus::Failed,
-        )]),
+        checks: VerificationChecks {
+            structure: VerificationCheckStatus::Passed,
+            version: VerificationCheckStatus::Passed,
+            issuer_trust: VerificationCheckStatus::Passed,
+            issuer_signature: VerificationCheckStatus::Failed,
+            algorithm_policy: VerificationCheckStatus::Passed,
+            recipient_acceptance: VerificationCheckStatus::Passed,
+            validity: VerificationCheckStatus::Passed,
+            audience: VerificationCheckStatus::Passed,
+            subject: VerificationCheckStatus::Passed,
+            constraints: VerificationCheckStatus::Passed,
+            seal: VerificationCheckStatus::Passed,
+            finalization_attestation: VerificationCheckStatus::Passed,
+            activation: VerificationCheckStatus::NotApplicable,
+            revocation: VerificationCheckStatus::NotApplicable,
+            device: VerificationCheckStatus::NotApplicable,
+            extensions: VerificationCheckStatus::NotApplicable,
+        },
         issues: Vec::new(),
     }
 }
