@@ -29,6 +29,30 @@ fn text(value: &str) -> Value {
     Value::Text(value.to_owned())
 }
 
+fn assert_cbor_value_semantically_equal(actual: &Value, expected: &Value) {
+    match (actual, expected) {
+        (Value::Map(actual), Value::Map(expected)) => {
+            assert_eq!(actual.len(), expected.len());
+            for (expected_key, expected_value) in expected {
+                let actual_value = actual
+                    .iter()
+                    .find_map(|(actual_key, value)| {
+                        (actual_key == expected_key).then_some(value)
+                    })
+                    .expect("CBOR map contains every expected key");
+                assert_cbor_value_semantically_equal(actual_value, expected_value);
+            }
+        }
+        (Value::Array(actual), Value::Array(expected)) => {
+            assert_eq!(actual.len(), expected.len());
+            for (actual, expected) in actual.iter().zip(expected) {
+                assert_cbor_value_semantically_equal(actual, expected);
+            }
+        }
+        _ => assert_eq!(actual, expected),
+    }
+}
+
 #[test]
 fn deterministic_cbor_round_trips_scalar_collection_and_byte_string_values() {
     let codec = CborV1Codec::new();
@@ -55,7 +79,9 @@ fn deterministic_cbor_round_trips_scalar_collection_and_byte_string_values() {
         .decode(&bytes, decode_options(DEFAULT_LICENSE_LIMITS))
         .unwrap();
 
-    assert_eq!(restored, input);
+    // RFC 8949 deterministic decoding returns maps in canonical key order.
+    // CBOR map equality is semantic and does not depend on insertion order.
+    assert_cbor_value_semantically_equal(&restored, &input);
 }
 
 #[test]
