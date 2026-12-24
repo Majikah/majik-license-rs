@@ -540,10 +540,49 @@ Focused serialization-shape assertions are in `tests/unit/protocol_types.rs`. Th
 - Metadata JSON/CBOR round trips and canonical payload byte invariance remain part of the later serialization/canonicalization phase, not this Phase 2 PR.
 
 
-## Phase 3 strict serialization and container — implementation added, verification pending
+## Phase 3 strict serialization and container — merged in PR #8; final gate evidence pending
 
 - `StrictJsonCodecV1` now has Rust tests for JSON round trips, duplicate keys (including escaped-equivalent spellings), prototype-sensitive names, safe integers, malformed strings, trailing data, and byte/depth/node limits.
 - `CborV1Codec` now has Rust tests for byte strings, RFC 8949 deterministic scalar vectors, key-order independence, canonical map ordering, safe-integer boundaries, duplicate keys, malformed and non-canonical items, trailing data, and configured limits.
 - `tests/unit/phase6_conformance_vectors.rs` exercises the existing language-neutral CBOR vectors from `tests/vectors/phase6-v1-conformance-vectors.json` against the Rust encoder.
 - `MjklicContainerCodec` now has Rust tests for V1 document round trips, schema-declared public-key and Majik Signature byte-string mapping, preservation of ordinary metadata strings, truncation, and concatenated-item rejection.
 - These Rust suites are an initial Phase 3 implementation slice, not a claim that every TypeScript serialization assertion has been ported. Cargo fmt, Clippy, test execution, and byte-for-byte cross-language fixture comparison remain pending.
+
+
+## Protocol V1 and factory — implementation added, local verification pending
+
+### Protocol dispatch — suite 27
+- resolves only the handler registered for the exact protocol/payload-schema/container tuple
+- fails closed for unsupported protocol, payload schema, and container versions
+- rejects duplicate protocol registrations, invalid versions, empty declarations, and duplicate schema/container declarations
+- snapshots version declarations at registration so later handler mutation cannot change dispatch
+
+Rust coverage: `tests/unit/protocol_dispatch.rs`.
+
+### Factory — suite 18
+- creates validated generic unsigned drafts
+- creates single-user, multi-user, and perpetual profiles with their source constraints
+- parses strict JSON and deterministic-CBOR MJKLIC documents
+- serializes validated documents to JSON interchange and one-item MJKLIC CBOR
+- requires explicit binary format selection
+- enforces duplicate-key, version-tuple, and application-size boundaries
+
+Rust coverage: `tests/unit/factory.rs`.
+
+### Root orchestrator — suite 29
+- declares V1 as the current default and exposes the explicit V1 facade
+- extracts the declared version tuple without trusting extra descriptor metadata
+- dispatches JSON objects, strict JSON text, and decoded CBOR through the exact registered handler
+- supports additional protocol handlers without changing V1 dispatch
+- rejects unsupported tuples and handler models whose descriptor differs from the document
+
+Rust coverage: `tests/unit/root_orchestrator.rs`.
+
+### V1 canonical purpose bytes
+- exposes all eight V1 purpose constants, including activation-enrollment
+- verifies the seven domain vectors currently published by the TypeScript shared fixture, including exact UTF-8 bytes and domain-plus-payload transcripts
+- separately asserts the activation-enrollment domain constant and its terminal NUL; it is not added to the shared vector set until the TypeScript fixture publishes it
+
+Rust coverage: `tests/unit/canonical_purpose.rs`; shared source vectors remain in `tests/vectors/phase6-v1-conformance-vectors.json`.
+
+These are focused Phase 4 implementation tests, not a claim that every TypeScript assertion has been ported. Cargo fmt, Clippy, all-feature tests, and remaining source-case parity review are pending.

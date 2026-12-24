@@ -6,4 +6,4 @@ pub mod types;
 
 pub use draft::MajikLicenseDraft;
 pub use license::MajikLicense;
-pub use types::{LicenseDocumentModel, LicenseWorkflowState};
+pub use types::{LicenseDocumentModel, LicenseWorkflowState, VersionedLicenseDocumentModel};

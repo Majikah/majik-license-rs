@@ -14,6 +14,8 @@ pub mod device;
 pub mod factory;
 pub mod format;
 pub mod issuer;
+pub mod majik_license;
+pub use majik_license::{MajikLicense, MajikLicenseOptions, MajikLicenseV1Api};
 pub mod protocol;
 pub mod provisioning;
 pub mod recipient;
