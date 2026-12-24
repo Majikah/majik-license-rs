@@ -538,3 +538,12 @@ Focused serialization-shape assertions are in `tests/unit/protocol_types.rs`. Th
 - `serde_json::Value` cannot represent JavaScript getters/setters, inherited prototypes, symbol keys, sparse arrays, explicit `undefined`, or cyclic object graphs. Rust tests cover the representable JSON boundary; those JavaScript-only object states are not claimed as directly ported.
 - TypeScript generic required/optional custom metadata keys remain compile-time constraints; the Rust runtime metadata type retains flattened custom JSON fields and validates the values but cannot encode the same generic requirement in one concrete runtime type.
 - Metadata JSON/CBOR round trips and canonical payload byte invariance remain part of the later serialization/canonicalization phase, not this Phase 2 PR.
+
+
+## Phase 3 strict serialization and container — implementation added, verification pending
+
+- `StrictJsonCodecV1` now has Rust tests for JSON round trips, duplicate keys (including escaped-equivalent spellings), prototype-sensitive names, safe integers, malformed strings, trailing data, and byte/depth/node limits.
+- `CborV1Codec` now has Rust tests for byte strings, RFC 8949 deterministic scalar vectors, key-order independence, canonical map ordering, safe-integer boundaries, duplicate keys, malformed and non-canonical items, trailing data, and configured limits.
+- `tests/unit/phase6_conformance_vectors.rs` exercises the existing language-neutral CBOR vectors from `tests/vectors/phase6-v1-conformance-vectors.json` against the Rust encoder.
+- `MjklicContainerCodec` now has Rust tests for V1 document round trips, schema-declared public-key and Majik Signature byte-string mapping, preservation of ordinary metadata strings, truncation, and concatenated-item rejection.
+- These Rust suites are an initial Phase 3 implementation slice, not a claim that every TypeScript serialization assertion has been ported. Cargo fmt, Clippy, test execution, and byte-for-byte cross-language fixture comparison remain pending.
