@@ -511,3 +511,10 @@ These suites are implemented in the current core-foundation PR. They remain unch
 The Rust equivalents for common identifiers/JSON values, signature policy, acceptance policy, subject proof policy, audience context, entitlement scope/grants, license constraints, public-key descriptors/bindings, issuer identity/trust records, subject identity, and validity/time context are in `src/core/types/`. The focused assertions are in `tests/unit/core_types.rs`.
 
 This is a foundational type slice, not completion of the public API type-contract suite or the corresponding source behavior suites. Provider traits, document/proof aggregates, metadata generics, and validation behavior remain open. Serde derives are convenience representations only; they are not the normative strict JSON or deterministic-CBOR implementation.
+
+
+## MJKLIC V1 document and detached-proof contracts — implementation added, local verification pending
+
+The Rust type layer now includes V1 payload and outer-document records, signature-envelope/finalization/recipient-acceptance records, activation policy/status/receipt records, device policy and challenge/proof records, subject-enrollment and subject-session challenge/proof records, revocation references/status/relationships, critical extensions, and the unsigned display-metadata container.
+
+Focused serialization-shape assertions are in `tests/unit/protocol_types.rs`. These are data-contract tests only: no proof is issued or verified, no challenge state is persisted or consumed, and no validation or wire encoding is implemented here. Provider traits, codec contracts, parser/validator behavior, immutable document models, and cross-language wire tests remain separate work.

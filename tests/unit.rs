@@ -8,3 +8,5 @@ mod core_types;
 mod errors;
 #[path = "unit/limits.rs"]
 mod limits;
+#[path = "unit/protocol_types.rs"]
+mod protocol_types;
