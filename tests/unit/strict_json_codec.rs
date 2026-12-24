@@ -21,7 +21,7 @@ fn strict_json_round_trips_json_values_and_normalizes_negative_zero() {
         "format": "MJKLIC",
         "enabled": true,
         "nothing": null,
-        "items": ["text", 0, -1, 9_007_199_254_740_991],
+        "items": ["text", 0, -1, 9_007_199_254_740_991i64],
         "nested": { "escaped": "quote: \" and newline: \n" }
     });
 
