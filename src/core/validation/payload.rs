@@ -637,7 +637,7 @@ fn validate_revocation(value: Option<&Value>) -> Result<(), CoreValidationError>
         }
 
         let authority_end = remainder
-            .find(|character| matches!(character, '/' | '?' | '#'))
+            .find(['/', '?', '#'])
             .unwrap_or(remainder.len());
         let authority = &remainder[..authority_end];
         if authority.is_empty()
