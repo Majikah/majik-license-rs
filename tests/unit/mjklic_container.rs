@@ -218,6 +218,11 @@ fn mjklic_container_maps_only_schema_declared_binary_fields_to_cbor_bytes() {
     let key = array_item(field(binding, "keys"), 0);
     assert_eq!(field(key, "publicKey"), &Value::Bytes(b"abc".to_vec()));
 
+    // The domain model stores quantities as f64, but integral safe values use
+    // CBOR integer major types in the MJKLIC V1 wire representation.
+    let entitlement = array_item(field(payload, "entitlements"), 0);
+    assert_eq!(field(entitlement, "quantity"), &Value::Integer(5.into()));
+
     let proofs = field(&cbor, "proofs");
     let envelope = field(proofs, "signatureEnvelope");
     let signature = array_item(field(envelope, "signatures"), 0);
