@@ -1,1 +1,4 @@
-// Unit-test suite root. Scenario modules are added as source behavior is ported.
+//! Rust counterparts for the TypeScript unit-test suites ported so far.
+
+mod errors;
+mod limits;
