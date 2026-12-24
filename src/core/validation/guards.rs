@@ -53,10 +53,7 @@ impl From<MajikLicenseLimitError> for ValidationGuardError {
     }
 }
 
-fn input_error(
-    message: impl Into<String>,
-    context: SafeErrorContext,
-) -> ValidationGuardError {
+fn input_error(message: impl Into<String>, context: SafeErrorContext) -> ValidationGuardError {
     ValidationGuardError::Input(MajikLicenseInputError::with_options(
         message,
         MajikLicenseErrorOptions {
@@ -66,10 +63,7 @@ fn input_error(
     ))
 }
 
-fn limit_error(
-    message: impl Into<String>,
-    context: SafeErrorContext,
-) -> ValidationGuardError {
+fn limit_error(message: impl Into<String>, context: SafeErrorContext) -> ValidationGuardError {
     ValidationGuardError::Limit(MajikLicenseLimitError::with_options(
         message,
         MajikLicenseErrorOptions {
@@ -175,9 +169,7 @@ pub fn assert_dense_array<'a>(
             SafeErrorValue::from(maximum_length),
         );
         return Err(limit_error(
-            format!(
-                "{field} must contain between {minimum_length} and {maximum_length} entries"
-            ),
+            format!("{field} must contain between {minimum_length} and {maximum_length} entries"),
             context,
         ));
     };
@@ -193,9 +185,7 @@ pub fn assert_dense_array<'a>(
             SafeErrorValue::from(maximum_length),
         );
         return Err(limit_error(
-            format!(
-                "{field} must contain between {minimum_length} and {maximum_length} entries"
-            ),
+            format!("{field} must contain between {minimum_length} and {maximum_length} entries"),
             context,
         ));
     }

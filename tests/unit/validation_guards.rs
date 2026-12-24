@@ -1,7 +1,7 @@
 use majik_license::core::validation::{
     assert_dense_array, assert_exact_keys, assert_plain_record, clone_bounded_json,
-    clone_bounded_json_object, is_json_object_value, require_canonical_timestamp,
-    require_string, ValidationGuardError,
+    clone_bounded_json_object, is_json_object_value, require_canonical_timestamp, require_string,
+    ValidationGuardError,
 };
 use serde_json::json;
 
@@ -48,7 +48,10 @@ fn require_string_enforces_trimmed_non_empty_utf8_bounded_values() {
 #[test]
 fn dense_array_guard_enforces_inclusive_item_count_limits() {
     let values = json!(["one", "two"]);
-    assert_eq!(assert_dense_array(&values, "audience", 2, 1).unwrap().len(), 2);
+    assert_eq!(
+        assert_dense_array(&values, "audience", 2, 1).unwrap().len(),
+        2
+    );
 
     for invalid in [
         json!([]),
@@ -94,13 +97,9 @@ fn bounded_json_clone_copies_values_and_rejects_unsafe_content() {
 
     assert!(clone_bounded_json(&json!({"value": 1.0}), 4, "value", 16).is_ok());
     assert!(clone_bounded_json(&json!({"value": 1.5}), 4, "value", 16).is_err());
-    assert!(clone_bounded_json(
-        &json!({"value": 9_007_199_254_740_992_u64}),
-        4,
-        "value",
-        16
-    )
-    .is_err());
+    assert!(
+        clone_bounded_json(&json!({"value": 9_007_199_254_740_992_u64}), 4, "value", 16).is_err()
+    );
     assert!(clone_bounded_json(&json!({"value": "éé"}), 4, "value", 3).is_err());
     assert!(clone_bounded_json(&json!({"outer": {"inner": true}}), 1, "value", 16).is_err());
     assert!(clone_bounded_json(&json!({"constructor": "blocked"}), 4, "value", 16).is_err());
@@ -110,11 +109,10 @@ fn bounded_json_clone_copies_values_and_rejects_unsafe_content() {
 fn bounded_json_object_clone_requires_an_object() {
     let object = json!({"field": "value"});
     let cloned = clone_bounded_json_object(&object, 2, "metadata", 64).unwrap();
-    assert!(is_json_object_value(&serde_json::Value::Object(cloned.clone())));
+    assert!(is_json_object_value(&serde_json::Value::Object(
+        cloned.clone()
+    )));
     assert_eq!(cloned.get("field"), Some(&json!("value")));
 
-    assert!(
-        clone_bounded_json_object(&json!(["not", "an", "object"]), 2, "metadata", 64)
-            .is_err()
-    );
+    assert!(clone_bounded_json_object(&json!(["not", "an", "object"]), 2, "metadata", 64).is_err());
 }
