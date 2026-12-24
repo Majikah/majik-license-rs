@@ -17,7 +17,7 @@ Inventory all exported classes, interfaces, methods, options, errors, data types
 Exit gate: each TypeScript suite and test scenario has a Rust destination and a clear expected behavior.
 
 ## Phase 2 — Core domain and security primitives
-**Status: In progress — typed errors and input-limit foundations implemented in this PR**
+**Status: In progress — typed errors and input limits implemented in PR #3; foundational identity and policy types added in PR #4. Domain models, guards, metadata validation, and secret wrappers remain.**
 
 Implement errors, common types, limits, draft/document models, lifecycle state, shared guards, metadata, and zeroizing secret abstractions.
 
