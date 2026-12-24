@@ -109,7 +109,7 @@ fn bounded_json_clone_copies_values_and_rejects_unsafe_content() {
 fn bounded_json_object_clone_requires_an_object() {
     let object = json!({"field": "value"});
     let cloned = clone_bounded_json_object(&object, 2, "metadata", 64).unwrap();
-    assert!(is_json_object_value(&json!(cloned)));
+    assert!(is_json_object_value(&serde_json::Value::Object(cloned.clone())));
     assert_eq!(cloned.get("field"), Some(&json!("value")));
 
     assert!(

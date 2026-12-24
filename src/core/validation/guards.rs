@@ -86,10 +86,10 @@ fn field_context(field: &str) -> SafeErrorContext {
 }
 
 /// Require a JSON object at an untrusted input boundary.
-pub fn assert_plain_record<'a>(
-    value: &'a Value,
+pub fn assert_plain_record(
+    value: &Value,
     field: &str,
-) -> Result<&'a Map<String, Value>, ValidationGuardError> {
+) -> Result<&Map<String, Value>, ValidationGuardError> {
     match value {
         Value::Object(record) => Ok(record),
         _ => Err(input_error(
@@ -106,7 +106,7 @@ pub fn assert_exact_keys(
     field: &str,
 ) -> Result<(), ValidationGuardError> {
     for key in value.keys() {
-        if !allowed.iter().any(|candidate| *candidate == key) {
+        if !allowed.iter().any(|candidate| *candidate == key.as_str()) {
             let mut context = field_context(field);
             context.insert(
                 "unexpected".to_owned(),
@@ -122,11 +122,11 @@ pub fn assert_exact_keys(
 }
 
 /// Require a non-empty trimmed string within a UTF-8 byte limit.
-pub fn require_string<'a>(
-    value: &'a Value,
+pub fn require_string(
+    value: &Value,
     field: &str,
     maximum_length: usize,
-) -> Result<&'a str, ValidationGuardError> {
+) -> Result<&str, ValidationGuardError> {
     let Some(string) = value.as_str() else {
         let mut context = field_context(field);
         context.insert(
@@ -158,12 +158,12 @@ pub fn require_string<'a>(
 ///
 /// JSON arrays are necessarily dense and cannot carry custom properties, so
 /// those JavaScript object-shape checks are not representable here.
-pub fn assert_dense_array<'a>(
-    value: &'a Value,
+pub fn assert_dense_array(
+    value: &Value,
     field: &str,
     maximum_length: usize,
     minimum_length: usize,
-) -> Result<&'a [Value], ValidationGuardError> {
+) -> Result<&[Value], ValidationGuardError> {
     let Some(items) = value.as_array() else {
         let mut context = field_context(field);
         context.insert(
@@ -208,10 +208,10 @@ pub fn assert_dense_array<'a>(
 /// The V1 boundary uses a four-digit year and millisecond precision, for example
 /// 2026-01-01T00:00:00.000Z. Alternate offsets and omitted milliseconds are
 /// intentionally rejected rather than normalized.
-pub fn require_canonical_timestamp<'a>(
-    value: &'a Value,
+pub fn require_canonical_timestamp(
+    value: &Value,
     field: &str,
-) -> Result<&'a str, ValidationGuardError> {
+) -> Result<&str, ValidationGuardError> {
     let Some(timestamp) = value.as_str() else {
         return Err(input_error(
             format!("{field} must be a canonical ISO 8601 UTC timestamp"),
