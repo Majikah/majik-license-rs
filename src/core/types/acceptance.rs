@@ -4,7 +4,11 @@ use serde::{Deserialize, Serialize};
 
 /// Controls how many license subjects must sign acceptance before issuer finalization.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "mode", rename_all = "kebab-case", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "mode",
+    rename_all = "kebab-case",
+    rename_all_fields = "camelCase"
+)]
 pub enum RecipientAcceptancePolicy {
     None,
     All,
@@ -13,7 +17,11 @@ pub enum RecipientAcceptancePolicy {
 
 /// Controls whether a subject key is enrolled at issuance or proves current control later.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "mode", rename_all = "kebab-case", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "mode",
+    rename_all = "kebab-case",
+    rename_all_fields = "camelCase"
+)]
 pub enum SubjectProofPolicy {
     None,
     Enrollment,

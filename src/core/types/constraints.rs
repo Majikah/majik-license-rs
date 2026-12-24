@@ -6,17 +6,30 @@ use crate::core::types::common::{JsonValue, SubjectId};
 
 /// Issuer-signed usage condition such as a device limit, version range, or region allowlist.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "kebab-case", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "type",
+    rename_all = "kebab-case",
+    rename_all_fields = "camelCase"
+)]
 pub enum LicenseConstraint {
     MaxDevices {
         maximum: u64,
         #[serde(skip_serializing_if = "Option::is_none")]
         subject_id: Option<SubjectId>,
     },
-    MinimumVersion { version: String },
-    MaximumVersion { version: String },
-    RegionAllowlist { regions: Vec<String> },
-    Custom { namespace: String, value: JsonValue },
+    MinimumVersion {
+        version: String,
+    },
+    MaximumVersion {
+        version: String,
+    },
+    RegionAllowlist {
+        regions: Vec<String>,
+    },
+    Custom {
+        namespace: String,
+        value: JsonValue,
+    },
 }
 
 /// Trusted host context used when evaluating signed license constraints.

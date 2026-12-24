@@ -6,7 +6,11 @@ use crate::core::types::common::{EntitlementName, JsonValue, SubjectId};
 
 /// Defines whether an entitlement applies to the entire license or one named subject.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "kind",
+    rename_all = "kebab-case",
+    rename_all_fields = "camelCase"
+)]
 pub enum EntitlementScope {
     License,
     Subject { subject_id: SubjectId },

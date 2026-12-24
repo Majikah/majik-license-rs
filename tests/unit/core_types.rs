@@ -1,18 +1,12 @@
 //! Focused source-parity checks for foundational shared domain types.
 
-use majik_license::core::types::acceptance::{
-    RecipientAcceptancePolicy, SubjectProofPolicy,
-};
+use majik_license::core::types::acceptance::{RecipientAcceptancePolicy, SubjectProofPolicy};
 use majik_license::core::types::audience::{AudienceContext, AudiencePolicy};
 use majik_license::core::types::constraints::LicenseConstraint;
 use majik_license::core::types::entitlement::{EntitlementGrant, EntitlementScope};
 use majik_license::core::types::issuer::{IssuerDescriptor, TrustedIssuerKeyStatus};
-use majik_license::core::types::key::{
-    PublicKeyDescriptor, PublicKeyEncoding, SubjectKeyBinding,
-};
-use majik_license::core::types::subject::{
-    LicenseSubject, SubjectIdentityDescriptor,
-};
+use majik_license::core::types::key::{PublicKeyDescriptor, PublicKeyEncoding, SubjectKeyBinding};
+use majik_license::core::types::subject::{LicenseSubject, SubjectIdentityDescriptor};
 use majik_license::core::types::validity::{LicenseValidity, TimeContext};
 use serde_json::json;
 
@@ -131,8 +125,7 @@ fn issuer_and_time_contracts_keep_camel_case_fields_and_trust_status() {
         true
     );
     assert_eq!(
-        serde_json::to_value(TrustedIssuerKeyStatus::Retired)
-            .expect("serialize key status"),
+        serde_json::to_value(TrustedIssuerKeyStatus::Retired).expect("serialize key status"),
         json!("retired")
     );
 }
