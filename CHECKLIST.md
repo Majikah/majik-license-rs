@@ -26,12 +26,12 @@ This file is the live acceptance ledger for the Rust port. Do not mark an item c
 ## Core types and models
 
 - [ ] Port all shared types and discriminated unions (identity/policy primitives in PR #4; V1 document/proof/activation/device/revocation/extension/metadata records in PR #5; codec/options and host-provider interfaces remain).
-- [ ] Port stable typed error codes, categories, context, and causes (implementation added; test verification pending).
-- [ ] Port immutable draft/document model behavior.
-- [ ] Port protocol and schema descriptors (version tuple and generic validation contract added in PR #6; V1 schema registry/dispatch remains).
-- [ ] Port validation guards, metadata, limits, and relationship checks (limit resolver in PR #3 and shared JSON guard primitives in PR #6; payload/document/metadata validators remain).
-- [ ] Implement non-cloneable secret wrappers and zeroization policy.
-- [ ] Ensure secret types cannot be accidentally formatted or serialized.
+- [ ] Port stable typed error codes, categories, context, and causes (typed errors in PR #3; Phase 2 validation error aggregation and focused assertions in PR #7; local test verification pending).
+- [ ] Port immutable draft/document model behavior (added in PR #7; local test verification pending).
+- [ ] Port protocol and schema descriptors (version tuple and generic validation contract added in PR #6; V1 schema registry/dispatch remains in a later protocol phase).
+- [ ] Port validation guards, metadata, limits, and relationship checks (limits in PR #3, shared guards in PR #6, and payload/document/metadata validators in PR #7; local test verification pending).
+- [ ] Implement non-cloneable secret wrappers and zeroization policy (added in PR #7; local test verification pending).
+- [ ] Ensure secret types cannot be accidentally formatted or serialized (redacted Debug and omitted Clone/Serialize/Display implementations added in PR #7; compile/API verification pending).
 
 ## Serialization and protocol
 
@@ -98,8 +98,8 @@ All 36 source test files must have Rust counterparts. Track suite-level completi
 
 - [ ] cargo fmt --all
 - [ ] cargo fmt --all -- --check
-- [ ] cargo clippy --all-targets --all-features -- -D warnings
-- [ ] cargo test --all-features
+- [ ] cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+- [ ] cargo test --locked --workspace --all-features
 - [ ] Targeted tests run before every implementation commit.
 - [ ] Full suite rerun after any test or implementation change.
 - [ ] No CI workflow added without a separate explicit request.

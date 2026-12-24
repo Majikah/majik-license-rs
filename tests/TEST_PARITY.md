@@ -525,3 +525,16 @@ Focused serialization-shape assertions are in `tests/unit/protocol_types.rs`. Th
 - tests/unit/schema.rs covers the protocol/schema version descriptor and generic schema contract introduced in PR #6.
 - tests/unit/validation_guards.rs covers shared JSON object, exact-key, string, array, timestamp, and bounded-clone guards introduced in PR #6.
 - These foundation tests do not mark the TypeScript payload-validator, document-validator, metadata, or lifecycle suites complete. Their complete source-case parity remains pending.
+
+
+## Phase 2 core-domain validation/model coverage added in PR #7
+
+- `tests/unit/payload_validator.rs` covers V1 payload identity/schema, issuer/audience/subject uniqueness, entitlement scope, key binding, recipient acceptance, activation/session policies, validity boundaries, constraints, relationships, device binding, revocation, extension values, and configurable limits.
+- `tests/unit/document_validator.rs` covers the outer V1 document, Signature V2 envelope version, mandatory signature records, finalization statement shape/context, secret-field scanning, aggregate limits, and detached envelope snapshots.
+- `tests/unit/license_metadata.rs` covers required display sections, flattened custom fields, URL restrictions, secret/reserved key names, safe JSON values, configured limits, and detached metadata snapshots.
+- `tests/unit/models.rs` covers immutable draft/document snapshots, metadata replacement/removal, lifecycle state, protocol descriptor exposure, and entitlement presence helpers.
+- `tests/unit/secrets.rs` covers redacted debug output and explicit clearing for the non-cloneable secret wrappers.
+- These Rust integration tests group related source scenarios; suite completion remains unchecked until the source-case inventory has been reviewed case by case and all local Cargo gates pass.
+- `serde_json::Value` cannot represent JavaScript getters/setters, inherited prototypes, symbol keys, sparse arrays, explicit `undefined`, or cyclic object graphs. Rust tests cover the representable JSON boundary; those JavaScript-only object states are not claimed as directly ported.
+- TypeScript generic required/optional custom metadata keys remain compile-time constraints; the Rust runtime metadata type retains flattened custom JSON fields and validates the values but cannot encode the same generic requirement in one concrete runtime type.
+- Metadata JSON/CBOR round trips and canonical payload byte invariance remain part of the later serialization/canonicalization phase, not this Phase 2 PR.

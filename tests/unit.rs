@@ -14,3 +14,13 @@ mod protocol_types;
 mod schema;
 #[path = "unit/validation_guards.rs"]
 mod validation_guards;
+#[path = "unit/payload_validator.rs"]
+mod payload_validator;
+#[path = "unit/document_validator.rs"]
+mod document_validator;
+#[path = "unit/license_metadata.rs"]
+mod license_metadata;
+#[path = "unit/models.rs"]
+mod models;
+#[path = "unit/secrets.rs"]
+mod secrets;
