@@ -1,4 +1,8 @@
 //! Rust counterparts for the TypeScript unit-test suites ported so far.
 
+// This file is an integration-test crate root. Explicit paths keep the nested
+// suite modules under tests/unit/ rather than resolving siblings in tests/.
+#[path = "unit/errors.rs"]
 mod errors;
+#[path = "unit/limits.rs"]
 mod limits;
