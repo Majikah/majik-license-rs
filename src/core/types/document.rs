@@ -33,7 +33,8 @@ pub struct MjklicDocumentV1 {
 /// Parsing still requires the selected strict codec and protocol dispatcher.
 #[derive(Debug, Clone, PartialEq)]
 pub enum LicenseDocumentInput {
-    Document(MjklicDocumentV1),
+    /// Box the document so the byte and text variants do not inherit its large inline size.
+    Document(Box<MjklicDocumentV1>),
     Bytes(Vec<u8>),
     JsonText(String),
 }
