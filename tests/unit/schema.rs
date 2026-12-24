@@ -6,7 +6,7 @@ struct TextSchema;
 impl VersionedSchema<String> for TextSchema {
     type Error = &'static str;
 
-    fn version(&self) -> u8 {
+    fn version(&self) -> u64 {
         1
     }
 
