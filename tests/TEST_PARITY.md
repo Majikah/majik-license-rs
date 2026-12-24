@@ -518,3 +518,10 @@ This is a foundational type slice, not completion of the public API type-contrac
 The Rust type layer now includes V1 payload and outer-document records, signature-envelope/finalization/recipient-acceptance records, activation policy/status/receipt records, device policy and challenge/proof records, subject-enrollment and subject-session challenge/proof records, revocation references/status/relationships, critical extensions, and the unsigned display-metadata container.
 
 Focused serialization-shape assertions are in `tests/unit/protocol_types.rs`. These are data-contract tests only: no proof is issued or verified, no challenge state is persisted or consumed, and no validation or wire encoding is implemented here. Provider traits, codec contracts, parser/validator behavior, immutable document models, and cross-language wire tests remain separate work.
+
+
+## Foundation tests added (not source-suite completion)
+
+- tests/unit/schema.rs covers the protocol/schema version descriptor and generic schema contract introduced in PR #6.
+- tests/unit/validation_guards.rs covers shared JSON object, exact-key, string, array, timestamp, and bounded-clone guards introduced in PR #6.
+- These foundation tests do not mark the TypeScript payload-validator, document-validator, metadata, or lifecycle suites complete. Their complete source-case parity remains pending.
