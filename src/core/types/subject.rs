@@ -10,6 +10,7 @@ use crate::core::types::key::SubjectKeyBinding;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SubjectIdentityDescriptor {
+    #[serde(rename = "type")]
     pub type_name: String,
     pub value: String,
 }

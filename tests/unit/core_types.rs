@@ -6,9 +6,7 @@ use majik_license::core::types::acceptance::{
 use majik_license::core::types::audience::{AudienceContext, AudiencePolicy};
 use majik_license::core::types::constraints::LicenseConstraint;
 use majik_license::core::types::entitlement::{EntitlementGrant, EntitlementScope};
-use majik_license::core::types::issuer::{
-    IssuerDescriptor, TrustedIssuerKey, TrustedIssuerKeyStatus,
-};
+use majik_license::core::types::issuer::{IssuerDescriptor, TrustedIssuerKeyStatus};
 use majik_license::core::types::key::{
     PublicKeyDescriptor, PublicKeyEncoding, SubjectKeyBinding,
 };
@@ -92,10 +90,10 @@ fn public_key_bindings_represent_public_material_and_omit_absent_provenance() {
         entitlements: None,
         metadata: None,
     };
-    assert_eq!(
-        serde_json::to_value(subject).expect("serialize subject")["subjectId"],
-        "subject-001"
-    );
+    let subject_json = serde_json::to_value(subject).expect("serialize subject");
+    assert_eq!(subject_json["subjectId"], "subject-001");
+    assert_eq!(subject_json["identity"]["type"], "account");
+    assert!(subject_json["identity"].get("typeName").is_none());
 }
 
 #[test]
