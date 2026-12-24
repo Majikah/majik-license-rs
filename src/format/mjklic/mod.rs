@@ -1,1 +1,9 @@
 //! MJKLIC V1 one-item deterministic-CBOR container boundary.
+
+mod container;
+
+pub use container::{
+    MjklicBinaryFormat, MjklicContainerCodec, MJKLIC_CONTAINER_VERSION, MJKLIC_EXTENSION,
+    MJKLIC_BINARY_ENCODING, MJKLIC_FORMAT, MJKLIC_MEDIA_TYPE, MJKLIC_PAYLOAD_SCHEMA_VERSION,
+    MJKLIC_PROTOCOL_VERSION, MJKLIC_SIGNATURE_ENVELOPE_VERSION,
+};

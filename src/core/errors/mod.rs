@@ -1,7 +1,9 @@
 //! Stable error codes, categories, safe context, and typed SDK errors.
 
 mod base;
+mod codec;
 
+pub use codec::MajikLicenseCodecError;
 pub use base::{
     MajikLicenseError, MajikLicenseErrorCategory, MajikLicenseErrorOptions, SafeErrorContext,
     SafeErrorValue,

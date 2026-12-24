@@ -10,6 +10,14 @@ mod document_validator;
 mod errors;
 #[path = "unit/license_metadata.rs"]
 mod license_metadata;
+#[path = "unit/cbor_codec.rs"]
+mod cbor_codec;
+#[path = "unit/mjklic_container.rs"]
+mod mjklic_container;
+#[path = "unit/phase6_conformance_vectors.rs"]
+mod phase6_conformance_vectors;
+#[path = "unit/strict_json_codec.rs"]
+mod strict_json_codec;
 #[path = "unit/limits.rs"]
 mod limits;
 #[path = "unit/models.rs"]

@@ -114,3 +114,12 @@ All 36 source test files must have Rust counterparts. Track suite-level completi
 - [ ] Threat model and residual risks reviewed.
 - [ ] README and API reference reflect implemented behavior, not roadmap promises.
 - [ ] Release readiness approved.
+
+
+## Phase 3 implementation added — local verification pending
+
+- Strict JSON parser and normalized serializer are implemented in `src/serialization/json/strict_json.rs` with duplicate-key, prototype-key, safe-integer, UTF-8 byte, nesting, and aggregate-node checks.
+- RFC 8949 core-deterministic CBOR encoder/decoder and preflight scanner are implemented in `src/core/cbor/codec.rs`. Maps are text-key-only and bytewise ordered; tags, floats, indefinite lengths, duplicates, non-preferred encodings, and trailing items are rejected.
+- MJKLIC V1 schema-specific byte mapping is implemented in `src/protocol/v1/wire.rs`. Subject public keys, Majik Signature V2 records/envelopes, and finalization digests use first-party Majik Signature 2.3.0 conversion APIs.
+- The one-item `.mjklic` container and binary format constants are implemented in `src/format/mjklic/container.rs`.
+- Focused suites were added for strict JSON, deterministic CBOR, shared CBOR conformance vectors, and MJKLIC container round trips. These implementation notes do not mark the phase complete; all verification items above remain unchecked until Cargo has run successfully on the branch.
