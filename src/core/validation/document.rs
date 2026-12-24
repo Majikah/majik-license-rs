@@ -34,8 +34,6 @@ fn is_secret_field(key: &str) -> bool {
     let normalized = normalized_key(key);
     contains_in_order(&normalized, "private", "key")
         || contains_in_order(&normalized, "key", "private")
-        || contains_in_order(&normalized, "secret", "key")
-        || contains_in_order(&normalized, "secret", "material")
         || contains_in_order(&normalized, "private", "material")
         || normalized.contains("mnemonic")
         || normalized.contains("passphrase")
@@ -44,12 +42,8 @@ fn is_secret_field(key: &str) -> bool {
         || normalized.contains("seedphrase")
         || normalized.contains("seedbytes")
         || normalized.contains("secret")
-        || (normalized.contains("symmetric") && normalized.contains("secret"))
-        || (normalized.contains("derived") && normalized.contains("secret"))
-        || matches!(
-            normalized.as_str(),
-            "secret" | "credential" | "token" | "accesstoken"
-        )
+        || normalized.contains("credential")
+        || normalized.contains("token")
 }
 
 fn consume_bytes(
