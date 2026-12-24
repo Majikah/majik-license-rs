@@ -100,7 +100,7 @@ pub fn assert_exact_keys(
     field: &str,
 ) -> Result<(), ValidationGuardError> {
     for key in value.keys() {
-        if !allowed.iter().any(|candidate| *candidate == key.as_str()) {
+        if !allowed.contains(&key.as_str()) {
             let mut context = field_context(field);
             context.insert(
                 "unexpected".to_owned(),
