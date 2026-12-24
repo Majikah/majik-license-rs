@@ -2,8 +2,8 @@
 
 use majik_license::core::types::acceptance::RecipientAcceptancePolicy;
 use majik_license::core::types::activation::{
-    ActivationReceiptV1, ActivationReceiptStatementV1, ActivationStatus,
-    LicenseActivationPolicyV1, MAX_ACTIVATION_ENROLLMENT_CHALLENGE_AGE_SECONDS,
+    ActivationReceiptStatementV1, ActivationReceiptV1, ActivationStatus, LicenseActivationPolicyV1,
+    MAX_ACTIVATION_ENROLLMENT_CHALLENGE_AGE_SECONDS,
 };
 use majik_license::core::types::device::{
     DeviceBindingPolicy, DeviceProofChallengeConsumptionResult,
@@ -12,8 +12,7 @@ use majik_license::core::types::device::{
 use majik_license::core::types::document::{LicenseLifecycleState, MjklicDocumentV1};
 use majik_license::core::types::extensions::LicenseExtension;
 use majik_license::core::types::license_metadata::{
-    LicenseApplicationMetadata, LicenseIssuerMetadata, LicenseMetadata,
-    LicenseSoftwareMetadata,
+    LicenseApplicationMetadata, LicenseIssuerMetadata, LicenseMetadata, LicenseSoftwareMetadata,
 };
 use majik_license::core::types::payload::LicensePayloadV1;
 use majik_license::core::types::proofs::{
@@ -93,10 +92,11 @@ fn activation_policy_status_and_receipt_are_separate_contracts() {
         license_id: "lic-1".to_owned(),
         finalized_license_digest: digest(),
         issuer_id: "issuer-1".to_owned(),
-        activation_authority: majik_license::core::types::activation::ActivationAuthorityDescriptor {
-            authority_id: "authority-1".to_owned(),
-            key_id: "key-1".to_owned(),
-        },
+        activation_authority:
+            majik_license::core::types::activation::ActivationAuthorityDescriptor {
+                authority_id: "authority-1".to_owned(),
+                key_id: "key-1".to_owned(),
+            },
         subject_id: "subject-1".to_owned(),
         recipient_key_binding: majik_license::core::types::key::SubjectKeyBinding {
             fingerprint: "fp-1".to_owned(),
@@ -175,9 +175,12 @@ fn revocation_and_relationship_types_keep_distinct_outcomes() {
 fn enrollment_and_session_challenge_results_are_tagged_and_separate() {
     assert_eq!(MAX_SUBJECT_ENROLLMENT_CHALLENGE_AGE_SECONDS, 300);
     assert_eq!(
-        serde_json::to_value(SubjectEnrollmentChallengeConsumptionResult::AlreadyConsumed {
-            consumed_at: "2026-12-24T00:00:00Z".to_owned()
-        }).unwrap(),
+        serde_json::to_value(
+            SubjectEnrollmentChallengeConsumptionResult::AlreadyConsumed {
+                consumed_at: "2026-12-24T00:00:00Z".to_owned()
+            }
+        )
+        .unwrap(),
         json!({
             "status": "already-consumed",
             "consumedAt": "2026-12-24T00:00:00Z"
@@ -242,8 +245,13 @@ fn document_proof_payload_and_metadata_contracts_compose() {
     let encoded = serde_json::to_value(document).unwrap();
 
     assert_eq!(encoded["format"], "MJKLIC");
-    assert_eq!(encoded["payload"]["activationPolicy"], json!({"mode": "none"}));
-    assert!(encoded["payload"]["extensions"][0]["critical"].as_bool().expect("critical extension flag"));
+    assert_eq!(
+        encoded["payload"]["activationPolicy"],
+        json!({"mode": "none"})
+    );
+    assert!(encoded["payload"]["extensions"][0]["critical"]
+        .as_bool()
+        .expect("critical extension flag"));
     assert_eq!(encoded["metadata"]["software"]["name"], "Software");
     assert_eq!(encoded["metadata"]["com.example.tier"], "pro");
     assert_eq!(
@@ -288,6 +296,9 @@ fn purpose_statements_keep_explicit_context_and_digest_fields() {
         finalized_at: "2026-12-24T00:01:00Z".to_owned(),
     };
     let finalization_json = serde_json::to_value(finalization).unwrap();
-    assert_eq!(finalization_json["sealedEnvelopeDigest"]["algorithm"], "SHA-256");
+    assert_eq!(
+        finalization_json["sealedEnvelopeDigest"]["algorithm"],
+        "SHA-256"
+    );
     assert_eq!(finalization_json["finalizedAt"], "2026-12-24T00:01:00Z");
 }

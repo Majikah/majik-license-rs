@@ -104,11 +104,19 @@ pub struct SubjectEnrollmentChallengeConsumptionRequest {
 
 /// Outcome of durable subject-enrollment challenge consumption.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "status", rename_all = "kebab-case", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "status",
+    rename_all = "kebab-case",
+    rename_all_fields = "camelCase"
+)]
 pub enum SubjectEnrollmentChallengeConsumptionResult {
-    Consumed { consumed_at: IsoDateTime },
+    Consumed {
+        consumed_at: IsoDateTime,
+    },
     /// The exact same proof digest/context was already consumed; retain original timestamp.
-    AlreadyConsumed { consumed_at: IsoDateTime },
+    AlreadyConsumed {
+        consumed_at: IsoDateTime,
+    },
     ChallengeNotFound,
     ChallengeExpired,
     ChallengeBindingMismatch,
