@@ -210,10 +210,7 @@ fn json_to_cbor(
                 // Integral, JavaScript-safe values must still use CBOR integers,
                 // never floating-point wire values.
                 const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
-                if !value.is_finite()
-                    || value.fract() != 0.0
-                    || value.abs() > MAX_SAFE_INTEGER
-                {
+                if !value.is_finite() || value.fract() != 0.0 || value.abs() > MAX_SAFE_INTEGER {
                     return Err(codec_input(format!("{field} must be a safe integer")));
                 }
                 if value < 0.0 {

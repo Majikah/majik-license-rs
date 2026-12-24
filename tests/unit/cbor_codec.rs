@@ -36,9 +36,7 @@ fn assert_cbor_value_semantically_equal(actual: &Value, expected: &Value) {
             for (expected_key, expected_value) in expected {
                 let actual_value = actual
                     .iter()
-                    .find_map(|(actual_key, value)| {
-                        (actual_key == expected_key).then_some(value)
-                    })
+                    .find_map(|(actual_key, value)| (actual_key == expected_key).then_some(value))
                     .expect("CBOR map contains every expected key");
                 assert_cbor_value_semantically_equal(actual_value, expected_value);
             }
