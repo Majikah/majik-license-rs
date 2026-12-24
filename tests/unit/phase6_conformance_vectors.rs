@@ -1,7 +1,5 @@
 use ciborium::value::Value as CborValue;
-use majik_license::core::cbor::{
-    CborV1Codec, DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS,
-};
+use majik_license::core::cbor::{CborV1Codec, DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
 use serde::Deserialize;
 use serde_json::Value as JsonValue;
 
@@ -32,15 +30,11 @@ fn json_to_cbor(value: &JsonValue) -> CborValue {
             }
         }
         JsonValue::String(value) => CborValue::Text(value.clone()),
-        JsonValue::Array(values) => {
-            CborValue::Array(values.iter().map(json_to_cbor).collect())
-        }
+        JsonValue::Array(values) => CborValue::Array(values.iter().map(json_to_cbor).collect()),
         JsonValue::Object(values) => CborValue::Map(
             values
                 .iter()
-                .map(|(key, value)| {
-                    (CborValue::Text(key.clone()), json_to_cbor(value))
-                })
+                .map(|(key, value)| (CborValue::Text(key.clone()), json_to_cbor(value)))
                 .collect(),
         ),
     }
@@ -48,16 +42,21 @@ fn json_to_cbor(value: &JsonValue) -> CborValue {
 
 #[test]
 fn rust_cbor_matches_the_published_language_neutral_mjklic_v1_vectors() {
-    let vectors: VectorSet =
-        serde_json::from_str(include_str!("../vectors/phase6-v1-conformance-vectors.json"))
-            .unwrap();
+    let vectors: VectorSet = serde_json::from_str(include_str!(
+        "../vectors/phase6-v1-conformance-vectors.json"
+    ))
+    .unwrap();
     assert_eq!(vectors.vector_set, "MJKLIC-V1-CONFORMANCE");
     assert_eq!(vectors.version, 1);
 
     let codec = CborV1Codec::new();
     let mut seen = std::collections::HashSet::new();
     for vector in vectors.cbor_vectors {
-        assert!(seen.insert(vector.id.clone()), "duplicate vector ID {}", vector.id);
+        assert!(
+            seen.insert(vector.id.clone()),
+            "duplicate vector ID {}",
+            vector.id
+        );
         let value = json_to_cbor(&vector.value);
         let encoded = codec.encode(&value, MJKLIC_V1_CBOR_OPTIONS).unwrap();
         assert_eq!(hex::encode(&encoded), vector.hex, "vector {}", vector.id);

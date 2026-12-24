@@ -37,7 +37,10 @@ fn strict_json_round_trips_json_values_and_normalizes_negative_zero() {
             .unwrap()["value"],
         json!(0)
     );
-    assert_eq!(codec.encode(&json!({"value": -0})).unwrap(), r#"{"value":0}"#);
+    assert_eq!(
+        codec.encode(&json!({"value": -0})).unwrap(),
+        r#"{"value":0}"#
+    );
 }
 
 #[test]
@@ -68,7 +71,9 @@ fn strict_json_rejects_prototype_sensitive_names_before_map_insertion() {
         assert!(message(error).contains("prototype-sensitive"));
     }
 
-    let error = codec.encode(&json!({"constructor": "not allowed"})).unwrap_err();
+    let error = codec
+        .encode(&json!({"constructor": "not allowed"}))
+        .unwrap_err();
     assert!(message(error).contains("prototype-sensitive"));
 }
 
@@ -118,7 +123,9 @@ fn strict_json_enforces_document_string_depth_and_aggregate_node_limits() {
         ..LicenseLimitsOverrides::default()
     });
     assert!(message(
-        codec.decode(r#"{"this is too long":1}"#, document).unwrap_err()
+        codec
+            .decode(r#"{"this is too long":1}"#, document)
+            .unwrap_err()
     )
     .contains("document-size"));
 
@@ -127,7 +134,9 @@ fn strict_json_enforces_document_string_depth_and_aggregate_node_limits() {
         ..LicenseLimitsOverrides::default()
     });
     assert!(message(
-        codec.decode(r#"{"value":"123456789"}"#, string).unwrap_err()
+        codec
+            .decode(r#"{"value":"123456789"}"#, string)
+            .unwrap_err()
     )
     .contains("string byte limit"));
 
@@ -135,17 +144,18 @@ fn strict_json_enforces_document_string_depth_and_aggregate_node_limits() {
         max_nesting_depth: Some(2),
         ..LicenseLimitsOverrides::default()
     });
-    assert!(message(
-        codec.decode(r#"{"a":{"b":{"c":1}}}"#, depth).unwrap_err()
-    )
-    .contains("nesting-depth"));
+    assert!(
+        message(codec.decode(r#"{"a":{"b":{"c":1}}}"#, depth).unwrap_err())
+            .contains("nesting-depth")
+    );
 
     let nodes = options(LicenseLimitsOverrides {
         max_nodes: Some(4),
         ..LicenseLimitsOverrides::default()
     });
-    assert!(message(codec.decode(r#"{"a":[1,2,3]}"#, nodes).unwrap_err())
-        .contains("aggregate node"));
+    assert!(
+        message(codec.decode(r#"{"a":[1,2,3]}"#, nodes).unwrap_err()).contains("aggregate node")
+    );
 }
 
 #[test]

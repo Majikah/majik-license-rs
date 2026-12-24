@@ -179,7 +179,10 @@ fn mjklic_container_round_trips_finalization_digest_and_issuer_signature_bytes()
     let attestation = field(field(&cbor, "proofs"), "finalizationAttestation");
     let statement = field(attestation, "statement");
     for name in ["payloadDigest", "sealedEnvelopeDigest", "sealHash"] {
-        assert!(matches!(field(field(statement, name), "hash"), Value::Bytes(_)));
+        assert!(matches!(
+            field(field(statement, name), "hash"),
+            Value::Bytes(_)
+        ));
     }
     assert!(matches!(
         field(field(attestation, "issuerSignature"), "signerId"),

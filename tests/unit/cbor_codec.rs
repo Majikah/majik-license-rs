@@ -1,16 +1,14 @@
 use ciborium::value::Value;
 use majik_license::core::cbor::{
-    assert_deterministic_cbor, CborDecodeOptions, CborMapKeys,
-    CborProfile, CborV1Codec, DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS,
+    assert_deterministic_cbor, CborDecodeOptions, CborMapKeys, CborProfile, CborV1Codec,
+    DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS,
 };
 use majik_license::core::errors::MajikLicenseCodecError;
 use majik_license::core::limits::{
     resolve_license_limits, LicenseLimitsOverrides, DEFAULT_LICENSE_LIMITS,
 };
 
-fn decode_options(
-    limits: majik_license::core::limits::LicenseLimits,
-) -> CborDecodeOptions {
+fn decode_options(limits: majik_license::core::limits::LicenseLimits) -> CborDecodeOptions {
     CborDecodeOptions {
         limits,
         profile: CborProfile::Rfc8949CoreDeterministic,
@@ -53,7 +51,9 @@ fn deterministic_cbor_round_trips_scalar_collection_and_byte_string_values() {
     ]);
 
     let bytes = codec.encode(&input, MJKLIC_V1_CBOR_OPTIONS).unwrap();
-    let restored = codec.decode(&bytes, decode_options(DEFAULT_LICENSE_LIMITS)).unwrap();
+    let restored = codec
+        .decode(&bytes, decode_options(DEFAULT_LICENSE_LIMITS))
+        .unwrap();
 
     assert_eq!(restored, input);
 }
@@ -77,9 +77,7 @@ fn deterministic_cbor_map_order_is_independent_of_insertion_order() {
     assert_eq!(left_bytes, right_bytes);
     assert_eq!(
         left_bytes,
-        vec![
-            0xa3, 0x61, 0x61, 0x03, 0x61, 0x7a, 0x01, 0x62, 0x61, 0x61, 0x02
-        ]
+        vec![0xa3, 0x61, 0x61, 0x03, 0x61, 0x7a, 0x01, 0x62, 0x61, 0x61, 0x02]
     );
 }
 
@@ -122,9 +120,7 @@ fn deterministic_cbor_matches_independent_rfc8949_core_deterministic_vectors() {
         vec![0x43, 1, 2, 3]
     );
     assert_eq!(
-        codec
-            .encode(&text("IETF"), MJKLIC_V1_CBOR_OPTIONS)
-            .unwrap(),
+        codec.encode(&text("IETF"), MJKLIC_V1_CBOR_OPTIONS).unwrap(),
         vec![0x64, b'I', b'E', b'T', b'F']
     );
     assert_eq!(
@@ -147,39 +143,38 @@ fn deterministic_cbor_accepts_safe_integer_endpoints_and_rejects_out_of_range_va
     let codec = CborV1Codec::new();
     let maximum = 9_007_199_254_740_991i64;
     let positive = codec
-        .encode(
-            &Value::Integer(maximum.into()),
-            MJKLIC_V1_CBOR_OPTIONS,
-        )
+        .encode(&Value::Integer(maximum.into()), MJKLIC_V1_CBOR_OPTIONS)
         .unwrap();
     let negative = codec
-        .encode(
-            &Value::Integer((-maximum).into()),
-            MJKLIC_V1_CBOR_OPTIONS,
-        )
+        .encode(&Value::Integer((-maximum).into()), MJKLIC_V1_CBOR_OPTIONS)
         .unwrap();
 
     assert_eq!(positive[0], 0x1b);
     assert_eq!(negative[0], 0x3b);
     assert_eq!(
-        codec.decode(&positive, decode_options(DEFAULT_LICENSE_LIMITS)).unwrap(),
+        codec
+            .decode(&positive, decode_options(DEFAULT_LICENSE_LIMITS))
+            .unwrap(),
         Value::Integer(maximum.into())
     );
     assert_eq!(
-        codec.decode(&negative, decode_options(DEFAULT_LICENSE_LIMITS)).unwrap(),
+        codec
+            .decode(&negative, decode_options(DEFAULT_LICENSE_LIMITS))
+            .unwrap(),
         Value::Integer((-maximum).into())
     );
     assert!(codec
-        .encode(&Value::Integer((maximum + 1).into()), MJKLIC_V1_CBOR_OPTIONS)
+        .encode(
+            &Value::Integer((maximum + 1).into()),
+            MJKLIC_V1_CBOR_OPTIONS
+        )
         .is_err());
 }
 
 #[test]
 fn deterministic_cbor_rejects_duplicate_map_keys_before_materialization() {
     let codec = CborV1Codec::new();
-    let duplicate = [
-        0xa2, 0x61, b'a', 0x01, 0x61, b'a', 0x02,
-    ];
+    let duplicate = [0xa2, 0x61, b'a', 0x01, 0x61, b'a', 0x02];
     let error = codec
         .decode(&duplicate, decode_options(DEFAULT_LICENSE_LIMITS))
         .unwrap_err();
@@ -203,14 +198,25 @@ fn deterministic_cbor_rejects_indefinite_tagged_float_noncanonical_and_trailing_
         ("non-preferred map length", &[0xb8, 0x01, 0x61, 0x61, 0x01]),
         ("trailing item", &[0x01, 0x02]),
         ("non-text map key", &[0xa1, 0x01, 0x01]),
-        ("non-deterministic map order", &[0xa2, 0x61, b'b', 0x01, 0x61, b'a', 0x02]),
+        (
+            "non-deterministic map order",
+            &[0xa2, 0x61, b'b', 0x01, 0x61, b'a', 0x02],
+        ),
         ("invalid UTF-8", &[0x61, 0xff]),
-        ("prototype-sensitive map key", &[0xa1, 0x69, b'_', b'_', b'p', b'r', b'o', b't', b'o', b'_', b'_', 0x01]),
+        (
+            "prototype-sensitive map key",
+            &[
+                0xa1, 0x69, b'_', b'_', b'p', b'r', b'o', b't', b'o', b'_', b'_', 0x01,
+            ],
+        ),
         ("truncated map", &[0xa1]),
         ("truncated uint64", &[0x1b, 0x00, 0x01]),
         ("truncated text", &[0x63, 0x61]),
         ("truncated array", &[0x81]),
-        ("unsafe negative integer", &[0x3b, 0x00, 0x1f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]),
+        (
+            "unsafe negative integer",
+            &[0x3b, 0x00, 0x1f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff],
+        ),
     ];
 
     let codec = CborV1Codec::new();
@@ -227,7 +233,9 @@ fn deterministic_cbor_encoder_rejects_non_text_keys_duplicate_keys_and_unsupport
 
     let non_text_key = Value::Map(vec![(Value::Integer(1.into()), text("one"))]);
     assert!(message(
-        codec.encode(&non_text_key, MJKLIC_V1_CBOR_OPTIONS).unwrap_err()
+        codec
+            .encode(&non_text_key, MJKLIC_V1_CBOR_OPTIONS)
+            .unwrap_err()
     )
     .contains("keys must be text"));
 
@@ -236,7 +244,9 @@ fn deterministic_cbor_encoder_rejects_non_text_keys_duplicate_keys_and_unsupport
         (text("same"), Value::Integer(2.into())),
     ]);
     assert!(message(
-        codec.encode(&duplicate, MJKLIC_V1_CBOR_OPTIONS).unwrap_err()
+        codec
+            .encode(&duplicate, MJKLIC_V1_CBOR_OPTIONS)
+            .unwrap_err()
     )
     .contains("duplicate"));
 
@@ -251,7 +261,9 @@ fn deterministic_cbor_encoder_rejects_non_text_keys_duplicate_keys_and_unsupport
         .is_err());
 
     let prototype_key = Value::Map(vec![(text("__proto__"), Value::Null)]);
-    assert!(codec.encode(&prototype_key, MJKLIC_V1_CBOR_OPTIONS).is_err());
+    assert!(codec
+        .encode(&prototype_key, MJKLIC_V1_CBOR_OPTIONS)
+        .is_err());
 }
 
 #[test]
@@ -274,7 +286,13 @@ fn deterministic_cbor_enforces_document_depth_and_node_limits() {
     let normal = CborV1Codec::new();
     let nested = normal
         .encode(
-            &Value::Map(vec![(text("a"), Value::Map(vec![(text("b"), Value::Array(vec![Value::Integer(1.into())]))]))]),
+            &Value::Map(vec![(
+                text("a"),
+                Value::Map(vec![(
+                    text("b"),
+                    Value::Array(vec![Value::Integer(1.into())]),
+                )]),
+            )]),
             MJKLIC_V1_CBOR_OPTIONS,
         )
         .unwrap();
@@ -312,5 +330,4 @@ fn deterministic_cbor_requires_the_complete_protocol_profile() {
     let mut options = decode_options(DEFAULT_LICENSE_LIMITS);
     options.reject_duplicate_map_keys = false;
     assert!(codec.decode(&[0xf6], options).is_err());
-
 }

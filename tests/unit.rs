@@ -2,6 +2,8 @@
 
 // This file is an integration-test crate root. Explicit paths keep the nested
 // suite modules under tests/unit/ rather than resolving siblings in tests/.
+#[path = "unit/cbor_codec.rs"]
+mod cbor_codec;
 #[path = "unit/core_types.rs"]
 mod core_types;
 #[path = "unit/document_validator.rs"]
@@ -10,25 +12,23 @@ mod document_validator;
 mod errors;
 #[path = "unit/license_metadata.rs"]
 mod license_metadata;
-#[path = "unit/cbor_codec.rs"]
-mod cbor_codec;
-#[path = "unit/mjklic_container.rs"]
-mod mjklic_container;
-#[path = "unit/phase6_conformance_vectors.rs"]
-mod phase6_conformance_vectors;
-#[path = "unit/strict_json_codec.rs"]
-mod strict_json_codec;
 #[path = "unit/limits.rs"]
 mod limits;
+#[path = "unit/mjklic_container.rs"]
+mod mjklic_container;
 #[path = "unit/models.rs"]
 mod models;
 #[path = "unit/payload_validator.rs"]
 mod payload_validator;
+#[path = "unit/phase6_conformance_vectors.rs"]
+mod phase6_conformance_vectors;
 #[path = "unit/protocol_types.rs"]
 mod protocol_types;
 #[path = "unit/schema.rs"]
 mod schema;
 #[path = "unit/secrets.rs"]
 mod secrets;
+#[path = "unit/strict_json_codec.rs"]
+mod strict_json_codec;
 #[path = "unit/validation_guards.rs"]
 mod validation_guards;
