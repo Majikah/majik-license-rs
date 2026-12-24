@@ -1,10 +1,10 @@
 use majik_license::core::errors::{
     MajikLicenseAuthorizationError, MajikLicenseConfigurationError, MajikLicenseCryptoError,
-    MajikLicenseDeviceError, MajikLicenseError, MajikLicenseErrorCategory, MajikLicenseErrorOptions,
-    MajikLicenseInputError, MajikLicenseLimitError, MajikLicenseNotImplementedError,
-    MajikLicenseParseError, MajikLicensePolicyError, MajikLicenseRevocationError,
-    MajikLicenseSchemaError, MajikLicenseSignatureError, MajikLicenseTrustError,
-    MajikLicenseUnsupportedVersionError, MajikLicenseValidityError,
+    MajikLicenseDeviceError, MajikLicenseError, MajikLicenseErrorCategory,
+    MajikLicenseErrorOptions, MajikLicenseInputError, MajikLicenseLimitError,
+    MajikLicenseNotImplementedError, MajikLicenseParseError, MajikLicensePolicyError,
+    MajikLicenseRevocationError, MajikLicenseSchemaError, MajikLicenseSignatureError,
+    MajikLicenseTrustError, MajikLicenseUnsupportedVersionError, MajikLicenseValidityError,
     MajikLicenseVerificationError, SafeErrorContext, SafeErrorValue,
 };
 use majik_license::core::types::activation::ActivationStatus;
@@ -107,17 +107,41 @@ fn every_source_error_subclass_uses_its_stable_code_and_category() {
         metadata!(MajikLicenseParseError, "PARSE_FAILED", "PARSE"),
         metadata!(MajikLicenseLimitError, "INPUT_LIMIT_EXCEEDED", "LIMIT"),
         metadata!(MajikLicenseSchemaError, "INVALID_SCHEMA", "SCHEMA"),
-        metadata!(MajikLicenseConfigurationError, "INVALID_CONFIGURATION", "CONFIGURATION"),
+        metadata!(
+            MajikLicenseConfigurationError,
+            "INVALID_CONFIGURATION",
+            "CONFIGURATION"
+        ),
         metadata!(MajikLicenseCryptoError, "CRYPTO_OPERATION_FAILED", "CRYPTO"),
         metadata!(MajikLicenseTrustError, "ISSUER_NOT_TRUSTED", "TRUST"),
         metadata!(MajikLicenseSignatureError, "SIGNATURE_INVALID", "SIGNATURE"),
         metadata!(MajikLicensePolicyError, "POLICY_REJECTED", "POLICY"),
-        metadata!(MajikLicenseValidityError, "LICENSE_NOT_CURRENTLY_VALID", "VALIDITY"),
+        metadata!(
+            MajikLicenseValidityError,
+            "LICENSE_NOT_CURRENTLY_VALID",
+            "VALIDITY"
+        ),
         metadata!(MajikLicenseDeviceError, "DEVICE_PROOF_FAILED", "DEVICE"),
-        metadata!(MajikLicenseRevocationError, "REVOCATION_CHECK_FAILED", "REVOCATION"),
-        metadata!(MajikLicenseAuthorizationError, "AUTHORIZATION_DENIED", "AUTHORIZATION"),
-        metadata!(MajikLicenseUnsupportedVersionError, "UNSUPPORTED_VERSION", "UNSUPPORTED_VERSION"),
-        metadata!(MajikLicenseNotImplementedError, "NOT_IMPLEMENTED", "NOT_IMPLEMENTED"),
+        metadata!(
+            MajikLicenseRevocationError,
+            "REVOCATION_CHECK_FAILED",
+            "REVOCATION"
+        ),
+        metadata!(
+            MajikLicenseAuthorizationError,
+            "AUTHORIZATION_DENIED",
+            "AUTHORIZATION"
+        ),
+        metadata!(
+            MajikLicenseUnsupportedVersionError,
+            "UNSUPPORTED_VERSION",
+            "UNSUPPORTED_VERSION"
+        ),
+        metadata!(
+            MajikLicenseNotImplementedError,
+            "NOT_IMPLEMENTED",
+            "NOT_IMPLEMENTED"
+        ),
     ];
 
     for (actual_code, expected_code, actual_category, expected_category) in entries {

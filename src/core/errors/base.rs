@@ -9,8 +9,22 @@ use std::fmt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MajikLicenseErrorCategory {
-    Input, Parse, Limit, Schema, Configuration, Crypto, Trust, Signature, Policy, Validity,
-    Device, Revocation, Authorization, Verification, UnsupportedVersion, NotImplemented,
+    Input,
+    Parse,
+    Limit,
+    Schema,
+    Configuration,
+    Crypto,
+    Trust,
+    Signature,
+    Policy,
+    Validity,
+    Device,
+    Revocation,
+    Authorization,
+    Verification,
+    UnsupportedVersion,
+    NotImplemented,
 }
 
 impl MajikLicenseErrorCategory {
@@ -45,22 +59,34 @@ pub enum SafeErrorValue {
 }
 
 impl From<String> for SafeErrorValue {
-    fn from(value: String) -> Self { Self::String(value) }
+    fn from(value: String) -> Self {
+        Self::String(value)
+    }
 }
 impl From<&str> for SafeErrorValue {
-    fn from(value: &str) -> Self { Self::String(value.to_owned()) }
+    fn from(value: &str) -> Self {
+        Self::String(value.to_owned())
+    }
 }
 impl From<bool> for SafeErrorValue {
-    fn from(value: bool) -> Self { Self::Bool(value) }
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
 }
 impl From<usize> for SafeErrorValue {
-    fn from(value: usize) -> Self { Self::Number(serde_json::Number::from(value as u64)) }
+    fn from(value: usize) -> Self {
+        Self::Number(serde_json::Number::from(value as u64))
+    }
 }
 impl From<u64> for SafeErrorValue {
-    fn from(value: u64) -> Self { Self::Number(serde_json::Number::from(value)) }
+    fn from(value: u64) -> Self {
+        Self::Number(serde_json::Number::from(value))
+    }
 }
 impl From<i64> for SafeErrorValue {
-    fn from(value: i64) -> Self { Self::Number(serde_json::Number::from(value)) }
+    fn from(value: i64) -> Self {
+        Self::Number(serde_json::Number::from(value))
+    }
 }
 
 impl TryFrom<f64> for SafeErrorValue {
@@ -107,10 +133,18 @@ impl MajikLicenseError {
         }
     }
 
-    pub fn message(&self) -> &str { &self.message }
-    pub fn code(&self) -> &str { &self.code }
-    pub const fn category(&self) -> MajikLicenseErrorCategory { self.category }
-    pub fn context(&self) -> Option<&SafeErrorContext> { self.context.as_ref() }
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+    pub fn code(&self) -> &str {
+        &self.code
+    }
+    pub const fn category(&self) -> MajikLicenseErrorCategory {
+        self.category
+    }
+    pub fn context(&self) -> Option<&SafeErrorContext> {
+        self.context.as_ref()
+    }
 }
 
 impl fmt::Display for MajikLicenseError {
@@ -134,6 +168,8 @@ impl fmt::Debug for MajikLicenseError {
 
 impl StdError for MajikLicenseError {
     fn source(&self) -> Option<&(dyn StdError + 'static)> {
-        self.cause.as_deref().map(|cause| cause as &(dyn StdError + 'static))
+        self.cause
+            .as_deref()
+            .map(|cause| cause as &(dyn StdError + 'static))
     }
 }

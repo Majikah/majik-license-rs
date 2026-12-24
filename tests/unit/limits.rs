@@ -24,7 +24,10 @@ fn allows_applications_to_configure_stricter_values() {
 
     assert_eq!(limits.max_subjects(), 20);
     assert_eq!(limits.max_document_bytes(), 1024);
-    assert_eq!(limits.max_payload_bytes(), HARD_LICENSE_LIMITS.max_payload_bytes());
+    assert_eq!(
+        limits.max_payload_bytes(),
+        HARD_LICENSE_LIMITS.max_payload_bytes()
+    );
 }
 
 #[test]
@@ -39,7 +42,9 @@ fn does_not_allow_applications_to_raise_a_protocol_hard_ceiling() {
         LicenseLimitsError::Limit(error) => {
             assert_eq!(error.code(), "INPUT_LIMIT_EXCEEDED");
             assert_eq!(error.category(), MajikLicenseErrorCategory::Limit);
-            let context = error.context().expect("limit failures include safe context");
+            let context = error
+                .context()
+                .expect("limit failures include safe context");
             assert_eq!(context.get("limit"), Some(&"maxSubjects".into()));
         }
         LicenseLimitsError::Input(_) => panic!("expected a hard-ceiling error"),

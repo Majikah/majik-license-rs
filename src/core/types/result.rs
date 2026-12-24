@@ -5,9 +5,22 @@ use crate::core::types::activation::ActivationStatus;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum VerificationCheck {
-    Structure, Version, IssuerTrust, IssuerSignature, AlgorithmPolicy, RecipientAcceptance,
-    Validity, Audience, Subject, Constraints, Seal, FinalizationAttestation, Activation,
-    Revocation, Device, Extensions,
+    Structure,
+    Version,
+    IssuerTrust,
+    IssuerSignature,
+    AlgorithmPolicy,
+    RecipientAcceptance,
+    Validity,
+    Audience,
+    Subject,
+    Constraints,
+    Seal,
+    FinalizationAttestation,
+    Activation,
+    Revocation,
+    Device,
+    Extensions,
 }
 
 impl VerificationCheck {

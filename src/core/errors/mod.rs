@@ -36,7 +36,9 @@ macro_rules! define_error {
 
         impl Deref for $name {
             type Target = MajikLicenseError;
-            fn deref(&self) -> &Self::Target { &self.0 }
+            fn deref(&self) -> &Self::Target {
+                &self.0
+            }
         }
 
         impl fmt::Display for $name {
@@ -47,7 +49,10 @@ macro_rules! define_error {
 
         impl fmt::Debug for $name {
             fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-                formatter.debug_tuple(stringify!($name)).field(&self.0).finish()
+                formatter
+                    .debug_tuple(stringify!($name))
+                    .field(&self.0)
+                    .finish()
             }
         }
 
@@ -63,17 +68,41 @@ define_error!(MajikLicenseInputError, "INVALID_INPUT", Input);
 define_error!(MajikLicenseParseError, "PARSE_FAILED", Parse);
 define_error!(MajikLicenseLimitError, "INPUT_LIMIT_EXCEEDED", Limit);
 define_error!(MajikLicenseSchemaError, "INVALID_SCHEMA", Schema);
-define_error!(MajikLicenseConfigurationError, "INVALID_CONFIGURATION", Configuration);
+define_error!(
+    MajikLicenseConfigurationError,
+    "INVALID_CONFIGURATION",
+    Configuration
+);
 define_error!(MajikLicenseCryptoError, "CRYPTO_OPERATION_FAILED", Crypto);
 define_error!(MajikLicenseTrustError, "ISSUER_NOT_TRUSTED", Trust);
 define_error!(MajikLicenseSignatureError, "SIGNATURE_INVALID", Signature);
 define_error!(MajikLicensePolicyError, "POLICY_REJECTED", Policy);
-define_error!(MajikLicenseValidityError, "LICENSE_NOT_CURRENTLY_VALID", Validity);
+define_error!(
+    MajikLicenseValidityError,
+    "LICENSE_NOT_CURRENTLY_VALID",
+    Validity
+);
 define_error!(MajikLicenseDeviceError, "DEVICE_PROOF_FAILED", Device);
-define_error!(MajikLicenseRevocationError, "REVOCATION_CHECK_FAILED", Revocation);
-define_error!(MajikLicenseAuthorizationError, "AUTHORIZATION_DENIED", Authorization);
-define_error!(MajikLicenseUnsupportedVersionError, "UNSUPPORTED_VERSION", UnsupportedVersion);
-define_error!(MajikLicenseNotImplementedError, "NOT_IMPLEMENTED", NotImplemented);
+define_error!(
+    MajikLicenseRevocationError,
+    "REVOCATION_CHECK_FAILED",
+    Revocation
+);
+define_error!(
+    MajikLicenseAuthorizationError,
+    "AUTHORIZATION_DENIED",
+    Authorization
+);
+define_error!(
+    MajikLicenseUnsupportedVersionError,
+    "UNSUPPORTED_VERSION",
+    UnsupportedVersion
+);
+define_error!(
+    MajikLicenseNotImplementedError,
+    "NOT_IMPLEMENTED",
+    NotImplemented
+);
 
 /// Verification failure that retains the complete structured verification result.
 pub struct MajikLicenseVerificationError {
@@ -86,10 +115,7 @@ impl MajikLicenseVerificationError {
         Self::with_options(result, MajikLicenseErrorOptions::default())
     }
 
-    pub fn with_options(
-        result: VerificationResult,
-        options: MajikLicenseErrorOptions,
-    ) -> Self {
+    pub fn with_options(result: VerificationResult, options: MajikLicenseErrorOptions) -> Self {
         Self {
             inner: MajikLicenseError::new(
                 "MajikLicense verification failed",
@@ -101,12 +127,16 @@ impl MajikLicenseVerificationError {
         }
     }
 
-    pub fn result(&self) -> &VerificationResult { &self.result }
+    pub fn result(&self) -> &VerificationResult {
+        &self.result
+    }
 }
 
 impl Deref for MajikLicenseVerificationError {
     type Target = MajikLicenseError;
-    fn deref(&self) -> &Self::Target { &self.inner }
+    fn deref(&self) -> &Self::Target {
+        &self.inner
+    }
 }
 
 impl fmt::Display for MajikLicenseVerificationError {

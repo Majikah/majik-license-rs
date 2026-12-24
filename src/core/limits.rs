@@ -24,19 +24,33 @@ pub struct LicenseLimits {
 }
 
 impl LicenseLimits {
-    pub const fn max_document_bytes(&self) -> usize { self.max_document_bytes }
-    pub const fn max_payload_bytes(&self) -> usize { self.max_payload_bytes }
-    pub const fn max_subjects(&self) -> usize { self.max_subjects }
-    pub const fn max_signature_proofs(&self) -> usize { self.max_signature_proofs }
+    pub const fn max_document_bytes(&self) -> usize {
+        self.max_document_bytes
+    }
+    pub const fn max_payload_bytes(&self) -> usize {
+        self.max_payload_bytes
+    }
+    pub const fn max_subjects(&self) -> usize {
+        self.max_subjects
+    }
+    pub const fn max_signature_proofs(&self) -> usize {
+        self.max_signature_proofs
+    }
     pub const fn max_entitlements_per_collection(&self) -> usize {
         self.max_entitlements_per_collection
     }
     pub const fn max_metadata_string_bytes(&self) -> usize {
         self.max_metadata_string_bytes
     }
-    pub const fn max_nesting_depth(&self) -> usize { self.max_nesting_depth }
-    pub const fn max_extensions(&self) -> usize { self.max_extensions }
-    pub const fn max_nodes(&self) -> usize { self.max_nodes }
+    pub const fn max_nesting_depth(&self) -> usize {
+        self.max_nesting_depth
+    }
+    pub const fn max_extensions(&self) -> usize {
+        self.max_extensions
+    }
+    pub const fn max_nodes(&self) -> usize {
+        self.max_nodes
+    }
 }
 
 /// Protocol hard ceilings that configured limits can never exceed.
@@ -84,9 +98,15 @@ pub fn parse_license_limits_overrides(
     for key in object.keys() {
         if !matches!(
             key.as_str(),
-            "maxDocumentBytes" | "maxPayloadBytes" | "maxSubjects" | "maxSignatureProofs"
-                | "maxEntitlementsPerCollection" | "maxMetadataStringBytes"
-                | "maxNestingDepth" | "maxExtensions" | "maxNodes"
+            "maxDocumentBytes"
+                | "maxPayloadBytes"
+                | "maxSubjects"
+                | "maxSignatureProofs"
+                | "maxEntitlementsPerCollection"
+                | "maxMetadataStringBytes"
+                | "maxNestingDepth"
+                | "maxExtensions"
+                | "maxNodes"
         ) {
             return Err(MajikLicenseInputError::new(format!(
                 "Unknown license limit: {key}"
@@ -98,7 +118,9 @@ pub fn parse_license_limits_overrides(
         object: &serde_json::Map<String, Value>,
         key: &str,
     ) -> Result<Option<u64>, MajikLicenseInputError> {
-        let Some(value) = object.get(key) else { return Ok(None); };
+        let Some(value) = object.get(key) else {
+            return Ok(None);
+        };
         let Some(number) = value.as_u64().filter(|number| *number <= MAX_SAFE_INTEGER) else {
             return Err(MajikLicenseInputError::new(format!(
                 "{key} must be a positive safe integer"
@@ -145,7 +167,9 @@ impl StdError for LicenseLimitsError {
 }
 
 impl From<MajikLicenseInputError> for LicenseLimitsError {
-    fn from(error: MajikLicenseInputError) -> Self { Self::Input(error) }
+    fn from(error: MajikLicenseInputError) -> Self {
+        Self::Input(error)
+    }
 }
 
 fn resolve_value(
@@ -154,12 +178,14 @@ fn resolve_value(
     default: usize,
     maximum: usize,
 ) -> Result<usize, LicenseLimitsError> {
-    let Some(requested) = requested else { return Ok(default); };
+    let Some(requested) = requested else {
+        return Ok(default);
+    };
 
     if requested == 0 || requested > MAX_SAFE_INTEGER {
-        return Err(MajikLicenseInputError::new(format!(
-            "{name} must be a positive safe integer"
-        )).into());
+        return Err(
+            MajikLicenseInputError::new(format!("{name} must be a positive safe integer")).into(),
+        );
     }
 
     if requested > maximum as u64 {
@@ -167,10 +193,15 @@ fn resolve_value(
         context.insert("limit".to_owned(), SafeErrorValue::from(name));
         context.insert("requested".to_owned(), SafeErrorValue::from(requested));
         context.insert("maximum".to_owned(), SafeErrorValue::from(maximum));
-        return Err(LicenseLimitsError::Limit(MajikLicenseLimitError::with_options(
-            format!("{name} cannot exceed the protocol hard ceiling"),
-            MajikLicenseErrorOptions { cause: None, context: Some(context) },
-        )));
+        return Err(LicenseLimitsError::Limit(
+            MajikLicenseLimitError::with_options(
+                format!("{name} cannot exceed the protocol hard ceiling"),
+                MajikLicenseErrorOptions {
+                    cause: None,
+                    context: Some(context),
+                },
+            ),
+        ));
     }
 
     usize::try_from(requested).map_err(|_| {
@@ -186,42 +217,58 @@ pub fn resolve_license_limits(
 
     Ok(LicenseLimits {
         max_document_bytes: resolve_value(
-            "maxDocumentBytes", overrides.max_document_bytes,
-            DEFAULT_LICENSE_LIMITS.max_document_bytes, HARD_LICENSE_LIMITS.max_document_bytes,
+            "maxDocumentBytes",
+            overrides.max_document_bytes,
+            DEFAULT_LICENSE_LIMITS.max_document_bytes,
+            HARD_LICENSE_LIMITS.max_document_bytes,
         )?,
         max_payload_bytes: resolve_value(
-            "maxPayloadBytes", overrides.max_payload_bytes,
-            DEFAULT_LICENSE_LIMITS.max_payload_bytes, HARD_LICENSE_LIMITS.max_payload_bytes,
+            "maxPayloadBytes",
+            overrides.max_payload_bytes,
+            DEFAULT_LICENSE_LIMITS.max_payload_bytes,
+            HARD_LICENSE_LIMITS.max_payload_bytes,
         )?,
         max_subjects: resolve_value(
-            "maxSubjects", overrides.max_subjects,
-            DEFAULT_LICENSE_LIMITS.max_subjects, HARD_LICENSE_LIMITS.max_subjects,
+            "maxSubjects",
+            overrides.max_subjects,
+            DEFAULT_LICENSE_LIMITS.max_subjects,
+            HARD_LICENSE_LIMITS.max_subjects,
         )?,
         max_signature_proofs: resolve_value(
-            "maxSignatureProofs", overrides.max_signature_proofs,
-            DEFAULT_LICENSE_LIMITS.max_signature_proofs, HARD_LICENSE_LIMITS.max_signature_proofs,
+            "maxSignatureProofs",
+            overrides.max_signature_proofs,
+            DEFAULT_LICENSE_LIMITS.max_signature_proofs,
+            HARD_LICENSE_LIMITS.max_signature_proofs,
         )?,
         max_entitlements_per_collection: resolve_value(
-            "maxEntitlementsPerCollection", overrides.max_entitlements_per_collection,
+            "maxEntitlementsPerCollection",
+            overrides.max_entitlements_per_collection,
             DEFAULT_LICENSE_LIMITS.max_entitlements_per_collection,
             HARD_LICENSE_LIMITS.max_entitlements_per_collection,
         )?,
         max_metadata_string_bytes: resolve_value(
-            "maxMetadataStringBytes", overrides.max_metadata_string_bytes,
+            "maxMetadataStringBytes",
+            overrides.max_metadata_string_bytes,
             DEFAULT_LICENSE_LIMITS.max_metadata_string_bytes,
             HARD_LICENSE_LIMITS.max_metadata_string_bytes,
         )?,
         max_nesting_depth: resolve_value(
-            "maxNestingDepth", overrides.max_nesting_depth,
-            DEFAULT_LICENSE_LIMITS.max_nesting_depth, HARD_LICENSE_LIMITS.max_nesting_depth,
+            "maxNestingDepth",
+            overrides.max_nesting_depth,
+            DEFAULT_LICENSE_LIMITS.max_nesting_depth,
+            HARD_LICENSE_LIMITS.max_nesting_depth,
         )?,
         max_extensions: resolve_value(
-            "maxExtensions", overrides.max_extensions,
-            DEFAULT_LICENSE_LIMITS.max_extensions, HARD_LICENSE_LIMITS.max_extensions,
+            "maxExtensions",
+            overrides.max_extensions,
+            DEFAULT_LICENSE_LIMITS.max_extensions,
+            HARD_LICENSE_LIMITS.max_extensions,
         )?,
         max_nodes: resolve_value(
-            "maxNodes", overrides.max_nodes,
-            DEFAULT_LICENSE_LIMITS.max_nodes, HARD_LICENSE_LIMITS.max_nodes,
+            "maxNodes",
+            overrides.max_nodes,
+            DEFAULT_LICENSE_LIMITS.max_nodes,
+            HARD_LICENSE_LIMITS.max_nodes,
         )?,
     })
 }
