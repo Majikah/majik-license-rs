@@ -21,7 +21,7 @@ struct ScanBudget {
 }
 
 fn normalized_key(key: &str) -> String {
-    key.replace('-', "").replace('_', "").to_ascii_lowercase()
+    key.replace(['-', '_'], "").to_ascii_lowercase()
 }
 
 fn contains_in_order(value: &str, first: &str, second: &str) -> bool {
@@ -43,6 +43,7 @@ fn is_secret_field(key: &str) -> bool {
         || normalized.contains("recovery")
         || normalized.contains("seedphrase")
         || normalized.contains("seedbytes")
+        || normalized.contains("secret")
         || (normalized.contains("symmetric") && normalized.contains("secret"))
         || (normalized.contains("derived") && normalized.contains("secret"))
         || matches!(
