@@ -97,8 +97,16 @@ fn timestamp(value: &Value, field: &str) -> Result<String, CoreValidationError> 
 }
 
 fn validate_public_key(value: &Value, field: &str) -> Result<(), CoreValidationError> {
-    let key = object(value, field, &["keyId", "algorithmId", "encoding", "publicKey"])?;
-    text(required(key, "keyId", field)?, &format!("{field}.keyId"), 128)?;
+    let key = object(
+        value,
+        field,
+        &["keyId", "algorithmId", "encoding", "publicKey"],
+    )?;
+    text(
+        required(key, "keyId", field)?,
+        &format!("{field}.keyId"),
+        128,
+    )?;
     text(
         required(key, "algorithmId", field)?,
         &format!("{field}.algorithmId"),
@@ -173,12 +181,24 @@ fn validate_entitlement(
     field: &str,
     expected_subject: Option<&str>,
 ) -> Result<(), CoreValidationError> {
-    let item = object(value, field, &["name", "scope", "value", "quantity", "unit"])?;
-    text(required(item, "name", field)?, &format!("{field}.name"), 256)?;
+    let item = object(
+        value,
+        field,
+        &["name", "scope", "value", "quantity", "unit"],
+    )?;
+    text(
+        required(item, "name", field)?,
+        &format!("{field}.name"),
+        256,
+    )?;
 
     let scope_value = required(item, "scope", field)?;
     let scope = if let Some(subject_id) = expected_subject {
-        let scope = object(scope_value, &format!("{field}.scope"), &["kind", "subjectId"])?;
+        let scope = object(
+            scope_value,
+            &format!("{field}.scope"),
+            &["kind", "subjectId"],
+        )?;
         if scope.get("kind").and_then(Value::as_str) != Some("subject")
             || scope.get("subjectId").and_then(Value::as_str) != Some(subject_id)
         {
@@ -312,9 +332,17 @@ fn validate_issuer(value: &Value) -> Result<(), CoreValidationError> {
         "issuer",
         &["issuerId", "keyId", "signerId", "displayName"],
     )?;
-    text(required(issuer, "issuerId", "issuer")?, "issuer.issuerId", 256)?;
+    text(
+        required(issuer, "issuerId", "issuer")?,
+        "issuer.issuerId",
+        256,
+    )?;
     text(required(issuer, "keyId", "issuer")?, "issuer.keyId", 128)?;
-    text(required(issuer, "signerId", "issuer")?, "issuer.signerId", 256)?;
+    text(
+        required(issuer, "signerId", "issuer")?,
+        "issuer.signerId",
+        256,
+    )?;
     if let Some(display_name) = issuer.get("displayName") {
         text(display_name, "issuer.displayName", 256)?;
     }
@@ -373,7 +401,9 @@ fn validate_activation_policy(
     }
 }
 
-fn validate_proof_policy(value: Option<&Value>) -> Result<Option<SubjectProofPolicy>, CoreValidationError> {
+fn validate_proof_policy(
+    value: Option<&Value>,
+) -> Result<Option<SubjectProofPolicy>, CoreValidationError> {
     let Some(value) = value else {
         return Ok(None);
     };
@@ -424,8 +454,12 @@ fn validate_validity(value: &Value) -> Result<(), CoreValidationError> {
         .transpose()?;
     if let Some(expires_at) = expires_at {
         let start = not_before.as_deref().unwrap_or(&issued_at);
-        let start = start.parse::<Timestamp>().map_err(|_| invalid_input("Invalid validity timestamp"))?;
-        let end = expires_at.parse::<Timestamp>().map_err(|_| invalid_input("Invalid validity timestamp"))?;
+        let start = start
+            .parse::<Timestamp>()
+            .map_err(|_| invalid_input("Invalid validity timestamp"))?;
+        let end = expires_at
+            .parse::<Timestamp>()
+            .map_err(|_| invalid_input("Invalid validity timestamp"))?;
         if end <= start {
             return Err(crate::core::errors::MajikLicenseValidityError::new(
                 "validity.expiresAt must be later than notBefore or issuedAt",
@@ -455,7 +489,11 @@ fn validate_relationships(
             return Err(invalid_input("Unsupported license relationship kind"));
         }
         let record = object(relation, &field, &["kind", "licenseId", "reason"])?;
-        let related = text(required(record, "licenseId", &field)?, &format!("{field}.licenseId"), 256)?;
+        let related = text(
+            required(record, "licenseId", &field)?,
+            &format!("{field}.licenseId"),
+            256,
+        )?;
         if related == license_id {
             return Err(policy_error("A license cannot supersede or revoke itself"));
         }
@@ -485,20 +523,29 @@ fn validate_constraints(
         match record.get("type").and_then(Value::as_str) {
             Some("max-devices") => {
                 let record = object(constraint, &field, &["type", "maximum", "subjectId"])?;
-                let maximum = safe_integer(required(record, "maximum", &field)?, "max-devices.maximum")?;
+                let maximum =
+                    safe_integer(required(record, "maximum", &field)?, "max-devices.maximum")?;
                 if maximum == 0 {
-                    return Err(invalid_input("max-devices.maximum must be a positive integer"));
+                    return Err(invalid_input(
+                        "max-devices.maximum must be a positive integer",
+                    ));
                 }
                 if let Some(subject_id) = record.get("subjectId") {
                     let subject_id = text(subject_id, "constraint.subjectId", 256)?;
                     if !subjects.iter().any(|item| item == &subject_id) {
-                        return Err(policy_error("max-devices constraint references an unknown subject"));
+                        return Err(policy_error(
+                            "max-devices constraint references an unknown subject",
+                        ));
                     }
                 }
             }
             Some("minimum-version") | Some("maximum-version") => {
                 let record = object(constraint, &field, &["type", "version"])?;
-                text(required(record, "version", &field)?, "constraint.version", 128)?;
+                text(
+                    required(record, "version", &field)?,
+                    "constraint.version",
+                    128,
+                )?;
             }
             Some("region-allowlist") => {
                 let record = object(constraint, &field, &["type", "regions"])?;
@@ -513,7 +560,11 @@ fn validate_constraints(
             }
             Some("custom") => {
                 let record = object(constraint, &field, &["type", "namespace", "value"])?;
-                text(required(record, "namespace", &field)?, "constraint.namespace", 256)?;
+                text(
+                    required(record, "namespace", &field)?,
+                    "constraint.namespace",
+                    256,
+                )?;
                 clone_bounded_json(
                     required(record, "value", &field)?,
                     limits.max_nesting_depth(),
@@ -527,9 +578,7 @@ fn validate_constraints(
     Ok(())
 }
 
-fn validate_device_binding_policy(
-    value: Option<&Value>,
-) -> Result<(), CoreValidationError> {
+fn validate_device_binding_policy(value: Option<&Value>) -> Result<(), CoreValidationError> {
     let Some(value) = value else {
         return Ok(());
     };
@@ -547,11 +596,18 @@ fn validate_device_binding_policy(
                 &["mode", "required", "allowedFingerprints"],
             )?;
             if record.get("required").and_then(Value::as_bool) != Some(true) {
-                return Err(invalid_input("registered-key device policy must be required"));
+                return Err(invalid_input(
+                    "registered-key device policy must be required",
+                ));
             }
             if let Some(fingerprints) = record.get("allowedFingerprints") {
-                let fingerprints =
-                    string_array(fingerprints, "deviceBindingPolicy.allowedFingerprints", 256, 256, 0)?;
+                let fingerprints = string_array(
+                    fingerprints,
+                    "deviceBindingPolicy.allowedFingerprints",
+                    256,
+                    256,
+                    0,
+                )?;
                 unique(&fingerprints, "deviceBindingPolicy.allowedFingerprints")?;
             }
         }
@@ -565,7 +621,11 @@ fn validate_revocation(value: Option<&Value>) -> Result<(), CoreValidationError>
         return Ok(());
     };
     let record = object(value, "revocation", &["revocationId", "statusUrl"])?;
-    text(required(record, "revocationId", "revocation")?, "revocation.revocationId", 256)?;
+    text(
+        required(record, "revocationId", "revocation")?,
+        "revocation.revocationId",
+        256,
+    )?;
     if let Some(status_url) = record.get("statusUrl") {
         let url = text(status_url, "revocation.statusUrl", 2_048)?;
         let Some((scheme, remainder)) = url.split_once("://") else {
@@ -626,7 +686,10 @@ fn validate_revocation(value: Option<&Value>) -> Result<(), CoreValidationError>
     Ok(())
 }
 
-fn validate_extensions(value: Option<&Value>, limits: &LicenseLimits) -> Result<(), CoreValidationError> {
+fn validate_extensions(
+    value: Option<&Value>,
+    limits: &LicenseLimits,
+) -> Result<(), CoreValidationError> {
     let Some(value) = value else {
         return Ok(());
     };
@@ -698,7 +761,9 @@ pub(crate) fn validate_license_payload_v1_with_limits(
         ],
     )?;
     if payload.get("schema").and_then(Value::as_str) != Some("MJKLIC-PAYLOAD") {
-        return Err(invalid_schema("Payload schema identifier must be MJKLIC-PAYLOAD"));
+        return Err(invalid_schema(
+            "Payload schema identifier must be MJKLIC-PAYLOAD",
+        ));
     }
     if payload.get("schemaVersion").and_then(Value::as_u64) != Some(1) {
         return Err(
@@ -712,7 +777,13 @@ pub(crate) fn validate_license_payload_v1_with_limits(
     let license_id = text(required(payload, "licenseId", "payload")?, "licenseId", 256)?;
     validate_issuer(required(payload, "issuer", "payload")?)?;
 
-    let audience = string_array(required(payload, "audience", "payload")?, "audience", 256, 128, 1)?;
+    let audience = string_array(
+        required(payload, "audience", "payload")?,
+        "audience",
+        256,
+        128,
+        1,
+    )?;
     unique(&audience, "audience")?;
 
     let subject_values = assert_dense_array(
@@ -776,11 +847,8 @@ pub(crate) fn validate_license_payload_v1_with_limits(
         required(payload, "acceptancePolicy", "payload")?,
         subject_ids.len(),
     )?;
-    let _activation_policy = validate_activation_policy(required(
-        payload,
-        "activationPolicy",
-        "payload",
-    )?)?;
+    let _activation_policy =
+        validate_activation_policy(required(payload, "activationPolicy", "payload")?)?;
     let subject_proof_policy = validate_proof_policy(payload.get("subjectProofPolicy"))?;
 
     if matches!(
@@ -807,7 +875,10 @@ pub(crate) fn validate_license_payload_v1_with_limits(
         let mut fingerprints = Vec::with_capacity(subject_values.len());
         for subject in subject_values {
             let record = subject.as_object().expect("validated as object");
-            let subject_id = record.get("subjectId").and_then(Value::as_str).unwrap_or_default();
+            let subject_id = record
+                .get("subjectId")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
             let Some(fingerprint) = record
                 .get("acceptanceKeyBindingFingerprint")
                 .and_then(Value::as_str)

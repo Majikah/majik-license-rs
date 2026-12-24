@@ -5,9 +5,7 @@ use crate::core::types::document::MjklicDocumentV1;
 use crate::core::types::proofs::{
     FinalizationAttestationV1, LicenseProofBundleV1, MajikSignatureEnvelopeV2Data,
 };
-use crate::core::validation::error::{
-    invalid_input, limit_error, CoreValidationError,
-};
+use crate::core::validation::error::{invalid_input, limit_error, CoreValidationError};
 use crate::core::validation::guards::{
     assert_dense_array, assert_exact_keys, assert_plain_record, clone_bounded_json_object,
     require_canonical_timestamp, require_string,
@@ -95,19 +93,15 @@ fn scan_secret_material(
                 return Err(limit_error("License document array exceeds the node limit"));
             }
             for (index, item) in items.iter().enumerate() {
-                scan_secret_material(
-                    item,
-                    limits,
-                    budget,
-                    &format!("{path}[{index}]"),
-                    depth + 1,
-                )?;
+                scan_secret_material(item, limits, budget, &format!("{path}[{index}]"), depth + 1)?;
             }
             Ok(())
         }
         Value::Object(entries) => {
             if entries.len() > limits.max_nodes() {
-                return Err(limit_error("License document object exceeds the node limit"));
+                return Err(limit_error(
+                    "License document object exceeds the node limit",
+                ));
             }
             for (key, item) in entries {
                 consume_bytes(key, path, budget)?;
@@ -116,13 +110,7 @@ fn scan_secret_material(
                         "License documents must never contain private keys, recovery material, credentials, or secrets",
                     ));
                 }
-                scan_secret_material(
-                    item,
-                    limits,
-                    budget,
-                    &format!("{path}.{key}"),
-                    depth + 1,
-                )?;
+                scan_secret_material(item, limits, budget, &format!("{path}.{key}"), depth + 1)?;
             }
             Ok(())
         }
@@ -159,7 +147,9 @@ fn bounded_string(
 
 fn safe_version(value: &Value, field: &str) -> Result<u64, CoreValidationError> {
     let Some(number) = value.as_number() else {
-        return Err(invalid_input(format!("{field} must be a supported version")));
+        return Err(invalid_input(format!(
+            "{field} must be a supported version"
+        )));
     };
     number
         .as_u64()
@@ -231,9 +221,7 @@ fn validate_finalization_attestation(
             &format!("finalization.statement.{key}"),
         )? != 1
         {
-            return Err(invalid_input(
-                "Unsupported finalization statement version",
-            ));
+            return Err(invalid_input("Unsupported finalization statement version"));
         }
     }
 

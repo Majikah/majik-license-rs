@@ -1,7 +1,5 @@
 use majik_license::core::limits::LicenseLimitsOverrides;
-use majik_license::core::validation::{
-    validate_license_document_v1, CoreValidationError,
-};
+use majik_license::core::validation::{validate_license_document_v1, CoreValidationError};
 use serde_json::{json, Value};
 
 fn base_payload() -> Value {
@@ -75,10 +73,17 @@ fn rejects_bad_outer_metadata_and_secret_fields_in_nested_proof_data() {
     secret_proof["proofs"]["signatureEnvelope"]["privateKey"] = json!("not-allowed");
     assert!(validate_license_document_v1(&secret_proof, None).is_err());
 
-    for field in ["privateEncryptionKey", "api_secret", "symmetricDerivedSecret"] {
+    for field in [
+        "privateEncryptionKey",
+        "api_secret",
+        "symmetricDerivedSecret",
+    ] {
         let mut nested_secret = base_document();
         nested_secret["proofs"]["signatureEnvelope"][field] = json!("not-allowed");
-        assert!(validate_license_document_v1(&nested_secret, None).is_err(), "{field}");
+        assert!(
+            validate_license_document_v1(&nested_secret, None).is_err(),
+            "{field}"
+        );
     }
 }
 
@@ -190,8 +195,7 @@ fn rejects_finalization_context_mismatched_by_issuer_as_well_as_license() {
 #[test]
 fn preserves_signature_envelope_additional_data_as_a_detached_snapshot() {
     let mut document = base_document();
-    document["proofs"]["signatureEnvelope"]["custom"] =
-        json!({"details":{"role":"issuer"}});
+    document["proofs"]["signatureEnvelope"]["custom"] = json!({"details":{"role":"issuer"}});
     let validated = validate_license_document_v1(&document, None).unwrap();
     assert_eq!(
         validated.proofs.signature_envelope.additional_fields["custom"]["details"]["role"],

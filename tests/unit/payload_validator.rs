@@ -112,8 +112,7 @@ fn enforces_threshold_and_acceptance_key_binding_policy() {
 
     let mut accepted = base_payload();
     accepted["acceptancePolicy"] = json!({"mode":"all"});
-    accepted["subjects"][0]["keyBindings"] =
-        json!([valid_key_binding("fingerprint-a", "YWJj")]);
+    accepted["subjects"][0]["keyBindings"] = json!([valid_key_binding("fingerprint-a", "YWJj")]);
     accepted["subjects"][0]["acceptanceKeyBindingFingerprint"] = json!("fingerprint-a");
     assert!(validate_license_payload_v1(&accepted, None).is_ok());
 
@@ -137,8 +136,7 @@ fn enrollment_and_session_proof_require_exactly_one_embedded_key_binding() {
 
     let mut one_binding = base_payload();
     one_binding["subjectProofPolicy"] = json!({"mode":"session","maxAgeSeconds":300});
-    one_binding["subjects"][0]["keyBindings"] =
-        json!([valid_key_binding("fingerprint-a", "YWJj")]);
+    one_binding["subjects"][0]["keyBindings"] = json!([valid_key_binding("fingerprint-a", "YWJj")]);
     assert!(validate_license_payload_v1(&one_binding, None).is_ok());
 
     let mut multiple = one_binding.clone();
@@ -274,10 +272,8 @@ fn rejects_duplicate_subject_entitlement_names_and_invalid_public_key_descriptor
     assert!(validate_license_payload_v1(&duplicate, None).is_err());
 
     let mut invalid_key = base_payload();
-    invalid_key["subjects"][0]["keyBindings"] =
-        json!([valid_key_binding("fp-a", "YWJj")]);
-    invalid_key["subjects"][0]["keyBindings"][0]["keys"][0]["encoding"] =
-        json!("base64");
+    invalid_key["subjects"][0]["keyBindings"] = json!([valid_key_binding("fp-a", "YWJj")]);
+    invalid_key["subjects"][0]["keyBindings"][0]["keys"][0]["encoding"] = json!("base64");
     assert!(validate_license_payload_v1(&invalid_key, None).is_err());
 
     let mut missing_public_bytes = base_payload();

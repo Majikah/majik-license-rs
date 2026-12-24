@@ -1,8 +1,6 @@
 //! Immutable validated unsigned MJKLIC drafts.
 
-use crate::core::limits::{
-    resolve_license_limits, LicenseLimits, LicenseLimitsOverrides,
-};
+use crate::core::limits::{resolve_license_limits, LicenseLimits, LicenseLimitsOverrides};
 use crate::core::types::license_metadata::LicenseMetadata;
 use crate::core::types::payload::LicensePayloadV1;
 use crate::core::validation::error::CoreValidationError;
@@ -57,10 +55,7 @@ impl MajikLicenseDraft {
     }
 
     /// Return a new draft with replacement metadata. None removes metadata.
-    pub fn with_metadata(
-        &self,
-        input: Option<&Value>,
-    ) -> Result<Self, CoreValidationError> {
+    pub fn with_metadata(&self, input: Option<&Value>) -> Result<Self, CoreValidationError> {
         let metadata = input
             .map(|value| validate_license_metadata_with_limits(value, &self.limits))
             .transpose()?;

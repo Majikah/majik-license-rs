@@ -1,12 +1,8 @@
 //! Strict validator for unsigned, display-only license metadata.
 
-use crate::core::limits::{
-    resolve_license_limits, LicenseLimits, LicenseLimitsOverrides,
-};
+use crate::core::limits::{resolve_license_limits, LicenseLimits, LicenseLimitsOverrides};
 use crate::core::types::license_metadata::LicenseMetadata;
-use crate::core::validation::error::{
-    invalid_input, limit_error, CoreValidationError,
-};
+use crate::core::validation::error::{invalid_input, limit_error, CoreValidationError};
 use crate::core::validation::guards::{
     assert_exact_keys, assert_plain_record, clone_bounded_json_object,
 };
@@ -83,7 +79,9 @@ fn budget_value(
 ) -> Result<(), CoreValidationError> {
     *nodes += 1;
     if *nodes > limits.max_nodes() {
-        return Err(limit_error("License metadata exceeds the aggregate node limit"));
+        return Err(limit_error(
+            "License metadata exceeds the aggregate node limit",
+        ));
     }
     if depth > limits.max_nesting_depth() {
         return Err(limit_error(format!(
@@ -339,7 +337,13 @@ fn validate_sections(
         let platform = section(
             root,
             "platform",
-            &["name", "version", "architecture", "runtime", "runtimeVersion"],
+            &[
+                "name",
+                "version",
+                "architecture",
+                "runtime",
+                "runtimeVersion",
+            ],
         )?;
         require_section_name(platform, "metadata.platform", limits)?;
         optional_section_strings(
@@ -409,11 +413,17 @@ pub(crate) fn validate_license_metadata_with_limits(
         .filter(|key| !ROOT_FIELDS.contains(&key.as_str()))
         .count();
     if custom_count > limits.max_extensions() {
-        return Err(limit_error("License metadata contains too many custom fields"));
+        return Err(limit_error(
+            "License metadata contains too many custom fields",
+        ));
     }
 
     for key in cloned.keys() {
-        normalize_key(key, &format!("metadata.{key}"), limits.max_metadata_string_bytes())?;
+        normalize_key(
+            key,
+            &format!("metadata.{key}"),
+            limits.max_metadata_string_bytes(),
+        )?;
     }
     validate_sections(&cloned, limits)?;
     if !cloned.contains_key("software")

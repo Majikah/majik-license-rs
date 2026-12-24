@@ -1,6 +1,4 @@
-use majik_license::core::model::{
-    LicenseDocumentModel, MajikLicense, MajikLicenseDraft,
-};
+use majik_license::core::model::{LicenseDocumentModel, MajikLicense, MajikLicenseDraft};
 use majik_license::core::schema::SchemaVersionDescriptor;
 use majik_license::core::types::document::LicenseLifecycleState;
 use serde_json::{json, Value};
@@ -81,7 +79,10 @@ fn draft_metadata_remains_outside_payload_and_can_be_replaced_or_removed() {
         "description":"replacement"
     });
     let updated = with_metadata.with_metadata(Some(&replacement)).unwrap();
-    assert_eq!(updated.metadata().unwrap().description.as_deref(), Some("replacement"));
+    assert_eq!(
+        updated.metadata().unwrap().description.as_deref(),
+        Some("replacement")
+    );
     let removed = updated.with_metadata(None).unwrap();
     assert!(removed.metadata().is_none());
 }
@@ -97,9 +98,9 @@ fn document_model_derives_lifecycle_and_exposes_version_descriptor() {
     assert_eq!(
         license.protocol_descriptor(),
         SchemaVersionDescriptor {
-            protocol_version:1,
-            payload_schema_version:1,
-            container_version:1
+            protocol_version: 1,
+            payload_schema_version: 1,
+            container_version: 1
         }
     );
     assert_eq!(license.document().format, "MJKLIC");
@@ -128,7 +129,10 @@ fn finalization_attestation_presence_is_the_only_document_lifecycle_signal() {
         "issuerSignature":{"version":2}
     });
     let finalized = MajikLicense::from_document(&pending, None).unwrap();
-    assert_eq!(finalized.lifecycle_state(), LicenseLifecycleState::Finalized);
+    assert_eq!(
+        finalized.lifecycle_state(),
+        LicenseLifecycleState::Finalized
+    );
     assert!(finalized.is_finalized());
     assert!(!finalized.is_pending());
 }
@@ -169,5 +173,8 @@ fn the_document_model_trait_exposes_protocol_neutral_contracts() {
     let license = MajikLicense::from_document(&base_document(), None).unwrap();
     assert_eq!(license.protocol_descriptor().protocol_version, 1);
     assert_eq!(LicenseDocumentModel::document(&license).format, "MJKLIC");
-    assert_eq!(LicenseDocumentModel::payload(&license).license_id, "license-001");
+    assert_eq!(
+        LicenseDocumentModel::payload(&license).license_id,
+        "license-001"
+    );
 }

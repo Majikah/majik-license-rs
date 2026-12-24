@@ -60,8 +60,7 @@ fn validates_http_urls_without_credentials_or_other_schemes() {
     assert!(validate_license_metadata(&bad_scheme, None).is_err());
 
     let mut credentials = base_metadata();
-    credentials["issuer"]["supportUrl"] =
-        json!("https://user:password@example.com/help");
+    credentials["issuer"]["supportUrl"] = json!("https://user:password@example.com/help");
     assert!(validate_license_metadata(&credentials, None).is_err());
 
     let mut malformed_port = base_metadata();

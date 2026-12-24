@@ -1,16 +1,14 @@
 //! Immutable validated MJKLIC V1 document model.
 
-use crate::core::limits::{
-    resolve_license_limits, LicenseLimits, LicenseLimitsOverrides,
-};
+use crate::core::limits::{resolve_license_limits, LicenseLimits, LicenseLimitsOverrides};
 use crate::core::model::types::LicenseDocumentModel;
 use crate::core::schema::SchemaVersionDescriptor;
 use crate::core::types::document::{LicenseLifecycleState, MjklicDocumentV1};
 use crate::core::types::entitlement::EntitlementGrant;
 use crate::core::types::license_metadata::LicenseMetadata;
 use crate::core::types::payload::LicensePayloadV1;
-use crate::core::validation::error::CoreValidationError;
 use crate::core::validation::document::validate_license_document_v1_with_limits;
+use crate::core::validation::error::CoreValidationError;
 use serde_json::Value;
 
 /// Immutable V1 license document model.
@@ -86,14 +84,12 @@ impl MajikLicense {
     ///
     /// The payload and proof bundle are copied unchanged. Metadata remains outside
     /// every authenticated payload/proof scope.
-    pub fn with_metadata(
-        &self,
-        input: Option<&Value>,
-    ) -> Result<Self, CoreValidationError> {
-        let mut value = serde_json::to_value(&self.document)
-            .map_err(|error| crate::core::validation::error::invalid_input(format!(
+    pub fn with_metadata(&self, input: Option<&Value>) -> Result<Self, CoreValidationError> {
+        let mut value = serde_json::to_value(&self.document).map_err(|error| {
+            crate::core::validation::error::invalid_input(format!(
                 "Unable to snapshot license document: {error}"
-            )))?;
+            ))
+        })?;
         let record = value
             .as_object_mut()
             .expect("a serialized MJKLIC document is an object");
