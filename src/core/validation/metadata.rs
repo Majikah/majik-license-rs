@@ -38,7 +38,7 @@ fn normalize_key(key: &str, field: &str, maximum_bytes: usize) -> Result<(), Cor
         )));
     }
     let lower = key.to_ascii_lowercase();
-    let normalized = lower.replace('-', "").replace('_', "");
+    let normalized = lower.replace(['-', '_'], "");
     let reserved = PROTOTYPE_SENSITIVE_KEYS.contains(&lower.as_str());
     let contains_in_order = |first: &str, second: &str| {
         normalized
@@ -195,7 +195,7 @@ fn validate_http_url(value: &str, field: &str) -> Result<(), CoreValidationError
     }
 
     let authority_end = remainder
-        .find(|character| matches!(character, '/' | '?' | '#'))
+        .find(['/', '?', '#'])
         .unwrap_or(remainder.len());
     let authority = &remainder[..authority_end];
     if authority.is_empty()
@@ -218,7 +218,7 @@ fn validate_http_url(value: &str, field: &str) -> Result<(), CoreValidationError
             let port = suffix
                 .strip_prefix(':')
                 .filter(|value| !value.is_empty())
-                .ok_or_else(|| invalid())?;
+                .ok_or_else(&invalid)?;
             port.parse::<u16>().map_err(|_| invalid())?;
         }
     } else {
