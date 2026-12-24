@@ -496,3 +496,11 @@ The names below are the source Vitest case descriptions observed in the TypeScri
 - [ ] Rust counterparts implemented for all 36 source suites.
 - [ ] Every source assertion ported.
 - [ ] Cross-language conformance tests pass.
+
+
+## Implemented Rust suites awaiting local verification
+
+- errors.test.ts → tests/unit/errors.rs: base/category identity, cause/context isolation, verification-result retention, and stable typed error codes.
+- limits.test.ts → tests/unit/limits.rs: protocol defaults, stricter overrides, hard-ceiling rejection, malformed/unknown dynamic configuration, and immutable resolved limits.
+
+These suites are implemented in the current core-foundation PR. They remain unchecked until cargo fmt, Clippy, and cargo test have been run on the branch.

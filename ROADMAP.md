@@ -3,21 +3,21 @@
 The roadmap tracks delivery of a native Rust port that preserves the TypeScript SDK's observable behavior and MJKLIC V1 wire contract. It is not a protocol redesign.
 
 ## Phase 0 — Repository and design foundation
-**Status: Initialized in this PR**
+**Status: Initialized in PR #1**
 
 Deliverables: Cargo crate metadata, Rust module skeleton, architecture specification, Masterplan, Checklist, Roadmap, PR template, implementation plan, and test-parity inventory.
 
 Exit gate: repository structure and implementation sequence are reviewable; no CI or incomplete protocol implementation is represented as production-ready.
 
 ## Phase 1 — Compatibility audit and shared test foundation
-**Status: In progress — initial audit and vector-test foundation in this PR**
+**Status: In progress — initial audit and vector-test foundation merged in PR #2**
 
 Inventory all exported classes, interfaces, methods, options, errors, data types, hard limits, canonicalization domains, fixture dependencies, and Vitest scenarios. Establish a Rust test organization and reusable fixture helpers. Extract portable vectors and verify their provenance.
 
 Exit gate: each TypeScript suite and test scenario has a Rust destination and a clear expected behavior.
 
 ## Phase 2 — Core domain and security primitives
-**Status: Not started**
+**Status: In progress — typed errors and input-limit foundations implemented in this PR**
 
 Implement errors, common types, limits, draft/document models, lifecycle state, shared guards, metadata, and zeroizing secret abstractions.
 
@@ -81,4 +81,4 @@ Exit gate: every source test is represented, all cross-language conformance vect
 
 ## Release policy
 
-No phase is considered complete from documentation or scaffolding alone. Do not publish a crate, claim production readiness, or change MJKLIC protocol semantics until the relevant gates have passed. CI is intentionally not part of the initialization PR.
+No phase is considered complete from documentation or code presence alone. Do not publish a crate, claim production readiness, or change MJKLIC protocol semantics until the relevant gates have passed. CI is intentionally not part of the initialization PR.

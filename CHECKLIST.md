@@ -26,10 +26,10 @@ This file is the live acceptance ledger for the Rust port. Do not mark an item c
 ## Core types and models
 
 - [ ] Port all shared types and discriminated unions.
-- [ ] Port stable typed error codes, categories, context, and causes.
+- [ ] Port stable typed error codes, categories, context, and causes (implementation added; test verification pending).
 - [ ] Port immutable draft/document model behavior.
 - [ ] Port protocol and schema descriptors.
-- [ ] Port validation guards, metadata, limits, and relationship checks.
+- [ ] Port validation guards, metadata, limits, and relationship checks (initial limit resolver added; test verification pending).
 - [ ] Implement non-cloneable secret wrappers and zeroization policy.
 - [ ] Ensure secret types cannot be accidentally formatted or serialized.
 
