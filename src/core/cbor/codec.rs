@@ -9,6 +9,7 @@ use ciborium::value::Value;
 use std::io::{self, Write};
 
 const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
+const MAX_U32_CBOR_LENGTH: usize = u32::MAX as usize;
 
 /// Scalar and recursive values supported by the MJKLIC CBOR data model.
 pub type CborValue = Value;
@@ -150,15 +151,13 @@ impl DeterministicCborCodec for CborV1Codec {
         let mut writer = BoundedWriter::new(self.limits.max_document_bytes());
         ciborium::ser::into_writer(&normalized, &mut writer).map_err(|error| {
             if error.to_string().contains("CBOR output limit exceeded") {
-                MajikLicenseLimitError::new(
+                MajikLicenseCodecError::Limit(MajikLicenseLimitError::new(
                     "CBOR encoded document exceeds the configured document-size limit",
-                )
-                .into()
-            } else {
-                MajikLicenseConfigurationError::new(format!(
-                    "CBOR serialization failed: {error}"
                 ))
-                .into()
+            } else {
+                MajikLicenseCodecError::Configuration(MajikLicenseConfigurationError::new(
+                    format!("CBOR serialization failed: {error}"),
+                ))
             }
         })?;
         let bytes = writer.into_inner();
@@ -625,15 +624,15 @@ impl Scanner<'_> {
                         )
                         .into());
                     }
-                    if !seen.insert(text_key) {
-                        return Err(MajikLicenseParseError::new(
-                            "Duplicate CBOR map key detected",
-                        )
-                        .into());
-                    }
                     if matches!(text_key.as_str(), "__proto__" | "prototype" | "constructor") {
                         return Err(MajikLicenseInputError::new(
                             "CBOR map contains a prototype-sensitive key",
+                        )
+                        .into());
+                    }
+                    if !seen.insert(text_key) {
+                        return Err(MajikLicenseParseError::new(
+                            "Duplicate CBOR map key detected",
                         )
                         .into());
                     }
@@ -665,7 +664,7 @@ fn encode_deterministic_text_key(value: &str) -> Result<Vec<u8>, MajikLicenseCod
             encoded.push(0x79);
             encoded.extend_from_slice(&(length as u16).to_be_bytes());
         }
-        65_536..=u32::MAX as usize => {
+        65_536..=MAX_U32_CBOR_LENGTH => {
             encoded.push(0x7a);
             encoded.extend_from_slice(&(length as u32).to_be_bytes());
         }
