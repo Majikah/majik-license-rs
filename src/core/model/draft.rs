@@ -26,6 +26,13 @@ impl MajikLicenseDraft {
         overrides: Option<&LicenseLimitsOverrides>,
     ) -> Result<Self, CoreValidationError> {
         let limits = resolve_license_limits(overrides)?;
+        Self::create_with_resolved_limits(input, limits)
+    }
+
+    pub(crate) fn create_with_resolved_limits(
+        input: &Value,
+        limits: LicenseLimits,
+    ) -> Result<Self, CoreValidationError> {
         let payload = validate_license_payload_v1_with_limits(input, &limits)?;
         Ok(Self {
             payload,

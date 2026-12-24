@@ -32,3 +32,14 @@ mod secrets;
 mod strict_json_codec;
 #[path = "unit/validation_guards.rs"]
 mod validation_guards;
+
+#[path = "unit/canonical_purpose.rs"]
+mod canonical_purpose;
+#[path = "unit/factory.rs"]
+mod factory;
+#[path = "fixtures/phase4.rs"]
+mod phase4_fixture;
+#[path = "unit/protocol_dispatch.rs"]
+mod protocol_dispatch;
+#[path = "unit/root_orchestrator.rs"]
+mod root_orchestrator;

@@ -24,14 +24,14 @@ Implement errors, common types, limits, draft/document models, lifecycle state, 
 Exit gate: every Phase 2 TypeScript validation/model scenario has an equivalent Rust assertion, the full format/Clippy/test gates pass, and no cryptographic authenticity or wire-codec behavior is implied by structural validation.
 
 ## Phase 3 — Strict serialization and MJKLIC container
-**Status: Implementation added on `feat/phase-3-strict-serialization-container` — duplicate-aware JSON, bounded deterministic CBOR, strict preflight scanning, Majik Signature V2 byte mapping, and the one-item .mjklic container are implemented with focused Rust tests. Cargo formatting, Clippy, test execution, full source-case parity review, and cross-language byte verification remain pending.**
+**Status: Consolidated and merged in PR #8 — duplicate-aware JSON, bounded deterministic CBOR, strict preflight scanning, Majik Signature V2 byte mapping, and the one-item .mjklic container are implemented with focused Rust tests. Full TypeScript case-by-case parity and bidirectional document byte verification remain part of the later cross-language assurance gate.**
 
 Implement duplicate-aware strict JSON, bounded parsing, deterministic CBOR, strict CBOR scanning, V1 wire conversion, and the one-item .mjklic format.
 
 Exit gate: all codec/container tests pass and cross-language canonical bytes match.
 
 ## Phase 4 — Protocol V1 and factory
-**Status: Not started**
+**Status: Implementation consolidated on `feat/phase-4-protocol-v1-factory` — version descriptors, version-neutral handlers, exact no-fallback dispatch, V1 purpose-separated canonical bytes, immutable model routing, draft profiles, and factory/root parsing APIs are implemented with focused Rust tests. Cargo formatting, Clippy, full tests, and source-case parity review remain pending.**
 
 Implement protocol descriptors, the version-neutral handler contract, exact dispatcher, V1 payload validation, canonical purpose-separated bytes, immutable models, and factory APIs.
 
