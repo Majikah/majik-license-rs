@@ -205,8 +205,10 @@ impl majik_license::protocol::V1PayloadCanonicalizer for FixedCanonicalizer {
 }
 #[test]
 fn root_accepts_a_custom_v1_canonicalizer() {
-    let mut options = MajikLicenseOptions::default();
-    options.v1_canonicalizer = Some(Arc::new(FixedCanonicalizer));
+    let options = MajikLicenseOptions {
+        v1_canonicalizer: Some(Arc::new(FixedCanonicalizer)),
+        ..MajikLicenseOptions::default()
+    };
     let root = MajikLicense::new(options).unwrap();
     let payload = pending_document()["payload"].clone();
     assert_eq!(

@@ -117,6 +117,6 @@ fn v1_payload_canonicalizer_maps_only_declared_public_keys_to_cbor_bytes() {
 fn activation_enrollment_purpose_has_its_own_domain_even_without_a_published_shared_vector() {
     assert_eq!(
         V1SigningPurpose::ActivationEnrollment.domain().as_bytes(),
-        b"MJKLIC:ACTIVATION-ENROLLMENT:V1\\0"
+        b"MJKLIC:ACTIVATION-ENROLLMENT:V1\0"
     );
 }
