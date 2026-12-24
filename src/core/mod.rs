@@ -5,6 +5,7 @@ pub mod errors;
 pub mod limits;
 pub mod model;
 pub mod schema;
+pub mod secret;
 pub mod types;
 pub mod utils;
 pub mod validation;

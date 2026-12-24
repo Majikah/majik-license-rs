@@ -17,11 +17,11 @@ Inventory all exported classes, interfaces, methods, options, errors, data types
 Exit gate: each TypeScript suite and test scenario has a Rust destination and a clear expected behavior.
 
 ## Phase 2 — Core domain and security primitives
-**Status: In progress — typed errors and input limits implemented in PR #3; foundational identity/policy types in PR #4; V1 payload/document/proof records in PR #5; shared JSON validation guards and schema descriptor contracts in PR #6. Payload/document validators, immutable models, metadata validation, and secret wrappers remain.**
+**Status: Implementation consolidated in PR #7 — typed errors/limits (PR #3), identity and policy types (PR #4), V1 document/proof records (PR #5), shared guards/schema contracts (PR #6), and payload/document/metadata validators, immutable draft/document models, lifecycle inspection, and zeroizing secret wrappers (PR #7). Local Cargo verification and the final case-by-case TypeScript parity audit remain pending.**
 
 Implement errors, common types, limits, draft/document models, lifecycle state, shared guards, metadata, and zeroizing secret abstractions.
 
-Exit gate: core type/validation behavior and source tests pass without cryptographic or serialization shortcuts.
+Exit gate: every Phase 2 TypeScript validation/model scenario has an equivalent Rust assertion, the full format/Clippy/test gates pass, and no cryptographic authenticity or wire-codec behavior is implied by structural validation.
 
 ## Phase 3 — Strict serialization and MJKLIC container
 **Status: Not started**
