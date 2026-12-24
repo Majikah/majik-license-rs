@@ -194,9 +194,7 @@ fn validate_http_url(value: &str, field: &str) -> Result<(), CoreValidationError
         return Err(invalid());
     }
 
-    let authority_end = remainder
-        .find(['/', '?', '#'])
-        .unwrap_or(remainder.len());
+    let authority_end = remainder.find(['/', '?', '#']).unwrap_or(remainder.len());
     let authority = &remainder[..authority_end];
     if authority.is_empty()
         || authority.contains('@')

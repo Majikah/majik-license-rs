@@ -636,9 +636,7 @@ fn validate_revocation(value: Option<&Value>) -> Result<(), CoreValidationError>
             return Err(invalid_input("revocation.statusUrl must use HTTPS"));
         }
 
-        let authority_end = remainder
-            .find(['/', '?', '#'])
-            .unwrap_or(remainder.len());
+        let authority_end = remainder.find(['/', '?', '#']).unwrap_or(remainder.len());
         let authority = &remainder[..authority_end];
         if authority.is_empty()
             || authority.contains('@')
