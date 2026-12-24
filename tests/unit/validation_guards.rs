@@ -92,6 +92,7 @@ fn bounded_json_clone_copies_values_and_rejects_unsafe_content() {
     assert_eq!(source["profile"]["level"], json!(1));
     assert_eq!(cloned["profile"]["level"], json!(2));
 
+    assert!(clone_bounded_json(&json!({"value": 1.0}), 4, "value", 16).is_ok());
     assert!(clone_bounded_json(&json!({"value": 1.5}), 4, "value", 16).is_err());
     assert!(clone_bounded_json(
         &json!({"value": 9_007_199_254_740_992_u64}),
