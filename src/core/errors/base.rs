@@ -63,6 +63,16 @@ impl From<i64> for SafeErrorValue {
     fn from(value: i64) -> Self { Self::Number(serde_json::Number::from(value)) }
 }
 
+impl TryFrom<f64> for SafeErrorValue {
+    type Error = &'static str;
+
+    fn try_from(value: f64) -> Result<Self, Self::Error> {
+        serde_json::Number::from_f64(value)
+            .map(Self::Number)
+            .ok_or("error context numbers must be finite")
+    }
+}
+
 pub type SafeErrorContext = BTreeMap<String, SafeErrorValue>;
 
 /// Optional cause and safe context supplied when constructing an SDK error.
