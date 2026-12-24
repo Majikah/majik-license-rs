@@ -372,7 +372,7 @@ pub(crate) fn validate_license_document_v1_with_limits(
         &["signatureEnvelope", "finalizationAttestation"],
     )?;
     let envelope_value = required(proofs, "signatureEnvelope", "proofs")?;
-    let mut envelope = clone_bounded_json_object(
+    let envelope = clone_bounded_json_object(
         envelope_value,
         limits.max_nesting_depth(),
         "proofs.signatureEnvelope",
