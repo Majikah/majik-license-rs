@@ -540,7 +540,7 @@ impl Scanner<'_> {
         let additional = initial & 0x1f;
 
         if major == 7 {
-            if matches!(additional, 20 | 21 | 22) {
+            if matches!(additional, 20..=22) {
                 return Ok(ItemInfo { major, text: None });
             }
             if additional == 31 {
