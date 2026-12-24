@@ -10,3 +10,7 @@ mod errors;
 mod limits;
 #[path = "unit/protocol_types.rs"]
 mod protocol_types;
+#[path = "unit/schema.rs"]
+mod schema;
+#[path = "unit/validation_guards.rs"]
+mod validation_guards;
