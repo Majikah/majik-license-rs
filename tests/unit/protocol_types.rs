@@ -243,7 +243,7 @@ fn document_proof_payload_and_metadata_contracts_compose() {
 
     assert_eq!(encoded["format"], "MJKLIC");
     assert_eq!(encoded["payload"]["activationPolicy"], json!({"mode": "none"}));
-    assert_eq!(encoded["payload"]["extensions"][0]["critical"], true);
+    assert!(encoded["payload"]["extensions"][0]["critical"].as_bool().expect("critical extension flag"));
     assert_eq!(encoded["metadata"]["software"]["name"], "Software");
     assert_eq!(encoded["metadata"]["com.example.tier"], "pro");
     assert_eq!(
