@@ -16,9 +16,9 @@ This file is the live acceptance ledger for the Rust port. Do not mark an item c
 ## Compatibility and source audit
 
 - [ ] Inventory every exported TypeScript symbol and method signature.
-- [ ] Inventory every TypeScript test case and expected assertion.
+- [x] Inventory every TypeScript test case and expected assertion.
 - [ ] Extract shared TypeScript fixtures and conformance vectors.
-- [ ] Record all MJKLIC V1 domain-separation byte strings.
+- [x] Record all MJKLIC V1 domain-separation byte strings (including domains not yet represented in the published vector set).
 - [ ] Record all schema fields, wire mappings, and protocol hard ceilings.
 - [ ] Record all TypeScript dependency-to-Rust dependency mappings.
 - [ ] Review the Rust public API against API_REFERENCE.md.
