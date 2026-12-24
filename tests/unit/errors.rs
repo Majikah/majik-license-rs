@@ -9,7 +9,7 @@ use majik_license::core::errors::{
 };
 use majik_license::core::types::activation::ActivationStatus;
 use majik_license::core::types::result::{
-    VerificationCheck, VerificationCheckStatus, VerificationChecks, VerificationResult,
+    VerificationCheckStatus, VerificationChecks, VerificationResult,
 };
 use std::error::Error;
 
@@ -90,29 +90,38 @@ fn verification_errors_retain_the_detailed_verification_result() {
 
 #[test]
 fn every_source_error_subclass_uses_its_stable_code_and_category() {
+    macro_rules! metadata {
+        ($error_type:ty, $expected_code:literal, $expected_category:literal) => {{
+            let error = <$error_type>::new("test");
+            (
+                error.code().to_owned(),
+                $expected_code,
+                error.category().as_str(),
+                $expected_category,
+            )
+        }};
+    }
+
     let entries = [
-        (MajikLicenseParseError::new("x").code().to_owned(), "PARSE_FAILED", "PARSE"),
-        (MajikLicenseLimitError::new("x").code().to_owned(), "INPUT_LIMIT_EXCEEDED", "LIMIT"),
-        (MajikLicenseSchemaError::new("x").code().to_owned(), "INVALID_SCHEMA", "SCHEMA"),
-        (MajikLicenseConfigurationError::new("x").code().to_owned(), "INVALID_CONFIGURATION", "CONFIGURATION"),
-        (MajikLicenseCryptoError::new("x").code().to_owned(), "CRYPTO_OPERATION_FAILED", "CRYPTO"),
-        (MajikLicenseTrustError::new("x").code().to_owned(), "ISSUER_NOT_TRUSTED", "TRUST"),
-        (MajikLicenseSignatureError::new("x").code().to_owned(), "SIGNATURE_INVALID", "SIGNATURE"),
-        (MajikLicensePolicyError::new("x").code().to_owned(), "POLICY_REJECTED", "POLICY"),
-        (MajikLicenseValidityError::new("x").code().to_owned(), "LICENSE_NOT_CURRENTLY_VALID", "VALIDITY"),
-        (MajikLicenseDeviceError::new("x").code().to_owned(), "DEVICE_PROOF_FAILED", "DEVICE"),
-        (MajikLicenseRevocationError::new("x").code().to_owned(), "REVOCATION_CHECK_FAILED", "REVOCATION"),
-        (MajikLicenseAuthorizationError::new("x").code().to_owned(), "AUTHORIZATION_DENIED", "AUTHORIZATION"),
-        (MajikLicenseUnsupportedVersionError::new("x").code().to_owned(), "UNSUPPORTED_VERSION", "UNSUPPORTED_VERSION"),
-        (MajikLicenseNotImplementedError::new("x").code().to_owned(), "NOT_IMPLEMENTED", "NOT_IMPLEMENTED"),
+        metadata!(MajikLicenseInputError, "INVALID_INPUT", "INPUT"),
+        metadata!(MajikLicenseParseError, "PARSE_FAILED", "PARSE"),
+        metadata!(MajikLicenseLimitError, "INPUT_LIMIT_EXCEEDED", "LIMIT"),
+        metadata!(MajikLicenseSchemaError, "INVALID_SCHEMA", "SCHEMA"),
+        metadata!(MajikLicenseConfigurationError, "INVALID_CONFIGURATION", "CONFIGURATION"),
+        metadata!(MajikLicenseCryptoError, "CRYPTO_OPERATION_FAILED", "CRYPTO"),
+        metadata!(MajikLicenseTrustError, "ISSUER_NOT_TRUSTED", "TRUST"),
+        metadata!(MajikLicenseSignatureError, "SIGNATURE_INVALID", "SIGNATURE"),
+        metadata!(MajikLicensePolicyError, "POLICY_REJECTED", "POLICY"),
+        metadata!(MajikLicenseValidityError, "LICENSE_NOT_CURRENTLY_VALID", "VALIDITY"),
+        metadata!(MajikLicenseDeviceError, "DEVICE_PROOF_FAILED", "DEVICE"),
+        metadata!(MajikLicenseRevocationError, "REVOCATION_CHECK_FAILED", "REVOCATION"),
+        metadata!(MajikLicenseAuthorizationError, "AUTHORIZATION_DENIED", "AUTHORIZATION"),
+        metadata!(MajikLicenseUnsupportedVersionError, "UNSUPPORTED_VERSION", "UNSUPPORTED_VERSION"),
+        metadata!(MajikLicenseNotImplementedError, "NOT_IMPLEMENTED", "NOT_IMPLEMENTED"),
     ];
 
-    let expected = entries.iter()
-        .map(|(_, code, category)| (*code, *category))
-        .collect::<Vec<_>>();
-    let actual = entries.iter()
-        .map(|(code, _, category)| (code.as_str(), *category))
-        .collect::<Vec<_>>();
-
-    assert_eq!(actual, expected);
+    for (actual_code, expected_code, actual_category, expected_category) in entries {
+        assert_eq!(actual_code, expected_code);
+        assert_eq!(actual_category, expected_category);
+    }
 }
