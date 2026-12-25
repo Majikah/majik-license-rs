@@ -1,6 +1,5 @@
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use majik_key::{KeyId, MajikKey, MajikKeyCreateOptions, MnemonicLanguage};
-use majik_license::adapters::MajikLicenseAdapterError;
 use majik_license::adapters::majik_key::{
     LocalSignaturePurpose, LocalSignatureRequest, MajikKeyProvider, MajikKeyProviderAdapter,
     MajikKeyProviderAdapterOptions, SharedMajikKey,
@@ -11,6 +10,7 @@ use majik_license::adapters::majik_signature::{
     MajikSignatureSignRequest, MajikSignatureV2Adapter, MajikSignatureVerifyRequest,
     ResolveSignatureAlgorithmsRequest,
 };
+use majik_license::adapters::MajikLicenseAdapterError;
 use majik_license::core::cbor::{CborV1Codec, DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
 use majik_license::core::types::key::{PublicKeyDescriptor, PublicKeyEncoding, SignerDescriptor};
 use majik_license::core::types::proofs::{LicenseDigest, MajikLicenseFinalizationStatementV1};
