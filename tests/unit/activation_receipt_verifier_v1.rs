@@ -312,7 +312,7 @@ impl ActivationStateProvider for MemoryActivationState {
             Some((request.clone(), challenge.clone()));
         Ok(
             majik_license::core::types::activation::ActivationChallengeIssueResult::Issued(
-                challenge,
+                Box::new(challenge),
             ),
         )
     }
