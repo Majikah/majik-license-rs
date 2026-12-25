@@ -145,3 +145,18 @@ All 36 source test files must have Rust counterparts. Track suite-level completi
 - Finalization statement wire conversion maps only the three schema-declared digest fields into the Majik Signature V2 CBOR hash representation before deterministic MJKLIC V1 CBOR encoding.
 - Focused crypto-adapter tests use actual Majik Key accounts and cover public-key-only output, local signatures, fingerprint substitution, V2 policy/append/verify/seal, hybrid component completeness, single-algorithm profiles, experimental opt-in, detached finalization, and cross-purpose/protocol domain separation.
 - No Cargo dependencies, lockfile changes, or CI workflows are introduced. These tests are implementation coverage only; all mandatory Cargo verification and remaining TypeScript case-by-case parity checks remain pending.
+
+
+## Phase 6 issuer and recipient lifecycle — implementation added, local verification pending
+
+- Concrete V1 issuer service issues canonical payload signatures and immediately seals/attests issuer-only licenses.
+- Acceptance-enabled issuance remains pending and fixes the complete issuer/recipient signer allowlist in the V2 envelope policy.
+- Recipient acceptance resolves issuer trust independently, validates active trust and validity windows, matches the local key to the designated subject binding, and appends one verified acceptance record.
+- Issuer collection validates both pending documents, requires an exact same signed payload, preserves existing records, and accepts exactly one new eligible recipient record.
+- Finalization checks the signed none/all/threshold policy, seals with the issuer key, and adds a detached finalization attestation over the finalization statement.
+- Generated-recipient-key issuance uses an explicit provisioner and issuance-time proof of possession; recovery material is kept outside the license and exposed through a non-cloneable one-time handle.
+- Host-owned enrollment-state providers are responsible for durable challenge storage and atomic, proof-digest-bound consumption.
+- Initial Rust coverage is in `tests/unit/issuer_recipient_lifecycle.rs`: issuer-only finalization, an enrollment-to-acceptance-to-finalization path, and generated-key one-time recovery.
+- [ ] Run local formatting, Clippy, and all-feature Cargo tests.
+- [ ] Complete case-by-case parity against TypeScript suites 19, 20, and 28, including threshold merges, tampered/altered response cases, independent trust failures, provisioning disposal/error paths, and timestamp boundary cases.
+- [ ] Add/verify the full cross-language lifecycle E2E and finalized-document verification gate.

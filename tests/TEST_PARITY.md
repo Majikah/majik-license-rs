@@ -26,8 +26,8 @@ A suite is complete only when every source case is represented, the Rust asserti
 | 16 | test/unit/document-validator.test.ts | tests/unit/document_validator.rs |
 | 17 | test/unit/errors.test.ts | tests/unit/errors.rs |
 | 18 | test/unit/factory.test.ts | tests/unit/factory.rs |
-| 19 | test/unit/issuer-lifecycle-v1.test.ts | tests/unit/issuer_lifecycle_v1.rs |
-| 20 | test/unit/issuer-recipient.test.ts | tests/unit/issuer_recipient.rs |
+| 19 | test/unit/issuer-lifecycle-v1.test.ts | tests/unit/issuer_recipient_lifecycle.rs |
+| 20 | test/unit/issuer-recipient.test.ts | tests/unit/issuer_recipient_lifecycle.rs |
 | 21 | test/unit/license-metadata.test.ts | tests/unit/license_metadata.rs |
 | 22 | test/unit/lifecycle-type-safety.test.ts | tests/unit/lifecycle_type_safety.rs |
 | 23 | test/unit/limits.test.ts | tests/unit/limits.rs |
@@ -35,7 +35,7 @@ A suite is complete only when every source case is represented, the Rust asserti
 | 25 | test/unit/phase6-conformance-vectors.test.ts | tests/unit/phase6_conformance_vectors.rs |
 | 26 | test/unit/phase6-parser-hardening.test.ts | tests/unit/phase6_parser_hardening.rs |
 | 27 | test/unit/protocol-dispatch.test.ts | tests/unit/protocol_dispatch.rs |
-| 28 | test/unit/recipient-lifecycle-v1.test.ts | tests/unit/recipient_lifecycle_v1.rs |
+| 28 | test/unit/recipient-lifecycle-v1.test.ts | tests/unit/issuer_recipient_lifecycle.rs |
 | 29 | test/unit/root-orchestrator.test.ts | tests/unit/root_orchestrator.rs |
 | 30 | test/unit/strict-json-codec.test.ts | tests/unit/strict_json_codec.rs |
 | 31 | test/unit/subject-enrollment.test.ts | tests/unit/subject_enrollment.rs |
@@ -602,3 +602,14 @@ The Rust target for TypeScript suite 13 is `tests/unit/crypto_adapters.rs`. Curr
 - cross-purpose and foreign-protocol domain separation
 
 These are grouped initial Rust assertions, not a claim that every TypeScript crypto-adapter case has been ported or passed. The adapter uses the locked `majik-key` and `majik-signature` crate versions already in Cargo.toml; no dependencies, lockfile, or CI workflows are added. Run cargo fmt, Clippy, and the all-feature suite locally before treating this phase as verified.
+
+
+## Phase 6 issuer and recipient lifecycle — initial implementation coverage, local verification pending
+
+The Rust implementation is concentrated in `src/issuer/`, `src/recipient/`, `src/provisioning/mod.rs`, and `src/subject-enrollment/mod.rs`. Initial integration coverage is in `tests/unit/issuer_recipient_lifecycle.rs`:
+
+- Issuer-only issuance immediately seals the V2 envelope and attaches a detached finalization attestation.
+- An acceptance-enabled draft with a subject key binding goes through issuer-created challenge, detached subject proof, atomic host-state consumption, pending issuance, independent recipient issuer-trust resolution, recipient acceptance, issuer collection, and finalization.
+- Generated-recipient-key issuance uses a separate provisioning provider and signing capability, stores the generated key binding/provenance in the finalized license, and keeps recovery material behind a one-time non-serializable handle.
+
+This is an initial lifecycle integration slice, not completion of TypeScript suites 19, 20, and 28. Remaining parity work includes threshold and multi-subject response merging, concurrent/stale-response handling, trust and key substitution matrices, tampering/role-confusion cases, provider failure and disposal paths, and exact validity-boundary assertions. Cargo formatting, Clippy, and all-feature tests have not yet been run for this implementation.
