@@ -136,3 +136,12 @@ All 36 source test files must have Rust counterparts. Track suite-level completi
 - Focused Rust tests cover exact dispatch, registration validation/snapshots, factory profiles and round trips, root routing, the seven published signing-purpose vectors, and the separate activation-enrollment domain assertion.
 - Signing, issuer lifecycle, recipient acceptance, and verification remain out of scope for Phase 4. No dependencies, lockfile, or CI workflows are added.
 - These tests are initial Phase 4 parity coverage only. All mandatory Cargo and source-case verification gates remain unchecked until run successfully.
+
+
+## Phase 5 implementation added — local verification pending
+
+- `MajikKeyProviderAdapter` resolves host-owned local Majik Key handles, publishes complete public-key bindings, and signs exact caller-supplied message bytes without exposing private or recovery material.
+- `MajikSignatureV2Adapter` supports signing and verification-only configurations, exact registered algorithm sets, stable/experimental algorithm policy, full signer descriptors, V2 issuer policy commitments, role-specific record verification, envelope seals, detached records, and V1 finalization attestations.
+- Finalization statement wire conversion maps only the three schema-declared digest fields into the Majik Signature V2 CBOR hash representation before deterministic MJKLIC V1 CBOR encoding.
+- Focused crypto-adapter tests use actual Majik Key accounts and cover public-key-only output, local signatures, fingerprint substitution, V2 policy/append/verify/seal, hybrid component completeness, single-algorithm profiles, experimental opt-in, detached finalization, and cross-purpose/protocol domain separation.
+- No Cargo dependencies, lockfile changes, or CI workflows are introduced. These tests are implementation coverage only; all mandatory Cargo verification and remaining TypeScript case-by-case parity checks remain pending.

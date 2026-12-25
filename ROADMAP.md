@@ -38,7 +38,7 @@ Implement protocol descriptors, the version-neutral handler contract, exact disp
 Exit gate: version tuple dispatch, validation, factory, and published conformance tests pass without fallback behavior.
 
 ## Phase 5 — First-party cryptographic adapters
-**Status: Not started**
+**Status: Implementation added on `feat/phase-5-crypto-adapters` — local Cargo verification and final source-case parity review pending.**
 
 Integrate Majik Key and Majik Signature Rust libraries. Preserve full signer descriptors, registered algorithm sets, exact role/domain separation, detached signatures, envelope seal integrity, and finalization attestations.
 
