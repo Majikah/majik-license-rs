@@ -126,23 +126,22 @@ pub fn parse_activation_receipt_v1(input: &Value) -> LifecycleResult<ActivationR
     ] {
         string_field(&statement[field], field, maximum)?;
     }
-    for field in ["activatedAt"] {
-        let value = statement[field]
-            .as_str()
-            .ok_or_else(|| MajikLicenseInputError::new(format!("{field} must be a timestamp")))?;
-        let json = Value::String(value.to_owned());
+    let field = "activatedAt";
+    let value = statement[field]
+        .as_str()
+        .ok_or_else(|| MajikLicenseInputError::new(format!("{field} must be a timestamp")))?;
+    let json = Value::String(value.to_owned());
+    require_canonical_timestamp(&json, field)
+        .map_err(|error| MajikLicenseLifecycleError::Validation(error.into()))?;
+
+    let field = "expiresAt";
+    if let Some(value) = statement.get(field) {
+        let text = value.as_str().ok_or_else(|| {
+            MajikLicenseInputError::new(format!("{field} must be a timestamp"))
+        })?;
+        let json = Value::String(text.to_owned());
         require_canonical_timestamp(&json, field)
             .map_err(|error| MajikLicenseLifecycleError::Validation(error.into()))?;
-    }
-    for field in ["expiresAt"] {
-        if let Some(value) = statement.get(field) {
-            let text = value.as_str().ok_or_else(|| {
-                MajikLicenseInputError::new(format!("{field} must be a timestamp"))
-            })?;
-            let json = Value::String(text.to_owned());
-            require_canonical_timestamp(&json, field)
-                .map_err(|error| MajikLicenseLifecycleError::Validation(error.into()))?;
-        }
     }
     for (field, maximum) in [
         ("seatReference", 256),
@@ -561,18 +560,13 @@ fn verify_inner(
         }
     }
     match (trusted.status, trusted.retired_at.as_deref()) {
-        (TrustedActivationAuthorityStatus::Retired, Some(value)) => {
-            if activated_at >= time(value, "trustedActivationAuthority.retiredAt")? {
-                return Err("ACTIVATION_AUTHORITY_RETIRED");
-            }
-        }
         (TrustedActivationAuthorityStatus::Retired, None) => {
             return Err("ACTIVATION_AUTHORITY_RETIRED")
         }
-        (_, Some(value)) => {
-            if activated_at >= time(value, "trustedActivationAuthority.retiredAt")? {
-                return Err("ACTIVATION_AUTHORITY_RETIRED");
-            }
+        (_, Some(value))
+            if activated_at >= time(value, "trustedActivationAuthority.retiredAt")? =>
+        {
+            return Err("ACTIVATION_AUTHORITY_RETIRED");
         }
         _ => {}
     }
