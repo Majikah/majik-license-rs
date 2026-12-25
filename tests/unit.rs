@@ -6,6 +6,8 @@
 mod cbor_codec;
 #[path = "unit/core_types.rs"]
 mod core_types;
+#[path = "unit/crypto_adapters.rs"]
+mod crypto_adapters;
 #[path = "unit/document_validator.rs"]
 mod document_validator;
 #[path = "unit/errors.rs"]
