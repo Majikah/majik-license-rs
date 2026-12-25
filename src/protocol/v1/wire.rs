@@ -525,13 +525,15 @@ impl MajikLicenseV1WireMapper {
         statement: &MajikLicenseFinalizationStatementV1,
     ) -> Result<CborValue, MajikLicenseCodecError> {
         let json = serde_json::to_value(statement).map_err(|error| {
-            codec_input(format!("Finalization statement serialization failed: {error}"))
+            codec_input(format!(
+                "Finalization statement serialization failed: {error}"
+            ))
         })?;
         let mut wire = json_to_cbor(&json, "finalizationStatement", 0)?;
         for name in ["payloadDigest", "sealedEnvelopeDigest", "sealHash"] {
-            let digest = json.get(name).ok_or_else(|| {
-                codec_input(format!("finalizationStatement.{name} is required"))
-            })?;
+            let digest = json
+                .get(name)
+                .ok_or_else(|| codec_input(format!("finalizationStatement.{name} is required")))?;
             *cbor_map_field_mut(&mut wire, name, "finalizationStatement")? =
                 digest_to_wire(digest, &format!("finalizationStatement.{name}"))?;
         }

@@ -94,20 +94,18 @@ fn external_to_cbor(
         ExternalCborValue::Integer(value) => {
             const MAX_SAFE: u64 = 9_007_199_254_740_991;
             if value.unsigned_abs() > MAX_SAFE {
-                return Err(MajikLicenseInputError::new(format!(
-                    "{field} must be a safe integer"
-                ))
-                .into());
+                return Err(
+                    MajikLicenseInputError::new(format!("{field} must be a safe integer")).into(),
+                );
             }
             Ok(CborValue::Integer((*value).into()))
         }
         ExternalCborValue::Number(value) => {
             const MAX_SAFE: f64 = 9_007_199_254_740_991.0;
             if !value.is_finite() || value.fract() != 0.0 || value.abs() > MAX_SAFE {
-                return Err(MajikLicenseInputError::new(format!(
-                    "{field} must be a safe integer"
-                ))
-                .into());
+                return Err(
+                    MajikLicenseInputError::new(format!("{field} must be a safe integer")).into(),
+                );
             }
             Ok(CborValue::Integer((*value as i64).into()))
         }
@@ -201,7 +199,13 @@ fn validate_json(
         }
         serde_json::Value::Array(values) => {
             for (index, item) in values.iter().enumerate() {
-                validate_json(item, &format!("{field}[{index}]"), depth + 1, limits, budget)?;
+                validate_json(
+                    item,
+                    &format!("{field}[{index}]"),
+                    depth + 1,
+                    limits,
+                    budget,
+                )?;
             }
             Ok(())
         }
@@ -226,7 +230,13 @@ pub fn to_majik_signature_envelope_v2_data(
         .into());
     };
     let mut budget = Budget::default();
-    validate_json(input, "Majik Signature V2 envelope", 0, DEFAULT_LICENSE_LIMITS, &mut budget)?;
+    validate_json(
+        input,
+        "Majik Signature V2 envelope",
+        0,
+        DEFAULT_LICENSE_LIMITS,
+        &mut budget,
+    )?;
     if input.get("version").and_then(serde_json::Value::as_u64) != Some(2) {
         return Err(MajikLicenseInputError::new(
             "Majik Signature V2 envelope must identify version 2",
@@ -246,12 +256,17 @@ pub fn to_majik_signature_record_json_object(
     input: &serde_json::Value,
 ) -> Result<JsonObject, MajikLicenseAdapterError> {
     let serde_json::Value::Object(object) = input else {
-        return Err(MajikLicenseInputError::new(
-            "Majik Signature V2 record must be a JSON object",
-        )
-        .into());
+        return Err(
+            MajikLicenseInputError::new("Majik Signature V2 record must be a JSON object").into(),
+        );
     };
     let mut budget = Budget::default();
-    validate_json(input, "Majik Signature V2 record", 0, DEFAULT_LICENSE_LIMITS, &mut budget)?;
+    validate_json(
+        input,
+        "Majik Signature V2 record",
+        0,
+        DEFAULT_LICENSE_LIMITS,
+        &mut budget,
+    )?;
     Ok(object.clone())
 }

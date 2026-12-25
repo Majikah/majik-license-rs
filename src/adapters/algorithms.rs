@@ -13,14 +13,12 @@ pub(crate) fn resolve_signature_algorithms(
     requested: Option<&[String]>,
     allow_experimental: bool,
 ) -> Result<Vec<String>, MajikLicenseAdapterError> {
-    let requested = requested
-        .map(<[String]>::to_vec)
-        .unwrap_or_else(|| {
-            DEFAULT_SIGNATURE_ALGORITHMS
-                .iter()
-                .map(|algorithm| (*algorithm).to_owned())
-                .collect()
-        });
+    let requested = requested.map(<[String]>::to_vec).unwrap_or_else(|| {
+        DEFAULT_SIGNATURE_ALGORITHMS
+            .iter()
+            .map(|algorithm| (*algorithm).to_owned())
+            .collect()
+    });
 
     let resolved = SignatureHandlerRegistry::resolve(&requested).map_err(|error| {
         crate::adapters::crypto_cause(

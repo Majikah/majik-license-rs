@@ -13,26 +13,23 @@ use crate::adapters::majik_signature::types::*;
 use crate::adapters::{crypto_cause, input_cause, MajikLicenseAdapterError};
 use crate::core::cbor::{CborV1Codec, DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
 use crate::core::errors::{
-    MajikLicenseConfigurationError, MajikLicenseCryptoError,
-    MajikLicenseInputError, MajikLicensePolicyError,
+    MajikLicenseConfigurationError, MajikLicenseCryptoError, MajikLicenseInputError,
+    MajikLicensePolicyError,
 };
 use crate::core::types::{
     common::JsonObject,
     proofs::{MajikLicenseFinalizationStatementV1, MajikSignatureEnvelopeV2Data},
 };
-use crate::protocol::v1::canonical::{
-    MJKLIC_V1_FINALIZATION_DOMAIN,
-};
+use crate::protocol::v1::canonical::MJKLIC_V1_FINALIZATION_DOMAIN;
 use crate::protocol::v1::wire::MajikLicenseV1WireMapper;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use base64::Engine as _;
 use jiff::Timestamp;
 use majik_key::{KeyId, MajikKey};
 use majik_signature::{
-    EnvelopeAlgorithmRuleV2, EnvelopePolicyDataV2, EnvelopePolicyOptionsV2,
-    EnvelopeSignerRuleV2, ExpectedSignerV2, MajikSignatureEnvelopeV2,
-    MajikSignatureRecordV2, MajikSignatureV2JSON, MultiSigEnvelopeV2JSON,
-    SignOptionsV2, SignerKeyEntry,
+    EnvelopeAlgorithmRuleV2, EnvelopePolicyDataV2, EnvelopePolicyOptionsV2, EnvelopeSignerRuleV2,
+    ExpectedSignerV2, MajikSignatureEnvelopeV2, MajikSignatureRecordV2, MajikSignatureV2JSON,
+    MultiSigEnvelopeV2JSON, SignOptionsV2, SignerKeyEntry,
 };
 use serde_json::Value;
 use std::sync::{Arc, Mutex};
@@ -87,15 +84,17 @@ impl MajikSignatureV2Adapter {
         envelope: &MajikSignatureEnvelopeV2Data,
     ) -> Result<MajikSignatureEnvelopeV2, MajikLicenseAdapterError> {
         let value = serde_json::to_value(envelope).map_err(|error| {
-            input_cause("Unable to snapshot the supplied Majik Signature V2 envelope", error)
+            input_cause(
+                "Unable to snapshot the supplied Majik Signature V2 envelope",
+                error,
+            )
         })?;
         let normalized = to_majik_signature_envelope_v2_data(&value)?;
-        let json: MultiSigEnvelopeV2JSON = serde_json::from_value(
-            serde_json::to_value(normalized).map_err(|error| {
+        let json: MultiSigEnvelopeV2JSON =
+            serde_json::from_value(serde_json::to_value(normalized).map_err(|error| {
                 input_cause("Unable to normalize the Majik Signature V2 envelope", error)
-            })?,
-        )
-        .map_err(|error| input_cause("Invalid Majik Signature V2 envelope", error))?;
+            })?)
+            .map_err(|error| input_cause("Invalid Majik Signature V2 envelope", error))?;
         MajikSignatureEnvelopeV2::from_json(json)
             .map_err(|error| input_cause("Invalid Majik Signature V2 envelope", error))
     }
@@ -104,7 +103,10 @@ impl MajikSignatureV2Adapter {
         envelope: &MajikSignatureEnvelopeV2,
     ) -> Result<MajikSignatureEnvelopeV2Data, MajikLicenseAdapterError> {
         let value = serde_json::to_value(envelope.to_json()).map_err(|error| {
-            crypto_cause("Majik Signature V2 returned an invalid envelope value", error)
+            crypto_cause(
+                "Majik Signature V2 returned an invalid envelope value",
+                error,
+            )
         })?;
         to_majik_signature_envelope_v2_data(&value)
     }
@@ -114,10 +116,8 @@ impl MajikSignatureV2Adapter {
     ) -> Result<MajikSignatureRecordV2, MajikLicenseAdapterError> {
         let value = Value::Object(input.clone());
         let normalized = to_majik_signature_record_json_object(&value)?;
-        let json: MajikSignatureV2JSON =
-            serde_json::from_value(Value::Object(normalized)).map_err(|error| {
-                input_cause("Invalid Majik Signature V2 record JSON", error)
-            })?;
+        let json: MajikSignatureV2JSON = serde_json::from_value(Value::Object(normalized))
+            .map_err(|error| input_cause("Invalid Majik Signature V2 record JSON", error))?;
         MajikSignatureRecordV2::from_json(json)
             .map_err(|error| input_cause("Invalid Majik Signature V2 record", error))
     }
@@ -126,7 +126,10 @@ impl MajikSignatureV2Adapter {
         record: &MajikSignatureRecordV2,
     ) -> Result<JsonObject, MajikLicenseAdapterError> {
         let value = serde_json::to_value(record.to_json()).map_err(|error| {
-            crypto_cause("Majik Signature V2 returned an invalid signature record", error)
+            crypto_cause(
+                "Majik Signature V2 returned an invalid signature record",
+                error,
+            )
         })?;
         to_majik_signature_record_json_object(&value)
     }
@@ -145,8 +148,7 @@ impl MajikSignatureV2Adapter {
         let mut signers = Vec::with_capacity(descriptors.len());
         let mut signer_ids = std::collections::HashSet::with_capacity(descriptors.len());
         for (index, descriptor) in descriptors.iter().enumerate() {
-            if descriptor.signer_id.trim().is_empty()
-                || descriptor.signer_id.chars().count() > 256
+            if descriptor.signer_id.trim().is_empty() || descriptor.signer_id.chars().count() > 256
             {
                 return Err(MajikLicenseInputError::new(format!(
                     "signerAllowlist[{index}].signerId must be a non-empty bounded string"
@@ -184,7 +186,10 @@ impl MajikSignatureV2Adapter {
                     ))
                     .into());
                 }
-                if !algorithms.iter().any(|algorithm| algorithm == &key.algorithm_id) {
+                if !algorithms
+                    .iter()
+                    .any(|algorithm| algorithm == &key.algorithm_id)
+                {
                     return Err(MajikLicensePolicyError::new(format!(
                         "Signer descriptor algorithm {} is not part of the required set",
                         key.algorithm_id
@@ -263,8 +268,12 @@ impl MajikSignatureV2Adapter {
         key: &MajikKey,
         algorithms: &[String],
     ) -> Result<ExpectedSignerV2, MajikLicenseAdapterError> {
-        ExpectedSignerV2::from_majik_key(key, algorithms)
-            .map_err(|error| crypto_cause("Unable to read the local issuer public-key descriptor", error))
+        ExpectedSignerV2::from_majik_key(key, algorithms).map_err(|error| {
+            crypto_cause(
+                "Unable to read the local issuer public-key descriptor",
+                error,
+            )
+        })
     }
 
     fn join_domain_and_payload(
@@ -290,10 +299,7 @@ impl MajikSignatureV2Adapter {
         Ok(content)
     }
 
-    fn validate_timestamp(
-        value: &str,
-        field: &str,
-    ) -> Result<Timestamp, MajikLicenseAdapterError> {
+    fn validate_timestamp(value: &str, field: &str) -> Result<Timestamp, MajikLicenseAdapterError> {
         if value.is_empty() || value.len() > 64 {
             return Err(MajikLicenseInputError::new(format!(
                 "{field} must be a non-empty canonical timestamp"
@@ -313,9 +319,7 @@ impl MajikSignatureV2Adapter {
         actual == expected
     }
 
-    fn policy_signers(
-        envelope: &MajikSignatureEnvelopeV2,
-    ) -> Option<&[ExpectedSignerV2]> {
+    fn policy_signers(envelope: &MajikSignatureEnvelopeV2) -> Option<&[ExpectedSignerV2]> {
         match &envelope.policy()?.signers {
             EnvelopeSignerRuleV2::Allowlist { allowed_signers } => Some(allowed_signers.as_slice()),
             EnvelopeSignerRuleV2::Open => None,
@@ -391,9 +395,9 @@ impl MajikSignatureV2Adapter {
             .as_deref()
             .map(|value| Self::validate_timestamp(value, "now"))
             .transpose()?;
-        let verification = record
-            .verify(&content, &expected, now)
-            .map_err(|error| crypto_cause("Majik Signature V2 record verification failed", error))?;
+        let verification = record.verify(&content, &expected, now).map_err(|error| {
+            crypto_cause("Majik Signature V2 record verification failed", error)
+        })?;
         Ok(verification.valid)
     }
 
@@ -420,9 +424,9 @@ impl MajikSignatureV2Adapter {
             .as_deref()
             .map(|value| Self::validate_timestamp(value, "now"))
             .transpose()?;
-        let verification = record
-            .verify(&content, &expected, now)
-            .map_err(|error| crypto_cause("Majik Signature V2 detached verification failed", error))?;
+        let verification = record.verify(&content, &expected, now).map_err(|error| {
+            crypto_cause("Majik Signature V2 detached verification failed", error)
+        })?;
         Ok(verification.valid)
     }
 
@@ -450,7 +454,10 @@ impl MajikSignatureV2Adapter {
 
         let current = Self::parse_envelope(envelope)?;
         if !current.verify_policy_integrity().valid {
-            return Err(MajikLicensePolicyError::new("The V2 envelope policy commitment is invalid").into());
+            return Err(MajikLicensePolicyError::new(
+                "The V2 envelope policy commitment is invalid",
+            )
+            .into());
         }
         let policy = current.policy().ok_or_else(|| {
             MajikLicensePolicyError::new("The envelope has no issuer-authenticated policy")
@@ -473,9 +480,14 @@ impl MajikSignatureV2Adapter {
         }
         let sealed = current
             .with_seal(signer_id, timestamp, None)
-            .map_err(|error| crypto_cause("Unable to seal the MJKLIC V1 signature envelope", error))?;
+            .map_err(|error| {
+                crypto_cause("Unable to seal the MJKLIC V1 signature envelope", error)
+            })?;
         let json = serde_json::to_value(sealed.to_json()).map_err(|error| {
-            crypto_cause("Majik Signature V2 returned an invalid sealed envelope", error)
+            crypto_cause(
+                "Majik Signature V2 returned an invalid sealed envelope",
+                error,
+            )
         })?;
         let seal = json.get("seal").and_then(Value::as_object).ok_or_else(|| {
             MajikLicenseCryptoError::new("Majik Signature V2 did not return an envelope seal")
@@ -486,7 +498,9 @@ impl MajikSignatureV2Adapter {
             .and_then(|hash| hash.get("hash"))
             .and_then(Value::as_str)
             .ok_or_else(|| {
-                MajikLicenseCryptoError::new("Majik Signature V2 did not return a complete seal hash")
+                MajikLicenseCryptoError::new(
+                    "Majik Signature V2 did not return a complete seal hash",
+                )
             })?;
         let seal_timestamp = seal
             .get("timestamp")
@@ -574,7 +588,9 @@ impl MajikSignatureV2Adapter {
         let payload = self
             .cbor
             .encode(&wire, MJKLIC_V1_CBOR_OPTIONS)
-            .map_err(|error| crypto_cause("Unable to canonicalize the finalization statement", error))?;
+            .map_err(|error| {
+                crypto_cause("Unable to canonicalize the finalization statement", error)
+            })?;
         if payload.is_empty() {
             return Err(MajikLicenseConfigurationError::new(
                 "Deterministic-CBOR codec returned an empty finalization statement",
@@ -592,7 +608,12 @@ impl MajikSignatureV2Adapter {
                 ..SignOptionsV2::default()
             }),
         )
-        .map_err(|error| crypto_cause("Unable to sign the MJKLIC V1 finalization attestation", error))?;
+        .map_err(|error| {
+            crypto_cause(
+                "Unable to sign the MJKLIC V1 finalization attestation",
+                error,
+            )
+        })?;
         Self::record_json(&record)
     }
 }
@@ -602,10 +623,8 @@ impl MajikSignatureAdapter for MajikSignatureV2Adapter {
         &self,
         request: ResolveSignatureAlgorithmsRequest,
     ) -> Result<ResolvedSignatureAlgorithms, MajikLicenseAdapterError> {
-        let algorithm_ids = resolve_signature_algorithms(
-            request.requested.as_deref(),
-            request.allow_experimental,
-        )?;
+        let algorithm_ids =
+            resolve_signature_algorithms(request.requested.as_deref(), request.allow_experimental)?;
         if let Some(signing_key) = &self.signing_key {
             let key = signing_key.lock().map_err(|_| {
                 MajikLicenseConfigurationError::new("The local MajikKey handle is poisoned")
@@ -710,10 +729,15 @@ impl MajikSignatureAdapter for MajikSignatureV2Adapter {
                 ..SignOptionsV2::default()
             }),
         )
-        .map_err(|error| crypto_cause("Unable to create the issuer's MJKLIC V1 signature", error))?;
-        let signed = unsigned
-            .with_signature(&signature)
-            .map_err(|error| crypto_cause("Unable to add the issuer signature to the V2 envelope", error))?;
+        .map_err(|error| {
+            crypto_cause("Unable to create the issuer's MJKLIC V1 signature", error)
+        })?;
+        let signed = unsigned.with_signature(&signature).map_err(|error| {
+            crypto_cause(
+                "Unable to add the issuer signature to the V2 envelope",
+                error,
+            )
+        })?;
         Self::envelope_data(&signed)
     }
 
@@ -742,7 +766,10 @@ impl MajikSignatureAdapter for MajikSignatureV2Adapter {
             .into());
         }
         if !current.verify_policy_integrity().valid {
-            return Err(MajikLicensePolicyError::new("The V2 envelope policy commitment is invalid").into());
+            return Err(MajikLicensePolicyError::new(
+                "The V2 envelope policy commitment is invalid",
+            )
+            .into());
         }
         let policy = current.policy().ok_or_else(|| {
             MajikLicensePolicyError::new("The envelope has no issuer-authenticated V2 policy")
@@ -757,7 +784,9 @@ impl MajikSignatureAdapter for MajikSignatureV2Adapter {
             .into());
         }
         let allowed_signers = Self::policy_signers(&current).ok_or_else(|| {
-            MajikLicensePolicyError::new("The V2 envelope policy must contain an explicit signer allowlist")
+            MajikLicensePolicyError::new(
+                "The V2 envelope policy must contain an explicit signer allowlist",
+            )
         })?;
         if allowed_signers != supplied_signers.as_slice() {
             return Err(MajikLicensePolicyError::new(
@@ -772,14 +801,19 @@ impl MajikSignatureAdapter for MajikSignatureV2Adapter {
             .into());
         }
         let own_signer = Self::expected_local_signer(&key, &algorithms)?;
-        current
-            .assert_can_sign(&own_signer)
-            .map_err(|error| crypto_cause("The local signer is not authorized by the V2 envelope policy", error))?;
+        current.assert_can_sign(&own_signer).map_err(|error| {
+            crypto_cause(
+                "The local signer is not authorized by the V2 envelope policy",
+                error,
+            )
+        })?;
         let issuer_record = current
             .signatures()
             .iter()
             .find(|record| record.signer_id() == policy.issuer_signer_id)
-            .ok_or_else(|| MajikLicensePolicyError::new("The issuer signature is missing from the V2 envelope"))?;
+            .ok_or_else(|| {
+                MajikLicensePolicyError::new("The issuer signature is missing from the V2 envelope")
+            })?;
         if issuer_record.valid_until() != request.valid_until.as_deref() {
             return Err(MajikLicensePolicyError::new(
                 "Recipient signature validUntil must exactly match the issuer signature",
@@ -801,9 +835,12 @@ impl MajikSignatureAdapter for MajikSignatureV2Adapter {
             }),
         )
         .map_err(|error| crypto_cause("Unable to create the local signer V2 record", error))?;
-        let updated = current
-            .with_signature(&signature)
-            .map_err(|error| crypto_cause("Unable to append the local signer to the V2 envelope", error))?;
+        let updated = current.with_signature(&signature).map_err(|error| {
+            crypto_cause(
+                "Unable to append the local signer to the V2 envelope",
+                error,
+            )
+        })?;
         Self::envelope_data(&updated)
     }
 
@@ -825,7 +862,8 @@ impl MajikSignatureAdapter for MajikSignatureV2Adapter {
             )
             .into());
         }
-        let timestamp = Self::validate_timestamp(&request.timestamp, "detachedSignature.timestamp")?;
+        let timestamp =
+            Self::validate_timestamp(&request.timestamp, "detachedSignature.timestamp")?;
         if let Some(valid_until) = request.valid_until.as_deref() {
             if Self::validate_timestamp(valid_until, "detachedSignature.validUntil")? <= timestamp {
                 return Err(MajikLicenseInputError::new(
@@ -845,8 +883,10 @@ impl MajikSignatureAdapter for MajikSignatureV2Adapter {
             .iter()
             .map(|id| {
                 KeyId::parse(id).ok_or_else(|| {
-                    MajikLicensePolicyError::new(format!("No Majik Key identifier is registered for {id}"))
-                        .into()
+                    MajikLicensePolicyError::new(format!(
+                        "No Majik Key identifier is registered for {id}"
+                    ))
+                    .into()
                 })
             })
             .collect::<Result<Vec<_>, MajikLicenseAdapterError>>()?;
@@ -867,7 +907,12 @@ impl MajikSignatureAdapter for MajikSignatureV2Adapter {
                 ..SignOptionsV2::default()
             }),
         )
-        .map_err(|error| crypto_cause("Unable to create the detached MJKLIC V2 signature record", error))?;
+        .map_err(|error| {
+            crypto_cause(
+                "Unable to create the detached MJKLIC V2 signature record",
+                error,
+            )
+        })?;
         Self::record_json(&signature)
     }
 

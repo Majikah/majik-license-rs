@@ -69,7 +69,10 @@ where
         &self.algorithm_ids
     }
 
-    fn resolve_account(&self, subject_id: &str) -> Result<SharedMajikKey, MajikLicenseAdapterError> {
+    fn resolve_account(
+        &self,
+        subject_id: &str,
+    ) -> Result<SharedMajikKey, MajikLicenseAdapterError> {
         let account = (self.resolve_key)(subject_id).ok_or_else(|| {
             MajikLicenseAuthorizationError::new(
                 "No local MajikKey is configured for the requested subject",
@@ -222,17 +225,14 @@ where
                     error,
                 )
             })?;
-            let signature = MajikSignatureHandler::sign(
-                algorithm_id,
-                &request.message,
-                private_key.as_slice(),
-            )
-            .map_err(|error| {
-                crypto_cause(
-                    format!("Unable to create the local {algorithm_id} signature"),
-                    error,
-                )
-            })?;
+            let signature =
+                MajikSignatureHandler::sign(algorithm_id, &request.message, private_key.as_slice())
+                    .map_err(|error| {
+                        crypto_cause(
+                            format!("Unable to create the local {algorithm_id} signature"),
+                            error,
+                        )
+                    })?;
             components.push(LocalSignatureComponent {
                 key_id: algorithm_id.clone(),
                 algorithm_id: algorithm_id.clone(),
