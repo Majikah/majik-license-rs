@@ -76,7 +76,7 @@ fn device_statement_rejects_invalid_protocol_or_nonce() {
 use jiff::Timestamp;
 use majik_key::{MajikKey, MajikKeyCreateOptions, MnemonicLanguage};
 use majik_license::adapters::majik_key::{
-    MajikKeyProviderAdapter, MajikKeyProviderAdapterOptions, SharedMajikKey,
+    MajikKeyProvider, MajikKeyProviderAdapter, MajikKeyProviderAdapterOptions, SharedMajikKey,
 };
 use majik_license::adapters::majik_signature::{
     MajikSignatureAdapter, MajikSignatureDetachedSignRequest, MajikSignatureV2Adapter,
@@ -96,7 +96,8 @@ use majik_license::device::{
 };
 use majik_license::factory::{LicenseDocumentCodecs, MajikLicenseFactory};
 use majik_license::issuer::{
-    IssueOptions, MajikLicenseIssuerV1Service, MajikLicenseIssuerV1ServiceOptions,
+    IssueOptions, MajikLicenseIssuerPort, MajikLicenseIssuerV1Service,
+    MajikLicenseIssuerV1ServiceOptions,
 };
 use serde_json::Value;
 use std::error::Error;
