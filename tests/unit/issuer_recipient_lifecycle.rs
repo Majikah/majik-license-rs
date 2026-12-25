@@ -177,7 +177,8 @@ fn digest(bytes: &[u8]) -> LicenseDigest {
     let hash = majik_signature::core::hash::MajikHash::digest(
         bytes,
         majik_signature::core::hash::HashAlgorithmId::Sha256,
-    ).to_json();
+    )
+    .to_json();
     LicenseDigest {
         algorithm: hash
             .alg
