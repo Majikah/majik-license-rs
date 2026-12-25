@@ -613,3 +613,23 @@ The Rust implementation is concentrated in `src/issuer/`, `src/recipient/`, `src
 - Generated-recipient-key issuance uses a separate provisioning provider and signing capability, stores the generated key binding/provenance in the finalized license, and keeps recovery material behind a one-time non-serializable handle.
 
 This is an initial lifecycle integration slice, not completion of TypeScript suites 19, 20, and 28. Remaining parity work includes threshold and multi-subject response merging, concurrent/stale-response handling, trust and key substitution matrices, tampering/role-confusion cases, provider failure and disposal paths, and exact validity-boundary assertions. Cargo formatting, Clippy, and all-feature tests have not yet been run for this implementation.
+
+
+## Phase 7 proofs and activation — implementation added, local verification and full source-case parity pending
+
+The Phase 7 implementation is concentrated in `src/subject-proof/`, `src/device/`,
+`src/activation/`, `src/protocol/v1/activation_receipt.rs`, the proof/activation
+contracts in `src/core/types/`, and the composition helpers in `src/verifier/mod.rs`.
+
+Focused Rust tests added by this phase:
+
+- `tests/unit/subject_session_proof.rs`: deterministic statement bytes, nonce as a CBOR byte string, and rejection of invalid purpose/nonce.
+- `tests/unit/device_proof.rs`: device statement byte-string nonce and invalid protocol/nonce checks, plus a signed registered-device challenge/proof/verification round trip with exact-proof idempotent state consumption.
+- `tests/unit/activation_enrollment.rs`: canonical key-set digest stability under descriptor reordering, digest sensitivity to descriptor changes, byte-string nonce encoding, and duplicate descriptor rejection.
+- `tests/unit/activation_receipt_verifier_v1.rs`: strict parser behavior, schema-defined public-key byte-string mapping, and a first-time key enrollment → signed activation receipt → independently trusted authority verification → seat-state consumption round trip, including an exact receipt retry.
+
+The public API also includes combined challenge and verification orchestration for licenses that require both subject-session and registered-device proof. Single-purpose challenge helpers reject attempts to use them when the other proof class is also required.
+
+These are meaningful focused integration and serialization tests, but they do **not** yet replace every source Vitest assertion in suites 8, 9, 14, and 32, nor do they complete every suite 31 subject-enrollment case. Outstanding parity cases include the complete negative-case matrix for malformed/expired/replayed challenges, partial hybrid signatures, alternate audiences and key substitution, all activation state-provider outcomes, retired/revoked/issuer-restricted authority combinations, first-time proof mismatch cases, and failure-path/transaction behavior. The provider traits define the durable and atomic host boundary; production hosts must implement those invariants with shared durable storage and secure randomness.
+
+Phase 7 does not mark the full verifier/runtime suites (34–36) complete. Those remain Phase 8, including independent license trust, full document verification, revocation, critical extensions, and entitlement gating. Cargo formatting, Clippy, and all-feature tests remain pending until run locally.

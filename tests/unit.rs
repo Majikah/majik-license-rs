@@ -12,6 +12,14 @@ mod crypto_adapters;
 mod document_validator;
 #[path = "unit/errors.rs"]
 mod errors;
+#[path = "unit/activation_enrollment.rs"]
+mod activation_enrollment;
+#[path = "unit/activation_receipt_verifier_v1.rs"]
+mod activation_receipt_verifier_v1;
+#[path = "unit/device_proof.rs"]
+mod device_proof;
+#[path = "unit/subject_session_proof.rs"]
+mod subject_session_proof;
 #[path = "unit/issuer_recipient_lifecycle.rs"]
 mod issuer_recipient_lifecycle;
 #[path = "unit/license_metadata.rs"]

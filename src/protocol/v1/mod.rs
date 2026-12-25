@@ -1,4 +1,5 @@
 //! MJKLIC V1 validation, canonicalization, purpose domains, and wire mapping.
+pub mod activation_receipt;
 pub mod canonical;
 pub mod handler;
 pub mod wire;

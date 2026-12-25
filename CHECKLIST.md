@@ -59,12 +59,14 @@ This file is the live acceptance ledger for the Rust port. Do not mark an item c
 
 ## Proofs, activation, and verification
 
-- [ ] Implement subject enrollment proof and one-time challenge consumption.
-- [ ] Implement subject-session proof and replay handling.
-- [ ] Implement registered-device proof and device registry requirements.
-- [ ] Implement detached activation receipt verification.
-- [ ] Implement atomic activation challenge consumption and seat contract.
-- [ ] Implement structured verifier and independent issuer trust.
+- [x] Implement issuer-time subject enrollment proof and one-time challenge consumption (Phase 6).
+- [x] Implement subject-session proof statement, challenge, detached verification, and replay-state contracts (Phase 7 implementation; source-suite parity pending).
+- [x] Implement registered-device proof, independent registry, detached verification, and replay-state contracts (Phase 7 implementation; source-suite parity pending).
+- [x] Implement first-time activation recipient-key proof and deterministic key-set digest (Phase 7 implementation; source-suite parity pending).
+- [x] Implement strict detached activation receipt parsing, independent authority trust, and signature verification (Phase 7 implementation; source-suite parity pending).
+- [x] Implement atomic activation challenge consumption and seat-reservation provider contract (host provider implementation required).
+- [ ] Complete all source-suite parity cases and local Cargo verification for Phase 7.
+- [ ] Implement structured full-license verifier and independent issuer trust (Phase 8).
 - [ ] Implement validity and exact expiry-boundary checks.
 - [ ] Implement revocation binding, freshness, and fail-closed behavior.
 - [ ] Implement critical extension evaluation and fail-closed behavior.

@@ -1,6 +1,7 @@
-//! Registered-device policy and detached device-session proof records.
+//! Registered-device policy, registry, and detached device-session proof contracts.
 
 use serde::{Deserialize, Serialize};
+use std::error::Error;
 
 use crate::core::types::algorithm::AlgorithmId;
 use crate::core::types::common::{
@@ -15,11 +16,7 @@ pub const MAX_DEVICE_PROOF_CHALLENGE_AGE_SECONDS: u64 = 300;
 
 /// Issuer-signed policy for device binding.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(
-    tag = "mode",
-    rename_all = "kebab-case",
-    rename_all_fields = "camelCase"
-)]
+#[serde(tag = "mode", rename_all = "kebab-case", rename_all_fields = "camelCase")]
 pub enum DeviceBindingPolicy {
     None,
     RegisteredKey {
@@ -90,10 +87,10 @@ pub struct DeviceKeyRegistryResolutionRequest {
     pub now: IsoDateTime,
 }
 
-/// Context bound into a device-proof challenge.
+/// Context bound into a device-proof challenge, excluding request time.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct DeviceProofChallengeIssueRequest {
+pub struct DeviceProofChallengeContextV1 {
     pub license_id: LicenseId,
     pub finalized_license_digest: LicenseDigest,
     pub payload_digest: LicenseDigest,
@@ -107,17 +104,27 @@ pub struct DeviceProofChallengeIssueRequest {
     pub device_key_set_digest: LicenseDigest,
     pub device_key_fingerprint: KeyFingerprint,
     pub required_algorithms: Vec<AlgorithmId>,
+}
+
+/// Context plus the trusted host time at which a challenge is requested.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceProofChallengeIssueRequest {
+    #[serde(flatten)]
+    pub context: DeviceProofChallengeContextV1,
     pub now: IsoDateTime,
 }
 
 /// Challenge consumption request submitted only after detached proof verification.
+/// The current host clock is not part of the persisted issue context.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceProofChallengeConsumptionRequest {
     #[serde(flatten)]
-    pub challenge_context: DeviceProofChallengeIssueRequest,
+    pub challenge_context: DeviceProofChallengeContextV1,
     pub challenge: DeviceProofChallengeV1,
     pub proved_at: IsoDateTime,
+    pub now: IsoDateTime,
     /// Digest of the complete verified detached signature record.
     pub proof_digest: LicenseDigest,
 }
@@ -169,6 +176,46 @@ pub struct RequiredProofChallengesV1 {
     pub subject_session_challenge: Option<SubjectSessionChallengeV1>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub device_challenge: Option<DeviceProofChallengeV1>,
+}
+
+/// Local/non-exporting signing capability used to create a detached device proof.
+pub struct DeviceProofSigningRequest {
+    pub payload: Vec<u8>,
+    pub domain: &'static str,
+    pub required_algorithms: Vec<String>,
+    pub timestamp: IsoDateTime,
+    pub valid_until: IsoDateTime,
+    pub allow_experimental: bool,
+}
+
+pub trait DeviceProofSigningProvider: Send + Sync {
+    fn sign_detached(
+        &self,
+        request: &DeviceProofSigningRequest,
+    ) -> Result<JsonObject, Box<dyn Error + Send + Sync>>;
+}
+
+/// Trusted registry lookup; implementations must not read key material from a license or proof.
+pub trait DeviceKeyRegistryProvider: Send + Sync {
+    fn resolve_registered_device(
+        &self,
+        request: &DeviceKeyRegistryResolutionRequest,
+    ) -> Result<Option<RegisteredDeviceKeyV1>, Box<dyn Error + Send + Sync>>;
+}
+
+/// Durable, shared challenge state for registered-device proofs.
+pub trait DeviceProofStateProvider: Send + Sync {
+    /// Persist a context-bound challenge and its random nonce.
+    fn issue_challenge(
+        &self,
+        request: &DeviceProofChallengeIssueRequest,
+    ) -> Result<DeviceProofChallengeV1, Box<dyn Error + Send + Sync>>;
+
+    /// Atomically consume the challenge after its detached signature has been verified.
+    fn consume_challenge(
+        &self,
+        request: &DeviceProofChallengeConsumptionRequest,
+    ) -> Result<DeviceProofChallengeConsumptionResult, Box<dyn Error + Send + Sync>>;
 }
 
 /// Legacy opaque proof request retained for source compatibility.

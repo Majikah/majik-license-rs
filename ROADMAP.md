@@ -52,9 +52,9 @@ Port issue, pending recipient acceptance, collection, finalization, issuer-only 
 Exit gate: all issuer/recipient lifecycle tests and full E2E issuance tests pass.
 
 ## Phase 7 — Enrollment, device, and activation proofs
-**Status: Not started**
+**Status: Implementation added on `feat/phase-7-proofs-activation` — local Cargo verification and full source-case parity review pending.**
 
-Port subject enrollment, subject session proof, device proof, detached activation receipts, challenge freshness, replay resistance, first-key enrollment, and provider-defined atomic seat reservations.
+Adds subject-session proof, independently registered-device proof, combined proof orchestration, activation-time first-key enrollment, strict detached activation receipt parsing/verification, independent authority trust, and durable challenge/seat-state provider contracts. The implementation verifies detached proof/receipt signatures before consuming their corresponding challenge state. Detailed boundaries and provider invariants are documented in `docs/PROOF_AND_ACTIVATION.md`. Full license trust verification, revocation, critical extensions, and runtime entitlement gating remain Phase 8.
 
 Exit gate: proof and activation tests pass; every challenge is context-bound and durable state is delegated to explicit host providers.
 
