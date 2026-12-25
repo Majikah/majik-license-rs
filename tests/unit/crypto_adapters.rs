@@ -19,7 +19,7 @@ use majik_license::protocol::v1::canonical::{
 };
 use majik_license::protocol::v1::wire::MajikLicenseV1WireMapper;
 use majik_signature::MajikSignatureHandler;
-use serde_json::{json};
+use serde_json::json;
 use std::sync::{Arc, Mutex, OnceLock};
 
 fn create_key(label: &str) -> SharedMajikKey {
