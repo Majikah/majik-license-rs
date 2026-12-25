@@ -214,7 +214,7 @@ pub struct ActivationChallengeV1 {
 /// Outcome of issuing an activation challenge.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ActivationChallengeIssueResult {
-    Issued(ActivationChallengeV1),
+    Issued(Box<ActivationChallengeV1>),
     SeatLimitExceeded,
 }
 
