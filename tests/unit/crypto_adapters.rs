@@ -1,5 +1,6 @@
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use majik_key::{KeyId, MajikKey, MajikKeyCreateOptions, MnemonicLanguage};
+use majik_license::adapters::MajikLicenseAdapterError;
 use majik_license::adapters::majik_key::{
     LocalSignaturePurpose, LocalSignatureRequest, MajikKeyProvider, MajikKeyProviderAdapter,
     MajikKeyProviderAdapterOptions, SharedMajikKey,
@@ -140,6 +141,9 @@ fn sdk_json_and_external_values_are_bounded_and_detached() {
     let limits = majik_license::core::limits::DEFAULT_LICENSE_LIMITS;
     assert!(to_cbor_value(&ExternalCborValue::Number(f64::NAN), limits).is_err());
     assert!(to_cbor_value(&ExternalCborValue::Number(1.5), limits).is_err());
+    let oversized = "x".repeat(limits.max_metadata_string_bytes() + 1);
+    let limit_error = to_cbor_value(&ExternalCborValue::Text(oversized), limits).unwrap_err();
+    assert!(matches!(limit_error, MajikLicenseAdapterError::Limit(_)));
     assert!(to_cbor_value(
         &ExternalCborValue::Map(vec![(
             ExternalCborValue::Integer(1),

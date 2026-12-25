@@ -26,13 +26,14 @@ use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use base64::Engine as _;
 use jiff::Timestamp;
 use majik_key::{KeyId, MajikKey};
+use majik_signature::protocol::v2::types::MultiSigEnvelopeV2JSON;
 use majik_signature::{
     EnvelopeAlgorithmRuleV2, EnvelopePolicyDataV2, EnvelopePolicyOptionsV2, EnvelopeSignerRuleV2,
     ExpectedSignerV2, MajikSignatureEnvelopeV2, MajikSignatureRecordV2, MajikSignatureV2JSON,
-    MultiSigEnvelopeV2JSON, SignOptionsV2, SignerKeyEntry,
+    SignOptionsV2, SignerKeyEntry,
 };
 use serde_json::Value;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use zeroize::Zeroizing;
 
 /// Majik Signature V2 adapter. A missing key configures verification-only mode.

@@ -1,7 +1,7 @@
 //! Concrete Majik Key adapter backed by caller-owned local account handles.
 
 use super::types::{
-    LocalSignatureComponent, LocalSignaturePurpose, LocalSignatureRequest, MajikKeyProvider,
+    LocalSignatureComponent, LocalSignatureRequest, MajikKeyProvider,
     MajikKeyProviderAdapterOptions,
 };
 use crate::adapters::algorithms::resolve_signature_algorithms;

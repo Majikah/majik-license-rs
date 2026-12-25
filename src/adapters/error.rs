@@ -2,7 +2,8 @@
 
 use crate::core::errors::{
     MajikLicenseAuthorizationError, MajikLicenseConfigurationError, MajikLicenseCryptoError,
-    MajikLicenseInputError, MajikLicensePolicyError, MajikLicenseSignatureError,
+    MajikLicenseInputError, MajikLicenseLimitError, MajikLicensePolicyError,
+    MajikLicenseSignatureError,
 };
 use std::{error::Error as StdError, fmt};
 
@@ -10,6 +11,7 @@ use std::{error::Error as StdError, fmt};
 #[derive(Debug)]
 pub enum MajikLicenseAdapterError {
     Input(MajikLicenseInputError),
+    Limit(MajikLicenseLimitError),
     Configuration(MajikLicenseConfigurationError),
     Authorization(MajikLicenseAuthorizationError),
     Policy(MajikLicensePolicyError),
@@ -21,6 +23,7 @@ impl fmt::Display for MajikLicenseAdapterError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Input(error) => fmt::Display::fmt(error, formatter),
+            Self::Limit(error) => fmt::Display::fmt(error, formatter),
             Self::Configuration(error) => fmt::Display::fmt(error, formatter),
             Self::Authorization(error) => fmt::Display::fmt(error, formatter),
             Self::Policy(error) => fmt::Display::fmt(error, formatter),
@@ -34,6 +37,7 @@ impl StdError for MajikLicenseAdapterError {
     fn source(&self) -> Option<&(dyn StdError + 'static)> {
         match self {
             Self::Input(error) => Some(error),
+            Self::Limit(error) => Some(error),
             Self::Configuration(error) => Some(error),
             Self::Authorization(error) => Some(error),
             Self::Policy(error) => Some(error),
@@ -46,6 +50,11 @@ impl StdError for MajikLicenseAdapterError {
 impl From<MajikLicenseInputError> for MajikLicenseAdapterError {
     fn from(error: MajikLicenseInputError) -> Self {
         Self::Input(error)
+    }
+}
+impl From<MajikLicenseLimitError> for MajikLicenseAdapterError {
+    fn from(error: MajikLicenseLimitError) -> Self {
+        Self::Limit(error)
     }
 }
 impl From<MajikLicenseConfigurationError> for MajikLicenseAdapterError {
