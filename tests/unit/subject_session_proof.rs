@@ -87,7 +87,7 @@ fn subject_session_statement_encoding_is_deterministic() {
 use jiff::Timestamp;
 use majik_key::{MajikKey, MajikKeyCreateOptions, MnemonicLanguage};
 use majik_license::adapters::majik_key::{
-    MajikKeyProviderAdapter, MajikKeyProviderAdapterOptions, SharedMajikKey,
+    MajikKeyProvider, MajikKeyProviderAdapter, MajikKeyProviderAdapterOptions, SharedMajikKey,
 };
 use majik_license::adapters::majik_signature::{
     MajikSignatureAdapter, MajikSignatureDetachedSignRequest, MajikSignatureV2Adapter,
@@ -104,8 +104,8 @@ use majik_license::core::types::subject_proof::{
 };
 use majik_license::factory::{LicenseDocumentCodecs, MajikLicenseFactory};
 use majik_license::issuer::{
-    CreateSubjectEnrollmentChallengeOptions, IssueOptions, MajikLicenseIssuerV1Service,
-    MajikLicenseIssuerV1ServiceOptions,
+    CreateSubjectEnrollmentChallengeOptions, IssueOptions, MajikLicenseIssuerPort,
+    MajikLicenseIssuerV1Service, MajikLicenseIssuerV1ServiceOptions,
 };
 use majik_license::protocol::v1::canonical::MJKLIC_V1_SUBJECT_SESSION_DOMAIN;
 use majik_license::subject_enrollment::{
