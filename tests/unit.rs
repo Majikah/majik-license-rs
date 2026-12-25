@@ -4,6 +4,8 @@
 // suite modules under tests/unit/ rather than resolving siblings in tests/.
 #[path = "unit/cbor_codec.rs"]
 mod cbor_codec;
+#[path = "unit/crypto_adapters.rs"]
+mod crypto_adapters;
 #[path = "unit/core_types.rs"]
 mod core_types;
 #[path = "unit/document_validator.rs"]

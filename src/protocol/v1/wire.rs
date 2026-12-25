@@ -7,7 +7,7 @@ use crate::core::cbor::CborValue;
 use crate::core::errors::{MajikLicenseCodecError, MajikLicenseInputError, MajikLicenseParseError};
 use crate::core::limits::LicenseLimits;
 use crate::core::types::document::MjklicDocumentV1;
-use crate::core::types::proofs::LicenseDigest;
+use crate::core::types::proofs::{LicenseDigest, MajikLicenseFinalizationStatementV1};
 use crate::core::validation::document::validate_license_document_v1_with_limits;
 use crate::core::validation::validate_license_document_v1;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -514,6 +514,28 @@ impl MajikLicenseV1WireMapper {
         map_subject_key_bindings(&mut wrapper, false)?;
         let wire_payload = cbor_map_field(&wrapper, "payload", "document")?.clone();
         Ok(wire_payload)
+    }
+
+    /// Convert the canonical V1 finalization statement into its CBOR-native wire value.
+    ///
+    /// Only the three schema-declared digest fields are mapped to MajikHash
+    /// byte strings. Their JSON hex representation is never guessed from strings.
+    pub fn finalization_statement_to_wire(
+        &self,
+        statement: &MajikLicenseFinalizationStatementV1,
+    ) -> Result<CborValue, MajikLicenseCodecError> {
+        let json = serde_json::to_value(statement).map_err(|error| {
+            codec_input(format!("Finalization statement serialization failed: {error}"))
+        })?;
+        let mut wire = json_to_cbor(&json, "finalizationStatement", 0)?;
+        for name in ["payloadDigest", "sealedEnvelopeDigest", "sealHash"] {
+            let digest = json.get(name).ok_or_else(|| {
+                codec_input(format!("finalizationStatement.{name} is required"))
+            })?;
+            *cbor_map_field_mut(&mut wire, name, "finalizationStatement")? =
+                digest_to_wire(digest, &format!("finalizationStatement.{name}"))?;
+        }
+        Ok(wire)
     }
 
     /// Decode a V1 document with an already-resolved application limit set.

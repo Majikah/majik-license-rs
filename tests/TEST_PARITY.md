@@ -586,3 +586,19 @@ Rust coverage: `tests/unit/root_orchestrator.rs`.
 Rust coverage: `tests/unit/canonical_purpose.rs`; shared source vectors remain in `tests/vectors/phase6-v1-conformance-vectors.json`.
 
 These are focused Phase 4 implementation tests, not a claim that every TypeScript assertion has been ported. Cargo fmt, Clippy, all-feature tests, and remaining source-case parity review are pending.
+
+
+## Crypto adapters — implementation added in Phase 5; local verification pending
+
+The Rust target for TypeScript suite 13 is `tests/unit/crypto_adapters.rs`. Current focused coverage includes:
+
+- bounded, detached Majik Signature JSON value and external CBOR value handling
+- public-only Majik Key subject bindings and local purpose-proof signing
+- missing subject resolver and local-key fingerprint-substitution rejection
+- V2 issuer policy creation, recipient append authorization, independent role-specific record verification, and envelope sealing
+- exact signer-allowlist matching, post-seal append rejection, and incomplete hybrid signature-component rejection
+- explicit single-algorithm profile support and experimental algorithm opt-in
+- detached finalization signing over exact V1 finalization-statement CBOR bytes and the V1 finalization domain
+- cross-purpose and foreign-protocol domain separation
+
+These are grouped initial Rust assertions, not a claim that every TypeScript crypto-adapter case has been ported or passed. The adapter uses the locked `majik-key` and `majik-signature` crate versions already in Cargo.toml; no dependencies, lockfile, or CI workflows are added. Run cargo fmt, Clippy, and the all-feature suite locally before treating this phase as verified.
