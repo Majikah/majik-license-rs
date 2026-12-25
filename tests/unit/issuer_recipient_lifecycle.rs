@@ -101,6 +101,8 @@ fn draft_for(
     subjects: Value,
 ) -> MajikLicenseDraft {
     let claims = json!({
+        "schema": "MJKLIC-PAYLOAD",
+        "schemaVersion": 1,
         "licenseId": license_id,
         "issuer": {
             "issuerId": "publisher.example",
