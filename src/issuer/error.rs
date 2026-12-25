@@ -3,8 +3,8 @@
 use crate::adapters::MajikLicenseAdapterError;
 use crate::core::errors::{
     MajikLicenseAuthorizationError, MajikLicenseCodecError, MajikLicenseConfigurationError,
-    MajikLicenseCryptoError, MajikLicenseInputError, MajikLicensePolicyError,
-    MajikLicenseTrustError, MajikLicenseValidityError,
+    MajikLicenseCryptoError, MajikLicenseInputError, MajikLicenseLimitError,
+    MajikLicensePolicyError, MajikLicenseTrustError, MajikLicenseValidityError,
 };
 use crate::core::validation::error::CoreValidationError;
 use crate::protocol::error::ProtocolError;
@@ -15,6 +15,7 @@ use std::{error::Error as StdError, fmt};
 #[derive(Debug)]
 pub enum MajikLicenseLifecycleError {
     Input(MajikLicenseInputError),
+    Limit(MajikLicenseLimitError),
     Configuration(MajikLicenseConfigurationError),
     Authorization(MajikLicenseAuthorizationError),
     Policy(MajikLicensePolicyError),
@@ -31,6 +32,7 @@ impl fmt::Display for MajikLicenseLifecycleError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Input(error) => fmt::Display::fmt(error, formatter),
+            Self::Limit(error) => fmt::Display::fmt(error, formatter),
             Self::Configuration(error) => fmt::Display::fmt(error, formatter),
             Self::Authorization(error) => fmt::Display::fmt(error, formatter),
             Self::Policy(error) => fmt::Display::fmt(error, formatter),
@@ -49,6 +51,7 @@ impl StdError for MajikLicenseLifecycleError {
     fn source(&self) -> Option<&(dyn StdError + 'static)> {
         match self {
             Self::Input(error) => Some(error),
+            Self::Limit(error) => Some(error),
             Self::Configuration(error) => Some(error),
             Self::Authorization(error) => Some(error),
             Self::Policy(error) => Some(error),
@@ -74,6 +77,7 @@ macro_rules! from_error {
 }
 
 from_error!(MajikLicenseInputError, Input);
+from_error!(MajikLicenseLimitError, Limit);
 from_error!(MajikLicenseConfigurationError, Configuration);
 from_error!(MajikLicenseAuthorizationError, Authorization);
 from_error!(MajikLicensePolicyError, Policy);

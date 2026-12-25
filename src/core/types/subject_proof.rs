@@ -1,6 +1,7 @@
 //! Subject-session proof records and durable challenge-state request contracts.
 
 use serde::{Deserialize, Serialize};
+use std::error::Error;
 
 use crate::core::types::algorithm::AlgorithmId;
 use crate::core::types::common::{
@@ -101,4 +102,21 @@ pub enum SubjectSessionChallengeConsumptionResult {
     ChallengeExpired,
     ChallengeBindingMismatch,
     ReplayDetected,
+}
+
+/// Durable, shared challenge state for MJKLIC V1 subject session proofs.
+/// Implementations must atomically consume a challenge and allow idempotency
+/// only for the exact same proof digest and complete context.
+pub trait SubjectSessionProofStateProvider: Send + Sync {
+    /// Persist a fresh context-bound challenge with a 32-byte cryptographic nonce.
+    fn issue_challenge(
+        &self,
+        request: &SubjectSessionChallengeIssueRequest,
+    ) -> Result<SubjectSessionChallengeV1, Box<dyn Error + Send + Sync>>;
+
+    /// Atomically compare all challenge bindings and consume the verified proof.
+    fn consume_challenge(
+        &self,
+        request: &SubjectSessionChallengeConsumptionRequest,
+    ) -> Result<SubjectSessionChallengeConsumptionResult, Box<dyn Error + Send + Sync>>;
 }
