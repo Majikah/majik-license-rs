@@ -12,6 +12,8 @@ mod crypto_adapters;
 mod document_validator;
 #[path = "unit/errors.rs"]
 mod errors;
+#[path = "unit/issuer_recipient_lifecycle.rs"]
+mod issuer_recipient_lifecycle;
 #[path = "unit/license_metadata.rs"]
 mod license_metadata;
 #[path = "unit/limits.rs"]

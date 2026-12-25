@@ -76,7 +76,7 @@ pub struct MajikSignatureDetachedVerifyRequest {
 }
 
 /// Version-neutral Rust-facing contract for the first-party V2 adapter.
-pub trait MajikSignatureAdapter {
+pub trait MajikSignatureAdapter: Send + Sync {
     fn resolve_algorithms(
         &self,
         request: ResolveSignatureAlgorithmsRequest,

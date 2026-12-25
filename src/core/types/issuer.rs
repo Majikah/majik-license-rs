@@ -47,3 +47,12 @@ pub struct TrustedIssuer {
     pub issuer_id: IssuerId,
     pub keys: Vec<TrustedIssuerKey>,
 }
+
+/// Host-owned trust lookup. The license document is never a source of issuer trust.
+pub trait IssuerTrustProvider: Send + Sync {
+    fn resolve(
+        &self,
+        issuer_id: &str,
+        key_id: &str,
+    ) -> Result<Option<TrustedIssuerKey>, Box<dyn std::error::Error + Send + Sync + 'static>>;
+}

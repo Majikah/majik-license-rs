@@ -38,16 +38,16 @@ Implement protocol descriptors, the version-neutral handler contract, exact disp
 Exit gate: version tuple dispatch, validation, factory, and published conformance tests pass without fallback behavior.
 
 ## Phase 5 — First-party cryptographic adapters
-**Status: Implementation added on `feat/phase-5-crypto-adapters` — local Cargo verification and final source-case parity review pending.**
+**Status: Consolidated and merged in PR #10 — local Cargo verification and final source-case parity review remain pending.**
 
 Integrate Majik Key and Majik Signature Rust libraries. Preserve full signer descriptors, registered algorithm sets, exact role/domain separation, detached signatures, envelope seal integrity, and finalization attestations.
 
 Exit gate: adapter tests and signature interoperability vectors pass; verifier does not require issuer private keys.
 
 ## Phase 6 — Issuer and recipient lifecycle
-**Status: Not started**
+**Status: Implementation added on `feat/phase-6-issuer-recipient-lifecycle` — local Cargo verification and full source-case parity review pending.**
 
-Port issue, pending recipient acceptance, collection, finalization, issuer-only finalization, provisioning capability, and the separation of recovery material from license serialization.
+Port issue, pending recipient acceptance, collection, finalization, issuer-only finalization, provisioning capability, and the separation of recovery material from license serialization. The current Rust slice provides concrete V1 issuer and recipient services, independent issuer-trust resolution, issuer-bound acceptance signer policies, exact one-recipient-response collection, detached finalization attestation, and a separate one-time generated-recipient recovery handle. Issuance-time subject-key enrollment is included only as the proof-of-possession boundary needed when a license carries subject keys; broader subject-session, device, and activation proof orchestration remains Phase 7.
 
 Exit gate: all issuer/recipient lifecycle tests and full E2E issuance tests pass.
 
