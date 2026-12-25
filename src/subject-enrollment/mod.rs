@@ -5,7 +5,9 @@
 
 use crate::adapters::majik_signature::{to_cbor_value, ExternalCborValue};
 use crate::core::cbor::{DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
-use crate::core::errors::{MajikLicenseAuthorizationError, MajikLicenseInputError, MajikLicensePolicyError};
+use crate::core::errors::{
+    MajikLicenseAuthorizationError, MajikLicenseInputError, MajikLicensePolicyError,
+};
 use crate::core::limits::LicenseLimits;
 use crate::core::types::common::JsonObject;
 use crate::core::types::key::{PublicKeyEncoding, SubjectKeyBinding};
@@ -13,9 +15,8 @@ use crate::core::types::payload::LicensePayloadV1;
 use crate::core::types::proofs::LicenseDigest;
 use crate::core::types::subject_enrollment::{
     SubjectEnrollmentChallengeConsumptionRequest, SubjectEnrollmentChallengeConsumptionResult,
-    SubjectEnrollmentChallengeIssueRequest, SubjectEnrollmentChallengeV1,
-    SubjectEnrollmentProofV1, SubjectEnrollmentStatementV1,
-    MAX_SUBJECT_ENROLLMENT_CHALLENGE_AGE_SECONDS,
+    SubjectEnrollmentChallengeIssueRequest, SubjectEnrollmentChallengeV1, SubjectEnrollmentProofV1,
+    SubjectEnrollmentStatementV1, MAX_SUBJECT_ENROLLMENT_CHALLENGE_AGE_SECONDS,
 };
 use crate::core::validation::guards::require_canonical_timestamp;
 use crate::issuer::{LifecycleResult, MajikLicenseLifecycleError};
@@ -102,9 +103,11 @@ fn json_to_external(value: &serde_json::Value) -> LifecycleResult<ExternalCborVa
             if let Some(value) = value.as_i64() {
                 Ok(ExternalCborValue::Integer(value))
             } else if let Some(value) = value.as_u64() {
-                Ok(ExternalCborValue::Integer(i64::try_from(value).map_err(|_| {
-                    input_error("Subject enrollment statement contains an out-of-range integer")
-                })?))
+                Ok(ExternalCborValue::Integer(i64::try_from(value).map_err(
+                    |_| {
+                        input_error("Subject enrollment statement contains an out-of-range integer")
+                    },
+                )?))
             } else {
                 Err(input_error(
                     "Subject enrollment statements permit safe integers only",
@@ -118,7 +121,12 @@ fn json_to_external(value: &serde_json::Value) -> LifecycleResult<ExternalCborVa
             .map(ExternalCborValue::Array),
         serde_json::Value::Object(values) => values
             .iter()
-            .map(|(key, value)| Ok((ExternalCborValue::Text(key.clone()), json_to_external(value)?)))
+            .map(|(key, value)| {
+                Ok((
+                    ExternalCborValue::Text(key.clone()),
+                    json_to_external(value)?,
+                ))
+            })
             .collect::<LifecycleResult<Vec<_>>>()
             .map(ExternalCborValue::Map),
     }
@@ -153,7 +161,11 @@ pub fn build_subject_enrollment_statement_v1(
             "Subject enrollment requires bounded subject/key/challenge IDs and a 32-byte nonce",
         ));
     }
-    if !payload.subjects.iter().any(|subject| subject.subject_id == options.subject_id) {
+    if !payload
+        .subjects
+        .iter()
+        .any(|subject| subject.subject_id == options.subject_id)
+    {
         return Err(MajikLicensePolicyError::new(
             "Subject is not present in the enrollment payload",
         )
@@ -217,11 +229,13 @@ pub fn build_subject_enrollment_statement_v1(
             )
             .into());
         }
-        let decoded = URL_SAFE_NO_PAD.decode(key.public_key.as_bytes()).map_err(|error| {
-            MajikLicenseInputError::new(format!(
-                "Subject enrollment public key is invalid Base64url: {error}"
-            ))
-        })?;
+        let decoded = URL_SAFE_NO_PAD
+            .decode(key.public_key.as_bytes())
+            .map_err(|error| {
+                MajikLicenseInputError::new(format!(
+                    "Subject enrollment public key is invalid Base64url: {error}"
+                ))
+            })?;
         if URL_SAFE_NO_PAD.encode(&decoded) != key.public_key {
             return Err(input_error(
                 "Subject enrollment public keys must use canonical unpadded Base64url",
@@ -229,10 +243,15 @@ pub fn build_subject_enrollment_statement_v1(
         }
     }
 
-    let issued_at = canonical_timestamp(&challenge.issued_at, "subjectEnrollmentChallenge.issuedAt")?;
-    let expires_at = canonical_timestamp(&challenge.expires_at, "subjectEnrollmentChallenge.expiresAt")?;
+    let issued_at =
+        canonical_timestamp(&challenge.issued_at, "subjectEnrollmentChallenge.issuedAt")?;
+    let expires_at = canonical_timestamp(
+        &challenge.expires_at,
+        "subjectEnrollmentChallenge.expiresAt",
+    )?;
     let proved_at = canonical_timestamp(options.proved_at, "subjectEnrollmentProof.provedAt")?;
-    let license_issued = canonical_timestamp(&payload.validity.issued_at, "payload.validity.issuedAt")?;
+    let license_issued =
+        canonical_timestamp(&payload.validity.issued_at, "payload.validity.issuedAt")?;
     let not_before = payload
         .validity
         .not_before
@@ -261,7 +280,9 @@ pub fn build_subject_enrollment_statement_v1(
     }
 
     let keys_value = serde_json::to_value(&keys).map_err(|error| {
-        input_error(format!("Unable to serialize subject enrollment key set: {error}"))
+        input_error(format!(
+            "Unable to serialize subject enrollment key set: {error}"
+        ))
     })?;
     let keys_external = json_to_external(&keys_value)?;
     let key_set_bytes = encode_value(&keys_external, options.cbor, options.limits)?;
@@ -314,8 +335,9 @@ pub fn encode_subject_enrollment_statement_v1(
             "Subject enrollment statement must identify MJKLIC V1 and contain a 32-byte nonce",
         ));
     }
-    let value = serde_json::to_value(statement)
-        .map_err(|error| input_error(format!("Unable to serialize enrollment statement: {error}")))?;
+    let value = serde_json::to_value(statement).map_err(|error| {
+        input_error(format!("Unable to serialize enrollment statement: {error}"))
+    })?;
     let mut external = json_to_external(&value)?;
     let ExternalCborValue::Map(fields) = &mut external else {
         unreachable!()

@@ -4,12 +4,10 @@ use majik_license::adapters::majik_key::{
     MajikKeyProvider, MajikKeyProviderAdapter, MajikKeyProviderAdapterOptions, SharedMajikKey,
 };
 use majik_license::adapters::majik_signature::{
-    to_cbor_value, ExternalCborValue, MajikSignatureAdapter,
-    MajikSignatureDetachedSignRequest, MajikSignatureV2Adapter,
+    to_cbor_value, ExternalCborValue, MajikSignatureAdapter, MajikSignatureDetachedSignRequest,
+    MajikSignatureV2Adapter,
 };
-use majik_license::core::cbor::{
-    CborV1Codec, DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS,
-};
+use majik_license::core::cbor::{CborV1Codec, DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
 use majik_license::core::model::MajikLicenseDraft;
 
 use majik_license::core::secret::SecretString;
@@ -72,7 +70,10 @@ fn create_key(label: &str) -> SharedMajikKey {
     ))
 }
 
-fn key_provider(key: SharedMajikKey, subject_id: &'static str) -> MajikKeyProviderAdapter<impl Fn(&str) -> Option<SharedMajikKey>> {
+fn key_provider(
+    key: SharedMajikKey,
+    subject_id: &'static str,
+) -> MajikKeyProviderAdapter<impl Fn(&str) -> Option<SharedMajikKey>> {
     MajikKeyProviderAdapter::new(
         move |candidate| (candidate == subject_id).then(|| key.clone()),
         MajikKeyProviderAdapterOptions {
@@ -125,7 +126,10 @@ fn json_to_external(value: &Value) -> ExternalCborValue {
         Value::Bool(value) => ExternalCborValue::Bool(*value),
         Value::String(value) => ExternalCborValue::Text(value.clone()),
         Value::Number(number) => ExternalCborValue::Integer(
-            number.as_i64().or_else(|| number.as_u64().map(|v| v as i64)).unwrap(),
+            number
+                .as_i64()
+                .or_else(|| number.as_u64().map(|v| v as i64))
+                .unwrap(),
         ),
         Value::Array(values) => {
             ExternalCborValue::Array(values.iter().map(json_to_external).collect())
@@ -208,7 +212,8 @@ impl SubjectEnrollmentStateProvider for MemoryEnrollmentState {
         let expires = Timestamp::from_second(issued.as_second() + 180)
             .map_err(|_| provider_error("invalid challenge expiry"))?;
         let mut nonce = vec![0_u8; 32];
-        getrandom::fill(&mut nonce).map_err(|_| provider_error("secure random generation failed"))?;
+        getrandom::fill(&mut nonce)
+            .map_err(|_| provider_error("secure random generation failed"))?;
         let challenge = SubjectEnrollmentChallengeV1 {
             challenge_id: uuid::Uuid::new_v4().to_string(),
             nonce,
@@ -264,10 +269,7 @@ impl SubjectEnrollmentStateProvider for MemoryEnrollmentState {
             }
             return Ok(SubjectEnrollmentChallengeConsumptionResult::ReplayDetected);
         }
-        entry.consumed = Some((
-            request.proof_digest.clone(),
-            request.consumed_at.clone(),
-        ));
+        entry.consumed = Some((request.proof_digest.clone(), request.consumed_at.clone()));
         Ok(SubjectEnrollmentChallengeConsumptionResult::Consumed {
             consumed_at: request.consumed_at.clone(),
         })
@@ -396,7 +398,10 @@ fn issuer_recipient_enrollment_acceptance_collection_and_finalization_round_trip
     let issued_at = format!("{:.3}", Timestamp::now());
     let issuer_keys = key_provider(issuer_key.clone(), "issuer");
     let recipient_keys = key_provider(recipient_key.clone(), "subject-001");
-    let issuer_binding = issuer_keys.get_subject_key_bindings("issuer").unwrap().remove(0);
+    let issuer_binding = issuer_keys
+        .get_subject_key_bindings("issuer")
+        .unwrap()
+        .remove(0);
     let recipient_binding = recipient_keys
         .get_subject_key_bindings("subject-001")
         .unwrap()
@@ -460,9 +465,11 @@ fn issuer_recipient_enrollment_acceptance_collection_and_finalization_round_trip
         )
         .unwrap();
     assert!(pending.is_pending());
-    assert!(pending.payload().subjects[0].key_bindings.as_ref().unwrap()[0]
-        .enrollment_proof_id
-        .is_some());
+    assert!(
+        pending.payload().subjects[0].key_bindings.as_ref().unwrap()[0]
+            .enrollment_proof_id
+            .is_some()
+    );
 
     let trusted_issuer = TrustedIssuerKey {
         issuer_id: "publisher.example".to_owned(),
@@ -501,9 +508,12 @@ fn issuer_recipient_enrollment_acceptance_collection_and_finalization_round_trip
     let collected = issuer.collect_acceptance(&pending, &response).unwrap();
     let finalized = issuer.finalize(&collected).unwrap();
     assert!(finalized.is_finalized());
-    assert!(finalized.document().proofs.finalization_attestation.is_some());
+    assert!(finalized
+        .document()
+        .proofs
+        .finalization_attestation
+        .is_some());
 }
-
 
 struct TestRecoveryMaterial {
     fingerprint: String,
@@ -578,17 +588,16 @@ impl RecipientKeyProvisioningProvider for TestRecipientProvisioner {
             .next()
             .ok_or_else(|| "generated key provider returned no binding".to_owned())?;
         let signer = TestEnrollmentSigner {
-            adapter: MajikSignatureV2Adapter::with_signing_key(
-                self.key.clone(),
-                codec(),
-            ),
+            adapter: MajikSignatureV2Adapter::with_signing_key(self.key.clone(), codec()),
         };
         Ok(RecipientKeyProvisioningOutput {
             public_key_binding: public_key_binding.clone(),
             signing_provider: Box::new(signer),
             recovery_material: Box::new(TestRecoveryMaterial {
                 fingerprint: public_key_binding.fingerprint,
-                secret: Some(SecretString::new("one-time test recovery phrase".to_owned())),
+                secret: Some(SecretString::new(
+                    "one-time test recovery phrase".to_owned(),
+                )),
                 dispose_count: self.dispose_count.clone(),
             }),
         })
@@ -653,7 +662,10 @@ fn generated_recipient_key_is_enrolled_separately_and_recovery_is_one_time() {
             .len(),
         1
     );
-    assert!(result.license.payload().subjects[0].key_bindings.as_ref().unwrap()[0]
+    assert!(result.license.payload().subjects[0]
+        .key_bindings
+        .as_ref()
+        .unwrap()[0]
         .enrolled_at
         .is_some());
     assert_eq!(

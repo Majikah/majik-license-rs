@@ -7,9 +7,8 @@ use super::types::{
 };
 use crate::adapters::majik_key::SharedMajikKey;
 use crate::adapters::majik_signature::{
-    to_cbor_value, to_majik_signature_envelope_v2_data, ExternalCborValue,
-    MajikSignatureAdapter, MajikSignatureSignRequest, MajikSignatureVerifyRequest,
-    ResolveSignatureAlgorithmsRequest,
+    to_cbor_value, to_majik_signature_envelope_v2_data, ExternalCborValue, MajikSignatureAdapter,
+    MajikSignatureSignRequest, MajikSignatureVerifyRequest, ResolveSignatureAlgorithmsRequest,
 };
 use crate::core::cbor::{DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
 use crate::core::errors::{
@@ -36,8 +35,7 @@ use crate::core::validation::guards::require_canonical_timestamp;
 use crate::factory::MajikLicenseFactory;
 use crate::protocol::v1::canonical::{
     DeterministicCborV1PayloadCanonicalizer, MJKLIC_V1_ACCEPTANCE_DOMAIN,
-    MJKLIC_V1_LICENSE_PAYLOAD_DOMAIN,
-    MJKLIC_V1_SUBJECT_ENROLLMENT_DOMAIN,
+    MJKLIC_V1_LICENSE_PAYLOAD_DOMAIN, MJKLIC_V1_SUBJECT_ENROLLMENT_DOMAIN,
 };
 use crate::provisioning::{
     GeneratedRecipientKeyIssueResult, OneTimeRecipientProvisioningMaterial,
@@ -55,8 +53,7 @@ use majik_key::{KeyId, MajikKey};
 use majik_signature::core::hash::MajikHash;
 use majik_signature::protocol::v2::types::MultiSigEnvelopeV2JSON;
 use majik_signature::{
-    EnvelopeAlgorithmRuleV2, EnvelopeSignerRuleV2, MajikSignatureEnvelopeV2,
-    MajikSignatureRecordV2,
+    EnvelopeAlgorithmRuleV2, EnvelopeSignerRuleV2, MajikSignatureEnvelopeV2, MajikSignatureRecordV2,
 };
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
@@ -130,8 +127,7 @@ impl MajikLicenseIssuerV1Service {
         require_canonical_timestamp(&json, field)
             .map_err(|error| MajikLicenseLifecycleError::Validation(error.into()))?;
         value.parse::<Timestamp>().map_err(|error| {
-            MajikLicenseInputError::new(format!("{field} is not a valid timestamp: {error}"))
-                .into()
+            MajikLicenseInputError::new(format!("{field} is not a valid timestamp: {error}")).into()
         })
     }
 
@@ -161,7 +157,9 @@ impl MajikLicenseIssuerV1Service {
                     Ok(ExternalCborValue::Integer(value))
                 } else if let Some(value) = number.as_u64() {
                     let value = i64::try_from(value).map_err(|_| {
-                        MajikLicenseInputError::new("CBOR integer exceeds the supported signed range")
+                        MajikLicenseInputError::new(
+                            "CBOR integer exceeds the supported signed range",
+                        )
                     })?;
                     Ok(ExternalCborValue::Integer(value))
                 } else {
@@ -189,15 +187,13 @@ impl MajikLicenseIssuerV1Service {
         }
     }
 
-    fn encode_external(
-        &self,
-        value: &ExternalCborValue,
-        field: &str,
-    ) -> LifecycleResult<Vec<u8>> {
+    fn encode_external(&self, value: &ExternalCborValue, field: &str) -> LifecycleResult<Vec<u8>> {
         let cbor = to_cbor_value(value, self.factory.limits())?;
-        self.cbor.encode(&cbor, MJKLIC_V1_CBOR_OPTIONS).map_err(|error| {
-            MajikLicenseInputError::new(format!("Unable to encode {field}: {error}")).into()
-        })
+        self.cbor
+            .encode(&cbor, MJKLIC_V1_CBOR_OPTIONS)
+            .map_err(|error| {
+                MajikLicenseInputError::new(format!("Unable to encode {field}: {error}")).into()
+            })
     }
 
     fn encode_json_statement(&self, value: &Value, field: &str) -> LifecycleResult<Vec<u8>> {
@@ -226,10 +222,12 @@ impl MajikLicenseIssuerV1Service {
             )
             .into());
         }
-        let resolved = self.signature.resolve_algorithms(ResolveSignatureAlgorithmsRequest {
-            requested: policy.and_then(|value| value.algorithms.clone()),
-            allow_experimental,
-        })?;
+        let resolved = self
+            .signature
+            .resolve_algorithms(ResolveSignatureAlgorithmsRequest {
+                requested: policy.and_then(|value| value.algorithms.clone()),
+                allow_experimental,
+            })?;
         let algorithms = resolved.algorithm_ids;
         let mut unique = HashSet::with_capacity(algorithms.len());
         if algorithms.is_empty() || algorithms.iter().any(|algorithm| !unique.insert(algorithm)) {
@@ -313,7 +311,9 @@ impl MajikLicenseIssuerV1Service {
         let mut seen = HashSet::with_capacity(binding.keys.len());
         for descriptor in &binding.keys {
             if descriptor.key_id != descriptor.algorithm_id
-                || !algorithms.iter().any(|item| item == &descriptor.algorithm_id)
+                || !algorithms
+                    .iter()
+                    .any(|item| item == &descriptor.algorithm_id)
                 || !seen.insert(descriptor.algorithm_id.as_str())
                 || descriptor.encoding != PublicKeyEncoding::Base64Url
             {
@@ -371,12 +371,15 @@ impl MajikLicenseIssuerV1Service {
         let mut descriptors = vec![issuer];
         if !matches!(payload.acceptance_policy, RecipientAcceptancePolicy::None) {
             for subject in &payload.subjects {
-                let fingerprint = subject.acceptance_key_binding_fingerprint.as_deref().ok_or_else(|| {
-                    MajikLicensePolicyError::new(format!(
-                        "Subject {} has no designated acceptance-key binding",
-                        subject.subject_id
-                    ))
-                })?;
+                let fingerprint = subject
+                    .acceptance_key_binding_fingerprint
+                    .as_deref()
+                    .ok_or_else(|| {
+                        MajikLicensePolicyError::new(format!(
+                            "Subject {} has no designated acceptance-key binding",
+                            subject.subject_id
+                        ))
+                    })?;
                 let matches = subject
                     .key_bindings
                     .as_deref()
@@ -390,11 +393,16 @@ impl MajikLicenseIssuerV1Service {
                     )
                     .into());
                 }
-                descriptors.push(Self::signer_descriptor_from_binding(matches[0], algorithms)?);
+                descriptors.push(Self::signer_descriptor_from_binding(
+                    matches[0], algorithms,
+                )?);
             }
         }
         let mut seen = HashSet::with_capacity(descriptors.len());
-        if descriptors.iter().any(|descriptor| !seen.insert(descriptor.signer_id.as_str())) {
+        if descriptors
+            .iter()
+            .any(|descriptor| !seen.insert(descriptor.signer_id.as_str()))
+        {
             return Err(MajikLicensePolicyError::new(
                 "Issuer and recipient acceptance signer fingerprints must be unique",
             )
@@ -407,8 +415,9 @@ impl MajikLicenseIssuerV1Service {
     fn parse_envelope(
         data: &crate::core::types::proofs::MajikSignatureEnvelopeV2Data,
     ) -> LifecycleResult<MajikSignatureEnvelopeV2> {
-        let value = serde_json::to_value(data)
-            .map_err(|error| Self::json_error("Unable to snapshot the V2 signature envelope", error))?;
+        let value = serde_json::to_value(data).map_err(|error| {
+            Self::json_error("Unable to snapshot the V2 signature envelope", error)
+        })?;
         let json: MultiSigEnvelopeV2JSON = serde_json::from_value(value).map_err(|error| {
             MajikLicenseInputError::new(format!("Invalid Majik Signature V2 envelope: {error}"))
         })?;
@@ -540,9 +549,11 @@ impl MajikLicenseIssuerV1Service {
             .signatures()
             .iter()
             .find(|record| record.signer_id() == issuer_signer_id)
-            .ok_or_else(|| MajikLicenseAuthorizationError::new(
-                "Pending envelope is missing its mandatory issuer signature",
-            ))?;
+            .ok_or_else(|| {
+                MajikLicenseAuthorizationError::new(
+                    "Pending envelope is missing its mandatory issuer signature",
+                )
+            })?;
         if !Self::same_algorithm_set(&issuer_record.algorithms(), algorithms)
             || issuer_record.valid_until() != payload.validity.expires_at.as_deref()
         {
@@ -588,9 +599,11 @@ impl MajikLicenseIssuerV1Service {
             }
             let subject_id = subjects_by_signer
                 .get(record.signer_id())
-                .ok_or_else(|| MajikLicensePolicyError::new(
-                    "Envelope contains a signer not designated by the issuer-signed payload",
-                ))?
+                .ok_or_else(|| {
+                    MajikLicensePolicyError::new(
+                        "Envelope contains a signer not designated by the issuer-signed payload",
+                    )
+                })?
                 .clone();
             if !accepted_subjects.insert(subject_id.clone()) {
                 return Err(MajikLicensePolicyError::new(
@@ -602,34 +615,40 @@ impl MajikLicenseIssuerV1Service {
                 .subjects
                 .iter()
                 .find(|item| item.subject_id == subject_id)
-                .ok_or_else(|| MajikLicensePolicyError::new(
-                    "Recipient acceptance signer is not bound to a license subject",
-                ))?;
+                .ok_or_else(|| {
+                    MajikLicensePolicyError::new(
+                        "Recipient acceptance signer is not bound to a license subject",
+                    )
+                })?;
             let fingerprint = subject
                 .acceptance_key_binding_fingerprint
                 .as_deref()
-                .ok_or_else(|| MajikLicensePolicyError::new(
-                    "Recipient subject is missing its designated acceptance key",
-                ))?;
+                .ok_or_else(|| {
+                    MajikLicensePolicyError::new(
+                        "Recipient subject is missing its designated acceptance key",
+                    )
+                })?;
             let descriptor = allowlist
                 .iter()
                 .find(|item| item.signer_id == fingerprint)
-                .ok_or_else(|| MajikLicensePolicyError::new(
-                    "Recipient acceptance signer descriptor is missing",
-                ))?
+                .ok_or_else(|| {
+                    MajikLicensePolicyError::new(
+                        "Recipient acceptance signer descriptor is missing",
+                    )
+                })?
                 .clone();
             let accepted_at = record.timestamp();
-            let accepted_timestamp = Self::validate_timestamp(accepted_at, "recipientAcceptance.timestamp")?;
-            let issued_timestamp = Self::validate_timestamp(
-                &payload.validity.issued_at,
-                "payload.validity.issuedAt",
-            )?;
+            let accepted_timestamp =
+                Self::validate_timestamp(accepted_at, "recipientAcceptance.timestamp")?;
+            let issued_timestamp =
+                Self::validate_timestamp(&payload.validity.issued_at, "payload.validity.issuedAt")?;
             let not_before = payload
                 .validity
                 .not_before
                 .as_deref()
                 .unwrap_or(&payload.validity.issued_at);
-            let not_before_timestamp = Self::validate_timestamp(not_before, "payload.validity.notBefore")?;
+            let not_before_timestamp =
+                Self::validate_timestamp(not_before, "payload.validity.notBefore")?;
             let acceptance_start = std::cmp::max(issued_timestamp, not_before_timestamp);
             if accepted_timestamp > Self::validate_timestamp(&now, "issuer.now")?
                 || accepted_timestamp < acceptance_start
@@ -662,8 +681,9 @@ impl MajikLicenseIssuerV1Service {
                 accepted_at,
                 &canonical_payload,
             );
-            let statement_value = serde_json::to_value(&statement)
-                .map_err(|error| Self::json_error("Unable to serialize recipient acceptance statement", error))?;
+            let statement_value = serde_json::to_value(&statement).map_err(|error| {
+                Self::json_error("Unable to serialize recipient acceptance statement", error)
+            })?;
             let statement_bytes =
                 self.encode_json_statement(&statement_value, "recipientAcceptanceStatement")?;
             if !self.signature.verify(&MajikSignatureVerifyRequest {
@@ -707,8 +727,9 @@ impl MajikLicenseIssuerV1Service {
         let descriptor = Self::signer_descriptor_from_binding(binding, algorithms)?;
         let mut keys = descriptor.keys;
         keys.sort_by(|left, right| left.algorithm_id.cmp(&right.algorithm_id));
-        let value = serde_json::to_value(keys)
-            .map_err(|error| Self::json_error("Unable to serialize subject public-key set", error))?;
+        let value = serde_json::to_value(keys).map_err(|error| {
+            Self::json_error("Unable to serialize subject public-key set", error)
+        })?;
         let bytes = self.encode_json_statement(&value, "subjectEnrollment.keySet")?;
         Ok(Self::digest(&bytes))
     }
@@ -752,8 +773,12 @@ impl MajikLicenseIssuerV1Service {
             )
             .into());
         }
-        let issued = Self::validate_timestamp(&challenge.issued_at, "subjectEnrollmentChallenge.issuedAt")?;
-        let expires = Self::validate_timestamp(&challenge.expires_at, "subjectEnrollmentChallenge.expiresAt")?;
+        let issued =
+            Self::validate_timestamp(&challenge.issued_at, "subjectEnrollmentChallenge.issuedAt")?;
+        let expires = Self::validate_timestamp(
+            &challenge.expires_at,
+            "subjectEnrollmentChallenge.expiresAt",
+        )?;
         let now = Self::validate_timestamp(&request.now, "subjectEnrollmentChallenge.now")?;
         let start_ms = issued.as_millisecond();
         let end_ms = expires.as_millisecond();
@@ -763,7 +788,8 @@ impl MajikLicenseIssuerV1Service {
             .not_before
             .as_deref()
             .unwrap_or(&payload.validity.issued_at);
-        let license_start = Self::validate_timestamp(&payload.validity.issued_at, "payload.validity.issuedAt")?;
+        let license_start =
+            Self::validate_timestamp(&payload.validity.issued_at, "payload.validity.issuedAt")?;
         let not_before = Self::validate_timestamp(not_before, "payload.validity.notBefore")?;
         let expires_at = payload
             .validity
@@ -812,11 +838,7 @@ impl MajikLicenseIssuerV1Service {
         &self,
         statement: &SubjectEnrollmentStatementV1,
     ) -> LifecycleResult<Vec<u8>> {
-        encode_subject_enrollment_statement_v1(
-            statement,
-            self.cbor.as_ref(),
-            self.factory.limits(),
-        )
+        encode_subject_enrollment_statement_v1(statement, self.cbor.as_ref(), self.factory.limits())
     }
 
     fn challenge_for_binding(
@@ -832,7 +854,8 @@ impl MajikLicenseIssuerV1Service {
             )
         })?;
         let now = Self::now();
-        let request = self.challenge_issue_request(payload, subject_id, binding, algorithms, &now)?;
+        let request =
+            self.challenge_issue_request(payload, subject_id, binding, algorithms, &now)?;
         let challenge = state.issue_challenge(&request).map_err(|_| {
             MajikLicenseConfigurationError::new(
                 "The subject enrollment state provider could not issue a challenge",
@@ -892,7 +915,9 @@ impl MajikLicenseIssuerV1Service {
             .iter()
             .map(|(subject_id, binding)| (subject_id.clone(), binding.fingerprint.clone()))
             .collect::<HashSet<_>>();
-        if proofs_by_binding.keys().any(|key| !expected_keys.contains(key))
+        if proofs_by_binding
+            .keys()
+            .any(|key| !expected_keys.contains(key))
             || proofs_by_binding.len() != expected_keys.len()
         {
             return Err(MajikLicensePolicyError::new(
@@ -912,7 +937,9 @@ impl MajikLicenseIssuerV1Service {
             }
             let proof_input = proofs_by_binding
                 .get(&(subject_id.clone(), binding.fingerprint.clone()))
-                .ok_or_else(|| MajikLicensePolicyError::new("Subject enrollment proof is missing"))?;
+                .ok_or_else(|| {
+                    MajikLicensePolicyError::new("Subject enrollment proof is missing")
+                })?;
             let challenge = &proof_input.proof.challenge;
             let proved_at = &proof_input.proof.proved_at;
             Self::validate_timestamp(proved_at, "subjectEnrollmentProof.provedAt")?;
@@ -925,9 +952,16 @@ impl MajikLicenseIssuerV1Service {
             )?;
             Self::validate_challenge(payload, challenge, &request)?;
             let verification_now = Self::now();
-            let now = Self::validate_timestamp(&verification_now, "subjectEnrollment.verificationNow")?;
-            let issued = Self::validate_timestamp(&challenge.issued_at, "subjectEnrollmentChallenge.issuedAt")?;
-            let expires = Self::validate_timestamp(&challenge.expires_at, "subjectEnrollmentChallenge.expiresAt")?;
+            let now =
+                Self::validate_timestamp(&verification_now, "subjectEnrollment.verificationNow")?;
+            let issued = Self::validate_timestamp(
+                &challenge.issued_at,
+                "subjectEnrollmentChallenge.issuedAt",
+            )?;
+            let expires = Self::validate_timestamp(
+                &challenge.expires_at,
+                "subjectEnrollmentChallenge.expiresAt",
+            )?;
             let proved = Self::validate_timestamp(proved_at, "subjectEnrollmentProof.provedAt")?;
             if now >= expires || proved > now || proved < issued {
                 return Err(MajikLicensePolicyError::new(
@@ -944,33 +978,30 @@ impl MajikLicenseIssuerV1Service {
 
             let signer = Self::signer_descriptor_from_binding(binding, algorithms)?;
             let statement = self.enrollment_statement(
-                payload,
-                challenge,
-                subject_id,
-                binding,
-                algorithms,
-                proved_at,
+                payload, challenge, subject_id, binding, algorithms, proved_at,
             )?;
             let statement_bytes = self.encode_enrollment_statement(&statement)?;
             let signature_bytes = self.encode_json_statement(
                 &Value::Object(proof_input.proof.signature.clone()),
                 "subjectEnrollmentProof.signature",
             )?;
-            let verified = self.signature.verify_detached(&crate::adapters::majik_signature::MajikSignatureDetachedVerifyRequest {
-                record: proof_input.proof.signature.clone(),
-                payload: statement_bytes,
-                domain: MJKLIC_V1_SUBJECT_ENROLLMENT_DOMAIN.to_owned(),
-                required_algorithms: {
-                    let mut canonical = algorithms.to_vec();
-                    canonical.sort();
-                    canonical
+            let verified = self.signature.verify_detached(
+                &crate::adapters::majik_signature::MajikSignatureDetachedVerifyRequest {
+                    record: proof_input.proof.signature.clone(),
+                    payload: statement_bytes,
+                    domain: MJKLIC_V1_SUBJECT_ENROLLMENT_DOMAIN.to_owned(),
+                    required_algorithms: {
+                        let mut canonical = algorithms.to_vec();
+                        canonical.sort();
+                        canonical
+                    },
+                    expected_signer: signer,
+                    allow_experimental,
+                    expected_timestamp: proved_at.clone(),
+                    expected_valid_until: Some(challenge.expires_at.clone()),
+                    now: Some(verification_now.clone()),
                 },
-                expected_signer: signer,
-                allow_experimental,
-                expected_timestamp: proved_at.clone(),
-                expected_valid_until: Some(challenge.expires_at.clone()),
-                now: Some(verification_now.clone()),
-            });
+            );
             if !verified {
                 return Err(MajikLicenseAuthorizationError::new(
                     "Subject enrollment detached signature verification failed",
@@ -979,10 +1010,8 @@ impl MajikLicenseIssuerV1Service {
             }
 
             let consumed_at = Self::now();
-            let consumed_timestamp = Self::validate_timestamp(
-                &consumed_at,
-                "subjectEnrollment.consumedAt",
-            )?;
+            let consumed_timestamp =
+                Self::validate_timestamp(&consumed_at, "subjectEnrollment.consumedAt")?;
             if consumed_timestamp >= expires {
                 return Err(MajikLicensePolicyError::new(
                     "Subject enrollment challenge expired before atomic proof consumption",
@@ -1010,7 +1039,9 @@ impl MajikLicenseIssuerV1Service {
             })?;
             let authoritative = match consumed {
                 SubjectEnrollmentChallengeConsumptionResult::Consumed { consumed_at }
-                | SubjectEnrollmentChallengeConsumptionResult::AlreadyConsumed { consumed_at } => consumed_at,
+                | SubjectEnrollmentChallengeConsumptionResult::AlreadyConsumed { consumed_at } => {
+                    consumed_at
+                }
                 SubjectEnrollmentChallengeConsumptionResult::ChallengeNotFound
                 | SubjectEnrollmentChallengeConsumptionResult::ChallengeExpired
                 | SubjectEnrollmentChallengeConsumptionResult::ChallengeBindingMismatch
@@ -1021,10 +1052,8 @@ impl MajikLicenseIssuerV1Service {
                     .into())
                 }
             };
-            let authoritative_time = Self::validate_timestamp(
-                &authoritative,
-                "subjectEnrollment.consumedAt",
-            )?;
+            let authoritative_time =
+                Self::validate_timestamp(&authoritative, "subjectEnrollment.consumedAt")?;
             if authoritative_time < issued || authoritative_time >= expires {
                 return Err(MajikLicensePolicyError::new(
                     "Enrollment state provider returned a consumption time outside the challenge window",
@@ -1043,9 +1072,11 @@ impl MajikLicenseIssuerV1Service {
                 for binding in bindings {
                     let (enrolled_at, proof_id) = enrollment
                         .get(&(subject.subject_id.clone(), binding.fingerprint.clone()))
-                        .ok_or_else(|| MajikLicensePolicyError::new(
-                            "Subject key binding is missing verified enrollment provenance",
-                        ))?;
+                        .ok_or_else(|| {
+                            MajikLicensePolicyError::new(
+                                "Subject key binding is missing verified enrollment provenance",
+                            )
+                        })?;
                     binding.enrolled_at = Some(enrolled_at.clone());
                     binding.enrollment_proof_id = Some(proof_id.clone());
                 }
@@ -1074,7 +1105,8 @@ impl MajikLicenseIssuerV1Service {
         let now = Self::now();
         let now_timestamp = Self::validate_timestamp(&now, "issuer.now")?;
         if let Some(expires_at) = &payload.validity.expires_at {
-            if now_timestamp >= Self::validate_timestamp(expires_at, "payload.validity.expiresAt")? {
+            if now_timestamp >= Self::validate_timestamp(expires_at, "payload.validity.expiresAt")?
+            {
                 return Err(MajikLicensePolicyError::new(
                     "Cannot issue a license whose expiry is already in the past",
                 )
@@ -1128,7 +1160,9 @@ impl MajikLicenseIssuerV1Service {
                 )
                 .into());
             }
-            RecipientAcceptancePolicy::All if accepted.len() != pending.payload().subjects.len() => {
+            RecipientAcceptancePolicy::All
+                if accepted.len() != pending.payload().subjects.len() =>
+            {
                 return Err(MajikLicensePolicyError::new(
                     "Cannot finalize: every designated subject must accept the license",
                 )
@@ -1146,7 +1180,9 @@ impl MajikLicenseIssuerV1Service {
         }
 
         let issuer_id = pending.payload().issuer.signer_id.clone();
-        let sealed = self.signature.seal(&Self::envelope_data(envelope)?, &issuer_id)?;
+        let sealed = self
+            .signature
+            .seal(&Self::envelope_data(envelope)?, &issuer_id)?;
         let sealed_envelope = Self::parse_envelope(&sealed.envelope)?;
         if !sealed_envelope.is_sealed() || !self.signature.verify_seal(&sealed.envelope) {
             return Err(MajikLicenseCryptoError::new(
@@ -1205,16 +1241,22 @@ impl MajikLicenseIssuerV1Service {
             .signatures()
             .iter()
             .find(|record| record.signer_id() == pending.payload().issuer.signer_id)
-            .ok_or_else(|| MajikLicenseAuthorizationError::new(
-                "Pending envelope is missing its mandatory issuer signature",
-            ))?;
+            .ok_or_else(|| {
+                MajikLicenseAuthorizationError::new(
+                    "Pending envelope is missing its mandatory issuer signature",
+                )
+            })?;
         let policy = SignatureAlgorithmPolicy {
             algorithms: Some(issuer_record.algorithms()),
             allow_experimental: Some(self.allow_experimental),
         };
         let (algorithms, allow_experimental) = self.resolve_algorithms(Some(&policy))?;
-        let (accepted, allowlist) =
-            self.verify_pending_envelope(pending.payload(), envelope, &algorithms, allow_experimental)?;
+        let (accepted, allowlist) = self.verify_pending_envelope(
+            pending.payload(),
+            envelope,
+            &algorithms,
+            allow_experimental,
+        )?;
         Ok((accepted, algorithms, allowlist))
     }
 }
@@ -1226,15 +1268,17 @@ impl MajikLicenseIssuerPort for MajikLicenseIssuerV1Service {
         options: &IssueOptions,
     ) -> LifecycleResult<MajikLicense> {
         self.assert_issuer_identity(draft.payload())?;
-        let (algorithms, allow_experimental) = self.resolve_algorithms(options.signature_policy.as_ref())?;
+        let (algorithms, allow_experimental) =
+            self.resolve_algorithms(options.signature_policy.as_ref())?;
         let payload = self.enroll_subject_key_bindings(
             draft,
             &options.subject_enrollment_proofs,
             &algorithms,
             allow_experimental,
         )?;
-        let payload_value = serde_json::to_value(payload)
-            .map_err(|error| Self::json_error("Unable to serialize enrolled license payload", error))?;
+        let payload_value = serde_json::to_value(payload).map_err(|error| {
+            Self::json_error("Unable to serialize enrolled license payload", error)
+        })?;
         let enrolled_draft = draft.with_payload(&payload_value)?;
         self.issue_with_algorithms(&enrolled_draft, &algorithms, allow_experimental)
     }
@@ -1257,9 +1301,9 @@ impl MajikLicenseIssuerPort for MajikLicenseIssuerV1Service {
             .subjects
             .iter()
             .find(|item| item.subject_id == options.subject_id)
-            .ok_or_else(|| MajikLicensePolicyError::new(
-                "Subject is not present in the enrollment draft",
-            ))?;
+            .ok_or_else(|| {
+                MajikLicensePolicyError::new("Subject is not present in the enrollment draft")
+            })?;
         let matches = subject
             .key_bindings
             .as_deref()
@@ -1290,9 +1334,16 @@ impl MajikLicenseIssuerPort for MajikLicenseIssuerV1Service {
         options: &IssueWithGeneratedRecipientKeyOptions<'_>,
     ) -> LifecycleResult<GeneratedRecipientKeyIssueResult> {
         if draft.payload().acceptance_policy != RecipientAcceptancePolicy::None
-            || draft.payload().subject_proof_policy.as_ref().is_some_and(|policy| {
-                !matches!(policy, crate::core::types::acceptance::SubjectProofPolicy::None)
-            })
+            || draft
+                .payload()
+                .subject_proof_policy
+                .as_ref()
+                .is_some_and(|policy| {
+                    !matches!(
+                        policy,
+                        crate::core::types::acceptance::SubjectProofPolicy::None
+                    )
+                })
             || draft.payload().subjects.len() != 1
             || draft.payload().subjects[0].subject_id != options.subject_id
         {
@@ -1302,19 +1353,25 @@ impl MajikLicenseIssuerPort for MajikLicenseIssuerV1Service {
             .into());
         }
         self.assert_issuer_identity(draft.payload())?;
-        let (algorithms, allow_experimental) = self.resolve_algorithms(options.signature_policy.as_ref())?;
-        let generated = options.provisioner.generate_recipient_key(&RecipientKeyProvisioningRequest {
-            license_id: draft.payload().license_id.clone(),
-            subject_id: options.subject_id.clone(),
-            required_algorithms: algorithms.clone(),
-        }).map_err(|_| {
-            MajikLicenseConfigurationError::new(
-                "The configured recipient key provisioner could not generate a key",
-            )
-        })?;
+        let (algorithms, allow_experimental) =
+            self.resolve_algorithms(options.signature_policy.as_ref())?;
+        let generated = options
+            .provisioner
+            .generate_recipient_key(&RecipientKeyProvisioningRequest {
+                license_id: draft.payload().license_id.clone(),
+                subject_id: options.subject_id.clone(),
+                required_algorithms: algorithms.clone(),
+            })
+            .map_err(|_| {
+                MajikLicenseConfigurationError::new(
+                    "The configured recipient key provisioner could not generate a key",
+                )
+            })?;
         let mut recovery_material = Some(generated.recovery_material);
         let result = (|| -> LifecycleResult<GeneratedRecipientKeyIssueResult> {
-            let material = recovery_material.as_ref().expect("recovery material exists");
+            let material = recovery_material
+                .as_ref()
+                .expect("recovery material exists");
             if material.key_fingerprint() != generated.public_key_binding.fingerprint
                 || generated.public_key_binding.fingerprint.trim().is_empty()
             {
@@ -1325,7 +1382,10 @@ impl MajikLicenseIssuerPort for MajikLicenseIssuerV1Service {
             }
             Self::signer_descriptor_from_binding(&generated.public_key_binding, &algorithms)?;
             let subject = &draft.payload().subjects[0];
-            if subject.key_bindings.as_ref().is_some_and(|bindings| !bindings.is_empty())
+            if subject
+                .key_bindings
+                .as_ref()
+                .is_some_and(|bindings| !bindings.is_empty())
                 || subject.acceptance_key_binding_fingerprint.is_some()
             {
                 return Err(MajikLicensePolicyError::new(
@@ -1333,11 +1393,12 @@ impl MajikLicenseIssuerPort for MajikLicenseIssuerV1Service {
                 )
                 .into());
             }
-            let mut payload_value = serde_json::to_value(draft.payload())
-                .map_err(|error| Self::json_error("Unable to snapshot generated-key draft", error))?;
-            let subjects = payload_value["subjects"].as_array_mut().ok_or_else(|| {
-                MajikLicenseInputError::new("Draft subjects must be an array")
+            let mut payload_value = serde_json::to_value(draft.payload()).map_err(|error| {
+                Self::json_error("Unable to snapshot generated-key draft", error)
             })?;
+            let subjects = payload_value["subjects"]
+                .as_array_mut()
+                .ok_or_else(|| MajikLicenseInputError::new("Draft subjects must be an array"))?;
             let subject_value = subjects.get_mut(0).ok_or_else(|| {
                 MajikLicensePolicyError::new("Generated-key draft subject is missing")
             })?;
@@ -1361,18 +1422,21 @@ impl MajikLicenseIssuerPort for MajikLicenseIssuerV1Service {
                 &proved_at,
             )?;
             let statement_bytes = self.encode_enrollment_statement(&statement)?;
-            let signature = generated.signing_provider.sign_detached(
-                &SubjectEnrollmentSigningRequest {
+            let signature = generated
+                .signing_provider
+                .sign_detached(&SubjectEnrollmentSigningRequest {
                     payload: statement_bytes,
                     domain: MJKLIC_V1_SUBJECT_ENROLLMENT_DOMAIN,
                     required_algorithms: statement.required_algorithms.clone(),
                     timestamp: proved_at.clone(),
                     valid_until: challenge.expires_at.clone(),
                     allow_experimental,
-                },
-            ).map_err(|_| MajikLicenseAuthorizationError::new(
-                "The generated recipient key could not prove possession",
-            ))?;
+                })
+                .map_err(|_| {
+                    MajikLicenseAuthorizationError::new(
+                        "The generated recipient key could not prove possession",
+                    )
+                })?;
             let proof = crate::core::types::subject_enrollment::SubjectEnrollmentProofInputV1 {
                 subject_id: options.subject_id.clone(),
                 key_fingerprint: generated.public_key_binding.fingerprint.clone(),
@@ -1395,21 +1459,29 @@ impl MajikLicenseIssuerPort for MajikLicenseIssuerV1Service {
                 )
                 .into());
             }
-            let mut license_payload = serde_json::to_value(license.payload())
-                .map_err(|error| Self::json_error("Unable to validate generated-key license payload", error))?;
+            let mut license_payload = serde_json::to_value(license.payload()).map_err(|error| {
+                Self::json_error("Unable to validate generated-key license payload", error)
+            })?;
             let license_subjects = license_payload["subjects"].as_array_mut().ok_or_else(|| {
                 MajikLicensePolicyError::new("Generated-key license subjects are malformed")
             })?;
             let license_subject = license_subjects.get_mut(0).ok_or_else(|| {
                 MajikLicensePolicyError::new("Generated-key license subject is missing")
             })?;
-            let bindings = license_subject["keyBindings"].as_array_mut().ok_or_else(|| {
-                MajikLicensePolicyError::new("Finalized generated-key license is missing key bindings")
-            })?;
-            let matches = bindings.iter().filter(|binding| {
-                binding["fingerprint"].as_str()
-                    == Some(generated.public_key_binding.fingerprint.as_str())
-            }).count();
+            let bindings = license_subject["keyBindings"]
+                .as_array_mut()
+                .ok_or_else(|| {
+                    MajikLicensePolicyError::new(
+                        "Finalized generated-key license is missing key bindings",
+                    )
+                })?;
+            let matches = bindings
+                .iter()
+                .filter(|binding| {
+                    binding["fingerprint"].as_str()
+                        == Some(generated.public_key_binding.fingerprint.as_str())
+                })
+                .count();
             if matches != 1 {
                 return Err(MajikLicensePolicyError::new(
                     "Finalized license must contain exactly one generated public-key binding",
@@ -1421,10 +1493,14 @@ impl MajikLicenseIssuerPort for MajikLicenseIssuerV1Service {
                     != Some(generated.public_key_binding.fingerprint.as_str())
             });
             if bindings.is_empty() {
-                license_subject.as_object_mut().expect("subject is object").remove("keyBindings");
+                license_subject
+                    .as_object_mut()
+                    .expect("subject is object")
+                    .remove("keyBindings");
             }
-            let original_payload = serde_json::to_value(draft.payload())
-                .map_err(|error| Self::json_error("Unable to compare generated-key draft", error))?;
+            let original_payload = serde_json::to_value(draft.payload()).map_err(|error| {
+                Self::json_error("Unable to compare generated-key draft", error)
+            })?;
             if license_payload != original_payload {
                 return Err(MajikLicensePolicyError::new(
                     "Generated-recipient-key issuance must preserve every draft claim and add only the provisioned public-key binding",
@@ -1438,8 +1514,11 @@ impl MajikLicenseIssuerPort for MajikLicenseIssuerV1Service {
                 .into());
             }
             let recovery = OneTimeRecipientProvisioningMaterial::new(
-                recovery_material.take().expect("recovery handle remains available"),
-            ).map_err(|error| MajikLicenseConfigurationError::new(error))?;
+                recovery_material
+                    .take()
+                    .expect("recovery handle remains available"),
+            )
+            .map_err(|error| MajikLicenseConfigurationError::new(error))?;
             Ok(GeneratedRecipientKeyIssueResult {
                 license,
                 public_key_binding: generated.public_key_binding.clone(),
@@ -1471,23 +1550,28 @@ impl MajikLicenseIssuerPort for MajikLicenseIssuerV1Service {
             )
             .into());
         }
-        let current_envelope = Self::parse_envelope(
-            &current_pending.document().proofs.signature_envelope,
-        )?;
-        let response_envelope = Self::parse_envelope(
-            &recipient_response.document().proofs.signature_envelope,
-        )?;
-        let (current_accepted, _, _) = self.verify_current_pending(current_pending, &current_envelope)?;
-        let (response_accepted, _, _) = self.verify_current_pending(recipient_response, &response_envelope)?;
-        let existing = current_envelope.signatures().iter().map(|record| {
-            let value = serde_json::to_value(record.to_json()).unwrap_or(Value::Null);
-            (record.signer_id().to_owned(), value)
-        }).collect::<HashMap<_, _>>();
+        let current_envelope =
+            Self::parse_envelope(&current_pending.document().proofs.signature_envelope)?;
+        let response_envelope =
+            Self::parse_envelope(&recipient_response.document().proofs.signature_envelope)?;
+        let (current_accepted, _, _) =
+            self.verify_current_pending(current_pending, &current_envelope)?;
+        let (response_accepted, _, _) =
+            self.verify_current_pending(recipient_response, &response_envelope)?;
+        let existing = current_envelope
+            .signatures()
+            .iter()
+            .map(|record| {
+                let value = serde_json::to_value(record.to_json()).unwrap_or(Value::Null);
+                (record.signer_id().to_owned(), value)
+            })
+            .collect::<HashMap<_, _>>();
         let mut new_records = Vec::<&MajikSignatureRecordV2>::new();
         for record in response_envelope.signatures() {
             if let Some(previous) = existing.get(record.signer_id()) {
-                let current = serde_json::to_value(record.to_json())
-                    .map_err(|error| Self::json_error("Unable to compare recipient signature records", error))?;
+                let current = serde_json::to_value(record.to_json()).map_err(|error| {
+                    Self::json_error("Unable to compare recipient signature records", error)
+                })?;
                 if &current != previous {
                     return Err(MajikLicenseAuthorizationError::new(
                         "Recipient response attempts to replace an existing issuer or acceptance signature",
@@ -1511,11 +1595,19 @@ impl MajikLicenseIssuerPort for MajikLicenseIssuerV1Service {
             )
             .into());
         }
-        let subject = current_pending.payload().subjects.iter().find(|subject| {
-            subject.acceptance_key_binding_fingerprint.as_deref() == Some(new_record.signer_id())
-        }).ok_or_else(|| MajikLicensePolicyError::new(
-            "New recipient signature is not from an issuer-designated subject key",
-        ))?;
+        let subject = current_pending
+            .payload()
+            .subjects
+            .iter()
+            .find(|subject| {
+                subject.acceptance_key_binding_fingerprint.as_deref()
+                    == Some(new_record.signer_id())
+            })
+            .ok_or_else(|| {
+                MajikLicensePolicyError::new(
+                    "New recipient signature is not from an issuer-designated subject key",
+                )
+            })?;
         if current_accepted.contains(&subject.subject_id)
             || !response_accepted.contains(&subject.subject_id)
         {
@@ -1524,15 +1616,18 @@ impl MajikLicenseIssuerPort for MajikLicenseIssuerV1Service {
             )
             .into());
         }
-        let merged = current_envelope.with_signature(new_record).map_err(|error| {
-            MajikLicenseCryptoError::new(format!(
-                "Unable to merge recipient acceptance signature: {error}"
-            ))
-        })?;
+        let merged = current_envelope
+            .with_signature(new_record)
+            .map_err(|error| {
+                MajikLicenseCryptoError::new(format!(
+                    "Unable to merge recipient acceptance signature: {error}"
+                ))
+            })?;
         let mut document = serde_json::to_value(current_pending.to_json())
             .map_err(|error| Self::json_error("Unable to snapshot pending license", error))?;
-        document["proofs"]["signatureEnvelope"] = serde_json::to_value(Self::envelope_data(&merged)?)
-            .map_err(|error| Self::json_error("Unable to serialize merged envelope", error))?;
+        document["proofs"]["signatureEnvelope"] =
+            serde_json::to_value(Self::envelope_data(&merged)?)
+                .map_err(|error| Self::json_error("Unable to serialize merged envelope", error))?;
         self.factory.from_json(&document).map_err(Into::into)
     }
 
@@ -1569,7 +1664,8 @@ impl MajikLicenseIssuer {
         draft: &MajikLicenseDraft,
         options: &CreateSubjectEnrollmentChallengeOptions,
     ) -> LifecycleResult<SubjectEnrollmentChallengeV1> {
-        self.port.create_subject_enrollment_challenge(draft, options)
+        self.port
+            .create_subject_enrollment_challenge(draft, options)
     }
 
     pub fn issue_with_generated_recipient_key(
@@ -1585,7 +1681,8 @@ impl MajikLicenseIssuer {
         current_pending: &MajikLicense,
         recipient_response: &MajikLicense,
     ) -> LifecycleResult<MajikLicense> {
-        self.port.collect_acceptance(current_pending, recipient_response)
+        self.port
+            .collect_acceptance(current_pending, recipient_response)
     }
 
     pub fn finalize(&self, pending: &MajikLicense) -> LifecycleResult<MajikLicense> {

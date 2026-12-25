@@ -3,23 +3,18 @@
 use super::types::{MajikLicenseRecipientPort, RecipientAcceptOptions};
 use crate::adapters::majik_key::MajikKeyProvider;
 use crate::adapters::majik_signature::{
-    to_cbor_value, to_majik_signature_envelope_v2_data, ExternalCborValue,
-    MajikSignatureAdapter, MajikSignatureSignRequest, MajikSignatureVerifyRequest,
-    ResolveSignatureAlgorithmsRequest,
+    to_cbor_value, to_majik_signature_envelope_v2_data, ExternalCborValue, MajikSignatureAdapter,
+    MajikSignatureSignRequest, MajikSignatureVerifyRequest, ResolveSignatureAlgorithmsRequest,
 };
 use crate::core::cbor::{DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
 use crate::core::errors::{
-    MajikLicenseAuthorizationError, MajikLicenseInputError,
-    MajikLicensePolicyError, MajikLicenseTrustError, MajikLicenseValidityError,
+    MajikLicenseAuthorizationError, MajikLicenseInputError, MajikLicensePolicyError,
+    MajikLicenseTrustError, MajikLicenseValidityError,
 };
 use crate::core::model::MajikLicense;
 use crate::core::types::acceptance::RecipientAcceptancePolicy;
-use crate::core::types::issuer::{
-    IssuerTrustProvider, TrustedIssuerKey, TrustedIssuerKeyStatus,
-};
-use crate::core::types::key::{
-    PublicKeyEncoding, SignerDescriptor, SubjectKeyBinding,
-};
+use crate::core::types::issuer::{IssuerTrustProvider, TrustedIssuerKey, TrustedIssuerKeyStatus};
+use crate::core::types::key::{PublicKeyEncoding, SignerDescriptor, SubjectKeyBinding};
 use crate::core::types::payload::LicensePayloadV1;
 use crate::core::types::proofs::{
     LicenseDigest, MajikSignatureEnvelopeV2Data, RecipientAcceptanceStatementV1,
@@ -36,9 +31,7 @@ use base64::Engine as _;
 use jiff::Timestamp;
 use majik_signature::core::hash::MajikHash;
 use majik_signature::protocol::v2::types::MultiSigEnvelopeV2JSON;
-use majik_signature::{
-    EnvelopeAlgorithmRuleV2, EnvelopeSignerRuleV2, MajikSignatureEnvelopeV2,
-};
+use majik_signature::{EnvelopeAlgorithmRuleV2, EnvelopeSignerRuleV2, MajikSignatureEnvelopeV2};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -92,8 +85,7 @@ impl MajikLicenseRecipientV1Service {
         require_canonical_timestamp(&json, field)
             .map_err(|error| MajikLicenseLifecycleError::Validation(error.into()))?;
         value.parse::<Timestamp>().map_err(|error| {
-            MajikLicenseInputError::new(format!("{field} is not a valid timestamp: {error}"))
-                .into()
+            MajikLicenseInputError::new(format!("{field} is not a valid timestamp: {error}")).into()
         })
     }
 
@@ -118,9 +110,13 @@ impl MajikLicenseRecipientV1Service {
                 if let Some(value) = number.as_i64() {
                     Ok(ExternalCborValue::Integer(value))
                 } else if let Some(value) = number.as_u64() {
-                    Ok(ExternalCborValue::Integer(i64::try_from(value).map_err(|_| {
-                        MajikLicenseInputError::new("CBOR integer exceeds the supported signed range")
-                    })?))
+                    Ok(ExternalCborValue::Integer(i64::try_from(value).map_err(
+                        |_| {
+                            MajikLicenseInputError::new(
+                                "CBOR integer exceeds the supported signed range",
+                            )
+                        },
+                    )?))
                 } else {
                     Err(MajikLicenseInputError::new(
                         "Recipient acceptance statements permit safe integers only",
@@ -146,7 +142,10 @@ impl MajikLicenseRecipientV1Service {
         }
     }
 
-    fn encode_statement(&self, statement: &RecipientAcceptanceStatementV1) -> LifecycleResult<Vec<u8>> {
+    fn encode_statement(
+        &self,
+        statement: &RecipientAcceptanceStatementV1,
+    ) -> LifecycleResult<Vec<u8>> {
         let value = serde_json::to_value(statement).map_err(|error| {
             MajikLicenseInputError::new(format!(
                 "Unable to serialize recipient acceptance statement: {error}"
@@ -170,7 +169,9 @@ impl MajikLicenseRecipientV1Service {
             .map_err(Into::into)
     }
 
-    fn parse_envelope(data: &MajikSignatureEnvelopeV2Data) -> LifecycleResult<MajikSignatureEnvelopeV2> {
+    fn parse_envelope(
+        data: &MajikSignatureEnvelopeV2Data,
+    ) -> LifecycleResult<MajikSignatureEnvelopeV2> {
         let value = serde_json::to_value(data).map_err(|error| {
             MajikLicenseInputError::new(format!(
                 "Unable to snapshot Majik Signature V2 envelope: {error}"
@@ -185,7 +186,9 @@ impl MajikLicenseRecipientV1Service {
         })
     }
 
-    fn envelope_data(envelope: &MajikSignatureEnvelopeV2) -> LifecycleResult<MajikSignatureEnvelopeV2Data> {
+    fn envelope_data(
+        envelope: &MajikSignatureEnvelopeV2,
+    ) -> LifecycleResult<MajikSignatureEnvelopeV2Data> {
         let value = serde_json::to_value(envelope.to_json()).map_err(|error| {
             MajikLicenseInputError::new(format!(
                 "Majik Signature V2 returned an invalid envelope value: {error}"
@@ -214,7 +217,9 @@ impl MajikLicenseRecipientV1Service {
         let mut seen = HashSet::with_capacity(keys.len());
         for key in &keys {
             if key.key_id != key.algorithm_id
-                || !algorithms.iter().any(|algorithm| algorithm == &key.algorithm_id)
+                || !algorithms
+                    .iter()
+                    .any(|algorithm| algorithm == &key.algorithm_id)
                 || !seen.insert(key.algorithm_id.as_str())
                 || key.encoding != PublicKeyEncoding::Base64Url
             {
@@ -223,12 +228,14 @@ impl MajikLicenseRecipientV1Service {
                 )
                 .into());
             }
-            let bytes = URL_SAFE_NO_PAD.decode(key.public_key.as_bytes()).map_err(|error| {
-                MajikLicenseInputError::new(format!(
-                    "Subject public key for {} is invalid Base64url: {error}",
-                    key.algorithm_id
-                ))
-            })?;
+            let bytes = URL_SAFE_NO_PAD
+                .decode(key.public_key.as_bytes())
+                .map_err(|error| {
+                    MajikLicenseInputError::new(format!(
+                        "Subject public key for {} is invalid Base64url: {error}",
+                        key.algorithm_id
+                    ))
+                })?;
             if URL_SAFE_NO_PAD.encode(&bytes) != key.public_key {
                 return Err(MajikLicenseInputError::new(
                     "Subject public keys must use canonical unpadded Base64url",
@@ -239,7 +246,10 @@ impl MajikLicenseRecipientV1Service {
         keys.sort_by(|left, right| left.algorithm_id.cmp(&right.algorithm_id));
         let mut expected = algorithms.to_vec();
         expected.sort();
-        let actual = keys.iter().map(|key| key.algorithm_id.clone()).collect::<Vec<_>>();
+        let actual = keys
+            .iter()
+            .map(|key| key.algorithm_id.clone())
+            .collect::<Vec<_>>();
         if actual != expected {
             return Err(MajikLicensePolicyError::new(
                 "Subject acceptance-key binding must contain the complete exact algorithm set",
@@ -340,7 +350,9 @@ impl MajikLicenseRecipientV1Service {
             .into());
         }
         let policy = envelope.policy().ok_or_else(|| {
-            MajikLicensePolicyError::new("Pending V2 envelope is missing its issuer-authenticated policy")
+            MajikLicensePolicyError::new(
+                "Pending V2 envelope is missing its issuer-authenticated policy",
+            )
         })?;
         if policy.version != 1
             || policy.issuer_signer_id != issuer_signer_id
@@ -426,10 +438,8 @@ impl MajikLicenseRecipientV1Service {
         let now_timestamp = Self::validate_timestamp(now, "recipient.now")?;
         if let Some(not_before) = trusted.not_before.as_deref() {
             let trust_start = Self::validate_timestamp(not_before, "trustedIssuer.notBefore")?;
-            let issued_at = Self::validate_timestamp(
-                &payload.validity.issued_at,
-                "payload.validity.issuedAt",
-            )?;
+            let issued_at =
+                Self::validate_timestamp(&payload.validity.issued_at, "payload.validity.issuedAt")?;
             if now_timestamp < trust_start || issued_at < trust_start {
                 return Err(MajikLicenseTrustError::new(
                     "Trusted issuer key is not valid for this license issuance time",
@@ -439,10 +449,8 @@ impl MajikLicenseRecipientV1Service {
         }
         if let Some(expires_at) = trusted.expires_at.as_deref() {
             let trust_end = Self::validate_timestamp(expires_at, "trustedIssuer.expiresAt")?;
-            let issued_at = Self::validate_timestamp(
-                &payload.validity.issued_at,
-                "payload.validity.issuedAt",
-            )?;
+            let issued_at =
+                Self::validate_timestamp(&payload.validity.issued_at, "payload.validity.issuedAt")?;
             if now_timestamp >= trust_end || issued_at >= trust_end {
                 return Err(MajikLicenseTrustError::new(
                     "Trusted issuer key has expired or was not valid at issuance time",
@@ -457,9 +465,11 @@ impl MajikLicenseRecipientV1Service {
                 .signatures()
                 .iter()
                 .find(|record| record.signer_id() == trusted.signer_id)
-                .ok_or_else(|| MajikLicenseAuthorizationError::new(
-                    "Pending envelope must contain exactly one issuer signature",
-                ))?
+                .ok_or_else(|| {
+                    MajikLicenseAuthorizationError::new(
+                        "Pending envelope must contain exactly one issuer signature",
+                    )
+                })?
                 .algorithms(),
         )?;
         let issuer_records = envelope
@@ -479,10 +489,12 @@ impl MajikLicenseRecipientV1Service {
             .find(|record| record.signer_id() == trusted.signer_id)
             .expect("issuer record count was checked");
         let algorithms = issuer_record.algorithms();
-        let resolved = self.signature.resolve_algorithms(ResolveSignatureAlgorithmsRequest {
-            requested: Some(algorithms.clone()),
-            allow_experimental: self.allow_experimental,
-        })?;
+        let resolved = self
+            .signature
+            .resolve_algorithms(ResolveSignatureAlgorithmsRequest {
+                requested: Some(algorithms.clone()),
+                allow_experimental: self.allow_experimental,
+            })?;
         if algorithms.is_empty()
             || !Self::same_algorithm_set(&algorithms, &resolved.algorithm_ids)
             || issuer_record.valid_until() != payload.validity.expires_at.as_deref()
@@ -536,21 +548,23 @@ impl MajikLicenseRecipientV1Service {
             }
             let descriptor = signer_descriptors_by_subject
                 .get(subject_id)
-                .ok_or_else(|| MajikLicensePolicyError::new(
-                    "Recipient acceptance signer descriptor is missing",
-                ))?;
+                .ok_or_else(|| {
+                    MajikLicensePolicyError::new(
+                        "Recipient acceptance signer descriptor is missing",
+                    )
+                })?;
             let accepted_at = record.timestamp();
-            let accepted_timestamp = Self::validate_timestamp(accepted_at, "recipientAcceptance.timestamp")?;
-            let issued_timestamp = Self::validate_timestamp(
-                &payload.validity.issued_at,
-                "payload.validity.issuedAt",
-            )?;
+            let accepted_timestamp =
+                Self::validate_timestamp(accepted_at, "recipientAcceptance.timestamp")?;
+            let issued_timestamp =
+                Self::validate_timestamp(&payload.validity.issued_at, "payload.validity.issuedAt")?;
             let not_before = payload
                 .validity
                 .not_before
                 .as_deref()
                 .unwrap_or(&payload.validity.issued_at);
-            let not_before_timestamp = Self::validate_timestamp(not_before, "payload.validity.notBefore")?;
+            let not_before_timestamp =
+                Self::validate_timestamp(not_before, "payload.validity.notBefore")?;
             let acceptance_start = std::cmp::max(issued_timestamp, not_before_timestamp);
             if accepted_timestamp > Self::validate_timestamp(now, "recipient.now")?
                 || accepted_timestamp < acceptance_start
@@ -579,15 +593,19 @@ impl MajikLicenseRecipientV1Service {
                 .subjects
                 .iter()
                 .find(|item| item.subject_id == *subject_id)
-                .ok_or_else(|| MajikLicensePolicyError::new(
-                    "Recipient acceptance record subject is not present in the payload",
-                ))?;
+                .ok_or_else(|| {
+                    MajikLicensePolicyError::new(
+                        "Recipient acceptance record subject is not present in the payload",
+                    )
+                })?;
             let fingerprint = subject
                 .acceptance_key_binding_fingerprint
                 .as_deref()
-                .ok_or_else(|| MajikLicensePolicyError::new(
-                    "Recipient acceptance subject has no designated acceptance key",
-                ))?;
+                .ok_or_else(|| {
+                    MajikLicensePolicyError::new(
+                        "Recipient acceptance subject has no designated acceptance key",
+                    )
+                })?;
             let statement = RecipientAcceptanceStatementV1 {
                 protocol_version: 1,
                 payload_schema_version: 1,
@@ -644,7 +662,8 @@ impl MajikLicenseRecipientV1Service {
 
     fn currently_acceptable(payload: &LicensePayloadV1, now: &str) -> LifecycleResult<()> {
         let now = Self::validate_timestamp(now, "recipient.now")?;
-        let issued = Self::validate_timestamp(&payload.validity.issued_at, "payload.validity.issuedAt")?;
+        let issued =
+            Self::validate_timestamp(&payload.validity.issued_at, "payload.validity.issuedAt")?;
         let not_before = payload
             .validity
             .not_before
@@ -678,7 +697,9 @@ impl MajikLicenseRecipientV1Service {
         })?;
         document["proofs"]["signatureEnvelope"] =
             serde_json::to_value(envelope).map_err(|error| {
-                MajikLicenseInputError::new(format!("Unable to serialize updated envelope: {error}"))
+                MajikLicenseInputError::new(format!(
+                    "Unable to serialize updated envelope: {error}"
+                ))
             })?;
         self.factory.from_json(&document).map_err(Into::into)
     }
@@ -697,7 +718,10 @@ impl MajikLicenseRecipientPort for MajikLicenseRecipientV1Service {
             )
             .into());
         }
-        if matches!(pending.payload().acceptance_policy, RecipientAcceptancePolicy::None) {
+        if matches!(
+            pending.payload().acceptance_policy,
+            RecipientAcceptancePolicy::None
+        ) {
             return Err(MajikLicenseAuthorizationError::new(
                 "This license does not request recipient acceptance",
             )
@@ -713,7 +737,12 @@ impl MajikLicenseRecipientPort for MajikLicenseRecipientV1Service {
             )
             .into());
         }
-        if !pending.payload().audience.iter().any(|audience| audience == &options.audience) {
+        if !pending
+            .payload()
+            .audience
+            .iter()
+            .any(|audience| audience == &options.audience)
+        {
             return Err(MajikLicenseAuthorizationError::new(
                 "The license is not issued for the requested application audience",
             )
@@ -729,15 +758,19 @@ impl MajikLicenseRecipientPort for MajikLicenseRecipientV1Service {
             .subjects
             .iter()
             .find(|subject| subject.subject_id == options.subject_id)
-            .ok_or_else(|| MajikLicenseAuthorizationError::new(
-                "Requested subject is not designated to accept this license",
-            ))?;
+            .ok_or_else(|| {
+                MajikLicenseAuthorizationError::new(
+                    "Requested subject is not designated to accept this license",
+                )
+            })?;
         let fingerprint = subject
             .acceptance_key_binding_fingerprint
             .as_deref()
-            .ok_or_else(|| MajikLicenseAuthorizationError::new(
-                "Requested subject has no designated acceptance key",
-            ))?;
+            .ok_or_else(|| {
+                MajikLicenseAuthorizationError::new(
+                    "Requested subject has no designated acceptance key",
+                )
+            })?;
         if verified.accepted_subject_ids.contains(&options.subject_id) {
             return Err(MajikLicenseAuthorizationError::new(
                 "This subject has already accepted the pending license",
@@ -747,16 +780,20 @@ impl MajikLicenseRecipientPort for MajikLicenseRecipientV1Service {
         let issuer_bound_descriptor = verified
             .signer_descriptors_by_subject
             .get(&options.subject_id)
-            .ok_or_else(|| MajikLicensePolicyError::new(
-                "Issuer-signed payload does not contain a valid acceptance-key binding",
-            ))?
+            .ok_or_else(|| {
+                MajikLicensePolicyError::new(
+                    "Issuer-signed payload does not contain a valid acceptance-key binding",
+                )
+            })?
             .clone();
 
         let local_bindings = key_provider
             .get_subject_key_bindings(&options.subject_id)
-            .map_err(|_| MajikLicenseAuthorizationError::new(
-                "The local key provider could not resolve the requested subject key binding",
-            ))?;
+            .map_err(|_| {
+                MajikLicenseAuthorizationError::new(
+                    "The local key provider could not resolve the requested subject key binding",
+                )
+            })?;
         let matching = local_bindings
             .iter()
             .filter(|binding| binding.fingerprint == fingerprint)
@@ -864,9 +901,11 @@ impl MajikLicenseRecipientPort for MajikLicenseRecipientV1Service {
                 .signatures()
                 .iter()
                 .find(|record| record.signer_id() == signer_id)
-                .ok_or_else(|| MajikLicenseAuthorizationError::new(
-                    "Local signing adapter removed an existing envelope signature",
-                ))?;
+                .ok_or_else(|| {
+                    MajikLicenseAuthorizationError::new(
+                        "Local signing adapter removed an existing envelope signature",
+                    )
+                })?;
             let returned_value = serde_json::to_value(returned.to_json()).map_err(|error| {
                 MajikLicenseInputError::new(format!(
                     "Unable to compare existing envelope signature: {error}"

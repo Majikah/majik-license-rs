@@ -2,9 +2,9 @@
 
 use crate::adapters::MajikLicenseAdapterError;
 use crate::core::errors::{
-    MajikLicenseAuthorizationError, MajikLicenseConfigurationError, MajikLicenseCryptoError,
-    MajikLicenseInputError, MajikLicensePolicyError, MajikLicenseTrustError,
-    MajikLicenseValidityError, MajikLicenseCodecError,
+    MajikLicenseAuthorizationError, MajikLicenseCodecError, MajikLicenseConfigurationError,
+    MajikLicenseCryptoError, MajikLicenseInputError, MajikLicensePolicyError,
+    MajikLicenseTrustError, MajikLicenseValidityError,
 };
 use crate::core::validation::error::CoreValidationError;
 use crate::protocol::error::ProtocolError;

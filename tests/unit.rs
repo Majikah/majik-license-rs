@@ -8,12 +8,12 @@ mod cbor_codec;
 mod core_types;
 #[path = "unit/crypto_adapters.rs"]
 mod crypto_adapters;
-#[path = "unit/issuer_recipient_lifecycle.rs"]
-mod issuer_recipient_lifecycle;
 #[path = "unit/document_validator.rs"]
 mod document_validator;
 #[path = "unit/errors.rs"]
 mod errors;
+#[path = "unit/issuer_recipient_lifecycle.rs"]
+mod issuer_recipient_lifecycle;
 #[path = "unit/license_metadata.rs"]
 mod license_metadata;
 #[path = "unit/limits.rs"]

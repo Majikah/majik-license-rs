@@ -3,5 +3,7 @@
 mod service;
 mod types;
 
-pub use service::{MajikLicenseRecipient, MajikLicenseRecipientV1Service, MajikLicenseRecipientV1ServiceOptions};
+pub use service::{
+    MajikLicenseRecipient, MajikLicenseRecipientV1Service, MajikLicenseRecipientV1ServiceOptions,
+};
 pub use types::{MajikLicenseRecipientPort, RecipientAcceptOptions};

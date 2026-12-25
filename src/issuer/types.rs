@@ -28,8 +28,11 @@ pub struct IssueWithGeneratedRecipientKeyOptions<'a> {
 }
 
 pub trait MajikLicenseIssuerPort: Send + Sync {
-    fn issue(&self, draft: &MajikLicenseDraft, options: &IssueOptions)
-        -> super::LifecycleResult<MajikLicense>;
+    fn issue(
+        &self,
+        draft: &MajikLicenseDraft,
+        options: &IssueOptions,
+    ) -> super::LifecycleResult<MajikLicense>;
     fn create_subject_enrollment_challenge(
         &self,
         draft: &MajikLicenseDraft,
