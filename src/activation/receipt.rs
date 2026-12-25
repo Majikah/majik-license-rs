@@ -136,9 +136,9 @@ pub fn parse_activation_receipt_v1(input: &Value) -> LifecycleResult<ActivationR
 
     let field = "expiresAt";
     if let Some(value) = statement.get(field) {
-        let text = value.as_str().ok_or_else(|| {
-            MajikLicenseInputError::new(format!("{field} must be a timestamp"))
-        })?;
+        let text = value
+            .as_str()
+            .ok_or_else(|| MajikLicenseInputError::new(format!("{field} must be a timestamp")))?;
         let json = Value::String(text.to_owned());
         require_canonical_timestamp(&json, field)
             .map_err(|error| MajikLicenseLifecycleError::Validation(error.into()))?;
