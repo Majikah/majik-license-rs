@@ -155,7 +155,7 @@ use majik_license::activation::{
     TrustedActivationAuthorityStatus, VerifyActivationRecipientKeyProofV1Options,
 };
 use majik_license::adapters::majik_key::{
-    MajikKeyProviderAdapter, MajikKeyProviderAdapterOptions, SharedMajikKey,
+    MajikKeyProvider, MajikKeyProviderAdapter, MajikKeyProviderAdapterOptions, SharedMajikKey,
 };
 use majik_license::adapters::majik_signature::{
     MajikSignatureAdapter, MajikSignatureDetachedSignRequest, MajikSignatureV2Adapter,
@@ -164,7 +164,8 @@ use majik_license::core::cbor::{CborV1Codec, DeterministicCborCodec};
 use majik_license::core::utils::digests::sha256_digest;
 use majik_license::factory::{LicenseDocumentCodecs, MajikLicenseFactory};
 use majik_license::issuer::{
-    IssueOptions, MajikLicenseIssuerV1Service, MajikLicenseIssuerV1ServiceOptions,
+    IssueOptions, MajikLicenseIssuerPort, MajikLicenseIssuerV1Service,
+    MajikLicenseIssuerV1ServiceOptions,
 };
 use majik_license::protocol::v1::canonical::MJKLIC_V1_ACTIVATION_RECEIPT_DOMAIN;
 use serde_json::Value;
