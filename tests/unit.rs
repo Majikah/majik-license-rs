@@ -2,24 +2,22 @@
 
 // This file is an integration-test crate root. Explicit paths keep the nested
 // suite modules under tests/unit/ rather than resolving siblings in tests/.
+#[path = "unit/activation_enrollment.rs"]
+mod activation_enrollment;
+#[path = "unit/activation_receipt_verifier_v1.rs"]
+mod activation_receipt_verifier_v1;
 #[path = "unit/cbor_codec.rs"]
 mod cbor_codec;
 #[path = "unit/core_types.rs"]
 mod core_types;
 #[path = "unit/crypto_adapters.rs"]
 mod crypto_adapters;
+#[path = "unit/device_proof.rs"]
+mod device_proof;
 #[path = "unit/document_validator.rs"]
 mod document_validator;
 #[path = "unit/errors.rs"]
 mod errors;
-#[path = "unit/activation_enrollment.rs"]
-mod activation_enrollment;
-#[path = "unit/activation_receipt_verifier_v1.rs"]
-mod activation_receipt_verifier_v1;
-#[path = "unit/device_proof.rs"]
-mod device_proof;
-#[path = "unit/subject_session_proof.rs"]
-mod subject_session_proof;
 #[path = "unit/issuer_recipient_lifecycle.rs"]
 mod issuer_recipient_lifecycle;
 #[path = "unit/license_metadata.rs"]
@@ -42,6 +40,8 @@ mod schema;
 mod secrets;
 #[path = "unit/strict_json_codec.rs"]
 mod strict_json_codec;
+#[path = "unit/subject_session_proof.rs"]
+mod subject_session_proof;
 #[path = "unit/validation_guards.rs"]
 mod validation_guards;
 

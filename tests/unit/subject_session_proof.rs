@@ -1,8 +1,8 @@
 use ciborium::value::Value as CborValue;
+use majik_license::core::cbor::CborV1Codec;
 use majik_license::core::limits::DEFAULT_LICENSE_LIMITS;
 use majik_license::core::types::proofs::LicenseDigest;
 use majik_license::core::types::subject_proof::SubjectSessionProofStatementV1;
-use majik_license::core::cbor::CborV1Codec;
 use majik_license::subject_proof::encode_subject_session_proof_statement_v1;
 
 fn statement() -> SubjectSessionProofStatementV1 {
@@ -14,8 +14,14 @@ fn statement() -> SubjectSessionProofStatementV1 {
         license_id: "license-001".to_owned(),
         issuer_id: "publisher.example".to_owned(),
         issuer_key_id: "issuer-key".to_owned(),
-        finalized_license_digest: LicenseDigest { algorithm: "sha-256".to_owned(), value: "01".repeat(32) },
-        payload_digest: LicenseDigest { algorithm: "sha-256".to_owned(), value: "02".repeat(32) },
+        finalized_license_digest: LicenseDigest {
+            algorithm: "sha-256".to_owned(),
+            value: "01".repeat(32),
+        },
+        payload_digest: LicenseDigest {
+            algorithm: "sha-256".to_owned(),
+            value: "02".repeat(32),
+        },
         audience: "com.example.application".to_owned(),
         subject_id: "subject-001".to_owned(),
         subject_key_fingerprint: "subject-fingerprint".to_owned(),
@@ -29,19 +35,24 @@ fn statement() -> SubjectSessionProofStatementV1 {
 }
 
 fn map_value<'a>(value: &'a CborValue, key: &str) -> &'a CborValue {
-    let CborValue::Map(entries) = value else { panic!("expected CBOR map") };
-    entries.iter().find_map(|(candidate, value)| match candidate {
-        CborValue::Text(candidate) if candidate == key => Some(value),
-        _ => None,
-    }).expect("map key must be present")
+    let CborValue::Map(entries) = value else {
+        panic!("expected CBOR map")
+    };
+    entries
+        .iter()
+        .find_map(|(candidate, value)| match candidate {
+            CborValue::Text(candidate) if candidate == key => Some(value),
+            _ => None,
+        })
+        .expect("map key must be present")
 }
 
 #[test]
 fn subject_session_nonce_is_encoded_as_a_cbor_byte_string() {
     let codec = CborV1Codec::new();
-    let bytes = encode_subject_session_proof_statement_v1(
-        &statement(), &codec, DEFAULT_LICENSE_LIMITS,
-    ).unwrap();
+    let bytes =
+        encode_subject_session_proof_statement_v1(&statement(), &codec, DEFAULT_LICENSE_LIMITS)
+            .unwrap();
     let decoded: CborValue = ciborium::de::from_reader(bytes.as_slice()).unwrap();
     assert_eq!(map_value(&decoded, "nonce"), &CborValue::Bytes(vec![7; 32]));
 }
@@ -51,28 +62,27 @@ fn subject_session_statement_rejects_wrong_domain_and_short_nonce() {
     let codec = CborV1Codec::new();
     let mut value = statement();
     value.nonce.truncate(31);
-    assert!(encode_subject_session_proof_statement_v1(
-        &value, &codec, DEFAULT_LICENSE_LIMITS,
-    ).is_err());
+    assert!(
+        encode_subject_session_proof_statement_v1(&value, &codec, DEFAULT_LICENSE_LIMITS,).is_err()
+    );
     let mut value = statement();
     value.purpose = "activate-license".to_owned();
-    assert!(encode_subject_session_proof_statement_v1(
-        &value, &codec, DEFAULT_LICENSE_LIMITS,
-    ).is_err());
+    assert!(
+        encode_subject_session_proof_statement_v1(&value, &codec, DEFAULT_LICENSE_LIMITS,).is_err()
+    );
 }
 
 #[test]
 fn subject_session_statement_encoding_is_deterministic() {
     let codec = CborV1Codec::new();
-    let first = encode_subject_session_proof_statement_v1(
-        &statement(), &codec, DEFAULT_LICENSE_LIMITS,
-    ).unwrap();
-    let second = encode_subject_session_proof_statement_v1(
-        &statement(), &codec, DEFAULT_LICENSE_LIMITS,
-    ).unwrap();
+    let first =
+        encode_subject_session_proof_statement_v1(&statement(), &codec, DEFAULT_LICENSE_LIMITS)
+            .unwrap();
+    let second =
+        encode_subject_session_proof_statement_v1(&statement(), &codec, DEFAULT_LICENSE_LIMITS)
+            .unwrap();
     assert_eq!(first, second);
 }
-
 
 use jiff::Timestamp;
 use majik_key::{MajikKey, MajikKeyCreateOptions, MnemonicLanguage};
@@ -83,17 +93,13 @@ use majik_license::adapters::majik_signature::{
     MajikSignatureAdapter, MajikSignatureDetachedSignRequest, MajikSignatureV2Adapter,
 };
 use majik_license::core::types::subject_enrollment::{
-    SubjectEnrollmentChallengeConsumptionRequest,
-    SubjectEnrollmentChallengeConsumptionResult,
-    SubjectEnrollmentChallengeIssueRequest,
-    SubjectEnrollmentChallengeV1,
+    SubjectEnrollmentChallengeConsumptionRequest, SubjectEnrollmentChallengeConsumptionResult,
+    SubjectEnrollmentChallengeIssueRequest, SubjectEnrollmentChallengeV1,
     SubjectEnrollmentProofInputV1,
 };
 use majik_license::core::types::subject_proof::{
-    SubjectSessionChallengeConsumptionRequest,
-    SubjectSessionChallengeConsumptionResult,
-    SubjectSessionChallengeIssueRequest,
-    SubjectSessionChallengeV1,
+    SubjectSessionChallengeConsumptionRequest, SubjectSessionChallengeConsumptionResult,
+    SubjectSessionChallengeIssueRequest, SubjectSessionChallengeV1,
     SubjectSessionProofStateProvider,
 };
 use majik_license::factory::{LicenseDocumentCodecs, MajikLicenseFactory};
@@ -103,16 +109,15 @@ use majik_license::issuer::{
 };
 use majik_license::protocol::v1::canonical::MJKLIC_V1_SUBJECT_SESSION_DOMAIN;
 use majik_license::subject_enrollment::{
-    create_subject_enrollment_proof_v1,
-    BuildSubjectEnrollmentStatementV1Options, CreateSubjectEnrollmentProofV1Options,
-    EnrollmentProviderError, SubjectEnrollmentSigningProvider, SubjectEnrollmentSigningRequest,
+    create_subject_enrollment_proof_v1, BuildSubjectEnrollmentStatementV1Options,
+    CreateSubjectEnrollmentProofV1Options, EnrollmentProviderError,
+    SubjectEnrollmentSigningProvider, SubjectEnrollmentSigningRequest,
     SubjectEnrollmentStateProvider,
 };
 use majik_license::subject_proof::{
     create_subject_session_proof_v1, issue_subject_session_challenge_v1,
     verify_subject_session_proof_v1, CreateSubjectSessionProofV1Options,
-    SubjectSessionSigningProvider,
-    VerifySubjectSessionProofV1Options,
+    SubjectSessionSigningProvider, VerifySubjectSessionProofV1Options,
 };
 use serde_json::{json, Value};
 use std::error::Error;
@@ -140,7 +145,10 @@ fn create_key(label: &str) -> SharedMajikKey {
 
 fn timestamp_after(value: &str, seconds: i64) -> String {
     let parsed = value.parse::<Timestamp>().unwrap();
-    format!("{:.3}", Timestamp::from_second(parsed.as_second() + seconds).unwrap())
+    format!(
+        "{:.3}",
+        Timestamp::from_second(parsed.as_second() + seconds).unwrap()
+    )
 }
 
 fn provider_error(message: &str) -> Box<dyn Error + Send + Sync> {
@@ -187,7 +195,10 @@ impl SubjectEnrollmentStateProvider for MemoryEnrollmentState {
             issued_at: request.now.clone(),
             expires_at: timestamp_after(&request.now, 180),
         };
-        *self.entry.lock().map_err(|_| provider_error("enrollment state lock poisoned"))? =
+        *self
+            .entry
+            .lock()
+            .map_err(|_| provider_error("enrollment state lock poisoned"))? =
             Some(EnrollmentEntry {
                 request: request.clone(),
                 challenge: challenge.clone(),
@@ -200,7 +211,10 @@ impl SubjectEnrollmentStateProvider for MemoryEnrollmentState {
         &self,
         request: &SubjectEnrollmentChallengeConsumptionRequest,
     ) -> Result<SubjectEnrollmentChallengeConsumptionResult, EnrollmentProviderError> {
-        let mut entry = self.entry.lock().map_err(|_| provider_error("enrollment state lock poisoned"))?;
+        let mut entry = self
+            .entry
+            .lock()
+            .map_err(|_| provider_error("enrollment state lock poisoned"))?;
         let Some(entry) = entry.as_mut() else {
             return Ok(SubjectEnrollmentChallengeConsumptionResult::ChallengeNotFound);
         };
@@ -219,9 +233,11 @@ impl SubjectEnrollmentStateProvider for MemoryEnrollmentState {
         }
         if let Some((digest, consumed_at)) = &entry.consumed {
             if digest == &request.proof_digest {
-                return Ok(SubjectEnrollmentChallengeConsumptionResult::AlreadyConsumed {
-                    consumed_at: consumed_at.clone(),
-                });
+                return Ok(
+                    SubjectEnrollmentChallengeConsumptionResult::AlreadyConsumed {
+                        consumed_at: consumed_at.clone(),
+                    },
+                );
             }
             return Ok(SubjectEnrollmentChallengeConsumptionResult::ReplayDetected);
         }
@@ -254,12 +270,14 @@ impl SubjectSessionProofStateProvider for MemorySessionState {
             issued_at: request.now.clone(),
             expires_at: timestamp_after(&request.now, 120),
         };
-        *self.entry.lock().map_err(|_| provider_error("session state lock poisoned"))? =
-            Some(SessionEntry {
-                request: request.clone(),
-                challenge: challenge.clone(),
-                consumed: None,
-            });
+        *self
+            .entry
+            .lock()
+            .map_err(|_| provider_error("session state lock poisoned"))? = Some(SessionEntry {
+            request: request.clone(),
+            challenge: challenge.clone(),
+            consumed: None,
+        });
         Ok(challenge)
     }
 
@@ -267,7 +285,10 @@ impl SubjectSessionProofStateProvider for MemorySessionState {
         &self,
         request: &SubjectSessionChallengeConsumptionRequest,
     ) -> Result<SubjectSessionChallengeConsumptionResult, Box<dyn Error + Send + Sync>> {
-        let mut entry = self.entry.lock().map_err(|_| provider_error("session state lock poisoned"))?;
+        let mut entry = self
+            .entry
+            .lock()
+            .map_err(|_| provider_error("session state lock poisoned"))?;
         let Some(entry) = entry.as_mut() else {
             return Ok(SubjectSessionChallengeConsumptionResult::ChallengeNotFound);
         };
@@ -306,14 +327,18 @@ impl SubjectEnrollmentSigningProvider for TestSubjectSigner {
         &self,
         request: &SubjectEnrollmentSigningRequest,
     ) -> Result<serde_json::Map<String, Value>, EnrollmentProviderError> {
-        self.adapter.sign_detached(&MajikSignatureDetachedSignRequest {
-            payload: request.payload.clone(),
-            domain: request.domain.to_owned(),
-            required_algorithms: request.required_algorithms.clone(),
-            timestamp: request.timestamp.clone(),
-            valid_until: Some(request.valid_until.clone()),
-            allow_experimental: request.allow_experimental,
-        }).map_err(|error| Box::new(std::io::Error::other(error.to_string())) as EnrollmentProviderError)
+        self.adapter
+            .sign_detached(&MajikSignatureDetachedSignRequest {
+                payload: request.payload.clone(),
+                domain: request.domain.to_owned(),
+                required_algorithms: request.required_algorithms.clone(),
+                timestamp: request.timestamp.clone(),
+                valid_until: Some(request.valid_until.clone()),
+                allow_experimental: request.allow_experimental,
+            })
+            .map_err(|error| {
+                Box::new(std::io::Error::other(error.to_string())) as EnrollmentProviderError
+            })
     }
 }
 
@@ -326,14 +351,18 @@ impl SubjectSessionSigningProvider for TestSubjectSigner {
         valid_until: &str,
         allow_experimental: bool,
     ) -> Result<serde_json::Map<String, Value>, Box<dyn Error + Send + Sync>> {
-        self.adapter.sign_detached(&MajikSignatureDetachedSignRequest {
-            payload: payload.to_vec(),
-            domain: MJKLIC_V1_SUBJECT_SESSION_DOMAIN.to_owned(),
-            required_algorithms: required_algorithms.to_vec(),
-            timestamp: timestamp.to_owned(),
-            valid_until: Some(valid_until.to_owned()),
-            allow_experimental,
-        }).map_err(|error| Box::new(std::io::Error::other(error.to_string())) as Box<dyn Error + Send + Sync>)
+        self.adapter
+            .sign_detached(&MajikSignatureDetachedSignRequest {
+                payload: payload.to_vec(),
+                domain: MJKLIC_V1_SUBJECT_SESSION_DOMAIN.to_owned(),
+                required_algorithms: required_algorithms.to_vec(),
+                timestamp: timestamp.to_owned(),
+                valid_until: Some(valid_until.to_owned()),
+                allow_experimental,
+            })
+            .map_err(|error| {
+                Box::new(std::io::Error::other(error.to_string())) as Box<dyn Error + Send + Sync>
+            })
     }
 }
 
@@ -370,108 +399,138 @@ fn issuer_enrollment_then_session_proof_round_trip_binds_audience_and_consumes_o
         "activationPolicy":{"mode":"none"},
         "subjectProofPolicy":{"mode":"session","maxAgeSeconds":300}
     });
-    let draft=factory.create_draft(&claims).unwrap();
-    let enrollment_state=Arc::new(MemoryEnrollmentState::default());
-    let issuer_signature=Arc::new(MajikSignatureV2Adapter::with_signing_key(
-        issuer_key.clone(),cbor.clone()
+    let draft = factory.create_draft(&claims).unwrap();
+    let enrollment_state = Arc::new(MemoryEnrollmentState::default());
+    let issuer_signature = Arc::new(MajikSignatureV2Adapter::with_signing_key(
+        issuer_key.clone(),
+        cbor.clone(),
     ));
-    let issuer=MajikLicenseIssuerV1Service::new(MajikLicenseIssuerV1ServiceOptions {
-        issuer_id:"publisher.example".to_owned(),
-        issuer_key_id:"issuer-key".to_owned(),
-        signing_key:issuer_key,
-        factory:factory.clone(),
-        cbor:cbor.clone(),
-        signature_adapter:issuer_signature,
-        allow_experimental:false,
-        subject_enrollment_state_provider:Some(enrollment_state.clone()),
-    }).unwrap();
+    let issuer = MajikLicenseIssuerV1Service::new(MajikLicenseIssuerV1ServiceOptions {
+        issuer_id: "publisher.example".to_owned(),
+        issuer_key_id: "issuer-key".to_owned(),
+        signing_key: issuer_key,
+        factory: factory.clone(),
+        cbor: cbor.clone(),
+        signature_adapter: issuer_signature,
+        allow_experimental: false,
+        subject_enrollment_state_provider: Some(enrollment_state.clone()),
+    })
+    .unwrap();
 
-    let enrollment_challenge=issuer.create_subject_enrollment_challenge(
-        &draft,
-        &CreateSubjectEnrollmentChallengeOptions {
-            subject_id:"subject-001".to_owned(),
-            key_fingerprint:binding.fingerprint.clone(),
-            signature_policy:None,
-        },
-    ).unwrap();
-    let required_algorithms=algorithms();
-    let enrollment_proved_at=format!("{:.3}",Timestamp::now());
-    let enrollment_signer=TestSubjectSigner {
-        adapter:MajikSignatureV2Adapter::with_signing_key(subject_key.clone(),cbor.clone()),
-    };
-    let enrollment_proof=create_subject_enrollment_proof_v1(
-        &CreateSubjectEnrollmentProofV1Options {
-            statement:BuildSubjectEnrollmentStatementV1Options {
-                payload:draft.payload(),
-                challenge:&enrollment_challenge,
-                subject_id:"subject-001",
-                key_binding:&binding,
-                required_algorithms:&required_algorithms,
-                proved_at:&enrollment_proved_at,
-                cbor:cbor.as_ref(),
-                limits:factory.limits(),
+    let enrollment_challenge = issuer
+        .create_subject_enrollment_challenge(
+            &draft,
+            &CreateSubjectEnrollmentChallengeOptions {
+                subject_id: "subject-001".to_owned(),
+                key_fingerprint: binding.fingerprint.clone(),
+                signature_policy: None,
             },
-            signing_provider:&enrollment_signer,
-            allow_experimental:false,
-        },
-    ).unwrap();
-    let license=issuer.issue(
-        &draft,
-        &IssueOptions {
-            signature_policy:None,
-            subject_enrollment_proofs:vec![SubjectEnrollmentProofInputV1 {
-                subject_id:"subject-001".to_owned(),
-                key_fingerprint:binding.fingerprint.clone(),
-                proof:enrollment_proof,
-            }],
-        },
-    ).unwrap();
-    assert!(license.is_finalized());
-    assert!(license.payload().subjects[0].key_bindings.as_ref().unwrap()[0]
-        .enrollment_proof_id.is_some());
-
-    let session_state=MemorySessionState::default();
-    let session_challenge_now=format!("{:.3}",Timestamp::now());
-    let challenge=issue_subject_session_challenge_v1(
-        &license,&factory,cbor.as_ref(),&session_state,
-        "subject-001","com.example.application",&session_challenge_now,
-    ).unwrap();
-    let session_proved_at=format!("{:.3}",Timestamp::now());
-    let signer=TestSubjectSigner {
-        adapter:MajikSignatureV2Adapter::with_signing_key(subject_key.clone(),cbor.clone()),
+        )
+        .unwrap();
+    let required_algorithms = algorithms();
+    let enrollment_proved_at = format!("{:.3}", Timestamp::now());
+    let enrollment_signer = TestSubjectSigner {
+        adapter: MajikSignatureV2Adapter::with_signing_key(subject_key.clone(), cbor.clone()),
     };
-    let proof=create_subject_session_proof_v1(&CreateSubjectSessionProofV1Options {
-        license:&license,
-        factory:&factory,
-        cbor:cbor.as_ref(),
-        challenge:&challenge,
-        subject_id:"subject-001",
-        audience:"com.example.application",
-        proved_at:&session_proved_at,
-        signer:&signer,
-        allow_experimental:false,
-    }).unwrap();
-    let signature=MajikSignatureV2Adapter::with_signing_key(subject_key,cbor.clone());
-    let verification=VerifySubjectSessionProofV1Options {
-        license:&license,
-        factory:&factory,
-        cbor:cbor.as_ref(),
-        signature:&signature,
-        state:&session_state,
-        proof:&proof,
-        subject_id:"subject-001",
-        audience:"com.attacker.application",
-        now:&session_proved_at,
-        allow_experimental:false,
+    let enrollment_proof =
+        create_subject_enrollment_proof_v1(&CreateSubjectEnrollmentProofV1Options {
+            statement: BuildSubjectEnrollmentStatementV1Options {
+                payload: draft.payload(),
+                challenge: &enrollment_challenge,
+                subject_id: "subject-001",
+                key_binding: &binding,
+                required_algorithms: &required_algorithms,
+                proved_at: &enrollment_proved_at,
+                cbor: cbor.as_ref(),
+                limits: factory.limits(),
+            },
+            signing_provider: &enrollment_signer,
+            allow_experimental: false,
+        })
+        .unwrap();
+    let license = issuer
+        .issue(
+            &draft,
+            &IssueOptions {
+                signature_policy: None,
+                subject_enrollment_proofs: vec![SubjectEnrollmentProofInputV1 {
+                    subject_id: "subject-001".to_owned(),
+                    key_fingerprint: binding.fingerprint.clone(),
+                    proof: enrollment_proof,
+                }],
+            },
+        )
+        .unwrap();
+    assert!(license.is_finalized());
+    assert!(
+        license.payload().subjects[0].key_bindings.as_ref().unwrap()[0]
+            .enrollment_proof_id
+            .is_some()
+    );
+
+    let session_state = MemorySessionState::default();
+    let session_challenge_now = format!("{:.3}", Timestamp::now());
+    let challenge = issue_subject_session_challenge_v1(
+        &license,
+        &factory,
+        cbor.as_ref(),
+        &session_state,
+        "subject-001",
+        "com.example.application",
+        &session_challenge_now,
+    )
+    .unwrap();
+    let session_proved_at = format!("{:.3}", Timestamp::now());
+    let signer = TestSubjectSigner {
+        adapter: MajikSignatureV2Adapter::with_signing_key(subject_key.clone(), cbor.clone()),
+    };
+    let proof = create_subject_session_proof_v1(&CreateSubjectSessionProofV1Options {
+        license: &license,
+        factory: &factory,
+        cbor: cbor.as_ref(),
+        challenge: &challenge,
+        subject_id: "subject-001",
+        audience: "com.example.application",
+        proved_at: &session_proved_at,
+        signer: &signer,
+        allow_experimental: false,
+    })
+    .unwrap();
+    let signature = MajikSignatureV2Adapter::with_signing_key(subject_key, cbor.clone());
+    let verification = VerifySubjectSessionProofV1Options {
+        license: &license,
+        factory: &factory,
+        cbor: cbor.as_ref(),
+        signature: &signature,
+        state: &session_state,
+        proof: &proof,
+        subject_id: "subject-001",
+        audience: "com.attacker.application",
+        now: &session_proved_at,
+        allow_experimental: false,
     };
     assert!(verify_subject_session_proof_v1(&verification).is_err());
-    assert!(session_state.entry.lock().unwrap().as_ref().unwrap().consumed.is_none());
+    assert!(session_state
+        .entry
+        .lock()
+        .unwrap()
+        .as_ref()
+        .unwrap()
+        .consumed
+        .is_none());
 
-    let verification=VerifySubjectSessionProofV1Options {
-        audience:"com.example.application",
+    let verification = VerifySubjectSessionProofV1Options {
+        audience: "com.example.application",
         ..verification
     };
     verify_subject_session_proof_v1(&verification).unwrap();
-    assert!(session_state.entry.lock().unwrap().as_ref().unwrap().consumed.is_some());
+    assert!(session_state
+        .entry
+        .lock()
+        .unwrap()
+        .as_ref()
+        .unwrap()
+        .consumed
+        .is_some());
     verify_subject_session_proof_v1(&verification).unwrap();
 }

@@ -4,18 +4,18 @@
 //! finalized license. It does not replace Phase 8's complete license verifier,
 //! issuer trust evaluation, revocation, or entitlement evaluation.
 
+use crate::adapters::majik_signature::MajikSignatureAdapter;
 use crate::core::cbor::DeterministicCborCodec;
-use crate::core::errors::{MajikLicenseConfigurationError, MajikLicenseInputError, MajikLicensePolicyError};
+use crate::core::errors::{
+    MajikLicenseConfigurationError, MajikLicenseInputError, MajikLicensePolicyError,
+};
 use crate::core::model::MajikLicense;
+use crate::core::types::acceptance::SubjectProofPolicy;
+use crate::core::types::device::DeviceBindingPolicy;
 use crate::core::types::device::{
     DeviceKeyRegistryProvider, DeviceProofStateProvider, DeviceProofV1, RequiredProofChallengesV1,
 };
-use crate::core::types::subject_proof::{
-    SubjectSessionProofStateProvider, SubjectSessionProofV1,
-};
-use crate::core::types::acceptance::SubjectProofPolicy;
-use crate::core::types::device::DeviceBindingPolicy;
-use crate::adapters::majik_signature::MajikSignatureAdapter;
+use crate::core::types::subject_proof::{SubjectSessionProofStateProvider, SubjectSessionProofV1};
 use crate::device::{
     issue_device_proof_challenge_for_combined_v1, issue_device_proof_challenge_v1,
     verify_device_proof_v1, DeviceProofServiceOptions, VerifyDeviceProofV1Options,
@@ -66,10 +66,16 @@ pub fn create_required_proof_challenges_v1(
     now: &str,
 ) -> LifecycleResult<RequiredProofChallengesV1> {
     if !license.is_finalized() {
-        return Err(MajikLicensePolicyError::new("A finalized license is required to prepare proof challenges").into());
+        return Err(MajikLicensePolicyError::new(
+            "A finalized license is required to prepare proof challenges",
+        )
+        .into());
     }
     if subject_id.trim().is_empty() || audience.trim().is_empty() {
-        return Err(MajikLicenseInputError::new("Proof challenge preparation requires a subject and audience").into());
+        return Err(MajikLicenseInputError::new(
+            "Proof challenge preparation requires a subject and audience",
+        )
+        .into());
     }
     let needs_session = matches!(
         license.payload().subject_proof_policy.as_ref(),
@@ -80,19 +86,36 @@ pub fn create_required_proof_challenges_v1(
         Some(DeviceBindingPolicy::RegisteredKey { .. })
     );
     if !needs_session && !needs_device {
-        return Err(MajikLicensePolicyError::new("The signed license does not require an online subject or device proof").into());
+        return Err(MajikLicensePolicyError::new(
+            "The signed license does not require an online subject or device proof",
+        )
+        .into());
     }
     let subject_session_challenge = if needs_session {
         let state = options.subject_session_state.ok_or_else(|| {
-            MajikLicenseConfigurationError::new("A durable subject-session challenge provider is required")
+            MajikLicenseConfigurationError::new(
+                "A durable subject-session challenge provider is required",
+            )
         })?;
         Some(if needs_device {
             issue_subject_session_challenge_for_combined_v1(
-                license, options.factory, options.cbor, state, subject_id, audience, now,
+                license,
+                options.factory,
+                options.cbor,
+                state,
+                subject_id,
+                audience,
+                now,
             )?
         } else {
             issue_subject_session_challenge_v1(
-                license, options.factory, options.cbor, state, subject_id, audience, now,
+                license,
+                options.factory,
+                options.cbor,
+                state,
+                subject_id,
+                audience,
+                now,
             )?
         })
     } else {
@@ -119,11 +142,21 @@ pub fn create_required_proof_challenges_v1(
         };
         Some(if needs_session {
             issue_device_proof_challenge_for_combined_v1(
-                &service, license, subject_id, audience, fingerprint, now,
+                &service,
+                license,
+                subject_id,
+                audience,
+                fingerprint,
+                now,
             )?
         } else {
             issue_device_proof_challenge_v1(
-                &service, license, subject_id, audience, fingerprint, now,
+                &service,
+                license,
+                subject_id,
+                audience,
+                fingerprint,
+                now,
             )?
         })
     } else {
@@ -146,7 +179,10 @@ pub fn verify_required_proofs_v1(
     now: &str,
 ) -> LifecycleResult<()> {
     if !license.is_finalized() {
-        return Err(MajikLicensePolicyError::new("A finalized license is required for proof verification").into());
+        return Err(MajikLicensePolicyError::new(
+            "A finalized license is required for proof verification",
+        )
+        .into());
     }
     let needs_session = matches!(
         license.payload().subject_proof_policy.as_ref(),
@@ -161,7 +197,9 @@ pub fn verify_required_proofs_v1(
             MajikLicensePolicyError::new("The license requires a subject-session proof")
         })?;
         let state = options.subject_session_state.ok_or_else(|| {
-            MajikLicenseConfigurationError::new("A durable subject-session challenge provider is required")
+            MajikLicenseConfigurationError::new(
+                "A durable subject-session challenge provider is required",
+            )
         })?;
         verify_subject_session_proof_v1(&VerifySubjectSessionProofV1Options {
             license,
@@ -176,7 +214,10 @@ pub fn verify_required_proofs_v1(
             allow_experimental: options.allow_experimental,
         })?;
     } else if evidence.subject_session_proof.is_some() {
-        return Err(MajikLicenseInputError::new("A subject-session proof was supplied but is not required by the signed license").into());
+        return Err(MajikLicenseInputError::new(
+            "A subject-session proof was supplied but is not required by the signed license",
+        )
+        .into());
     }
 
     if needs_device {
@@ -184,7 +225,9 @@ pub fn verify_required_proofs_v1(
             MajikLicensePolicyError::new("The license requires a registered-device proof")
         })?;
         let fingerprint = device_key_fingerprint.ok_or_else(|| {
-            MajikLicenseInputError::new("Device proof verification requires the authenticated current device fingerprint")
+            MajikLicenseInputError::new(
+                "Device proof verification requires the authenticated current device fingerprint",
+            )
         })?;
         let registry = options.device_registry.ok_or_else(|| {
             MajikLicenseConfigurationError::new("A trusted registered-device registry is required")
@@ -211,7 +254,10 @@ pub fn verify_required_proofs_v1(
             },
         )?;
     } else if evidence.device_proof.is_some() {
-        return Err(MajikLicenseInputError::new("A device proof was supplied but is not required by the signed license").into());
+        return Err(MajikLicenseInputError::new(
+            "A device proof was supplied but is not required by the signed license",
+        )
+        .into());
     }
     Ok(())
 }

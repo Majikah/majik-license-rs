@@ -37,15 +37,22 @@ fn statement() -> ActivationRecipientKeyProofStatementV1 {
         container_version: 1,
         purpose: "enroll-recipient-key-at-activation".to_owned(),
         license_id: "license-001".to_owned(),
-        finalized_license_digest: LicenseDigest { algorithm: "sha-256".to_owned(), value: "01".repeat(32) },
-        issuer_id: "publisher.example".to_owned(),
-        activation_authority: majik_license::core::types::activation::ActivationAuthorityDescriptor {
-            authority_id: "activation.example".to_owned(),
-            key_id: "activation-key".to_owned(),
+        finalized_license_digest: LicenseDigest {
+            algorithm: "sha-256".to_owned(),
+            value: "01".repeat(32),
         },
+        issuer_id: "publisher.example".to_owned(),
+        activation_authority:
+            majik_license::core::types::activation::ActivationAuthorityDescriptor {
+                authority_id: "activation.example".to_owned(),
+                key_id: "activation-key".to_owned(),
+            },
         subject_id: "subject-001".to_owned(),
         recipient_key_fingerprint: "recipient-fingerprint".to_owned(),
-        recipient_key_binding_digest: LicenseDigest { algorithm: "sha-256".to_owned(), value: "02".repeat(32) },
+        recipient_key_binding_digest: LicenseDigest {
+            algorithm: "sha-256".to_owned(),
+            value: "02".repeat(32),
+        },
         required_algorithms: vec!["classic:ed25519".to_owned()],
         challenge_id: "challenge-001".to_owned(),
         nonce: vec![11; 32],
@@ -59,13 +66,19 @@ fn statement() -> ActivationRecipientKeyProofStatementV1 {
 fn activation_recipient_key_set_digest_is_order_independent() {
     let codec = CborV1Codec::new();
     let first = compute_activation_recipient_key_binding_digest_v1(
-        &binding(), &codec, DEFAULT_LICENSE_LIMITS,
-    ).unwrap();
+        &binding(),
+        &codec,
+        DEFAULT_LICENSE_LIMITS,
+    )
+    .unwrap();
     let mut reversed = binding();
     reversed.keys.reverse();
     let second = compute_activation_recipient_key_binding_digest_v1(
-        &reversed, &codec, DEFAULT_LICENSE_LIMITS,
-    ).unwrap();
+        &reversed,
+        &codec,
+        DEFAULT_LICENSE_LIMITS,
+    )
+    .unwrap();
     assert_eq!(first, second);
 }
 
@@ -73,13 +86,19 @@ fn activation_recipient_key_set_digest_is_order_independent() {
 fn activation_recipient_key_set_digest_changes_when_a_public_key_changes() {
     let codec = CborV1Codec::new();
     let first = compute_activation_recipient_key_binding_digest_v1(
-        &binding(), &codec, DEFAULT_LICENSE_LIMITS,
-    ).unwrap();
+        &binding(),
+        &codec,
+        DEFAULT_LICENSE_LIMITS,
+    )
+    .unwrap();
     let mut changed = binding();
     changed.keys[0].public_key = "YWJk".to_owned();
     let second = compute_activation_recipient_key_binding_digest_v1(
-        &changed, &codec, DEFAULT_LICENSE_LIMITS,
-    ).unwrap();
+        &changed,
+        &codec,
+        DEFAULT_LICENSE_LIMITS,
+    )
+    .unwrap();
     assert_ne!(first, second);
 }
 
@@ -88,14 +107,22 @@ fn activation_enrollment_nonce_is_encoded_as_a_cbor_byte_string() {
     use ciborium::value::Value as CborValue;
     let codec = CborV1Codec::new();
     let bytes = encode_activation_recipient_key_proof_statement_v1(
-        &statement(), &codec, DEFAULT_LICENSE_LIMITS,
-    ).unwrap();
+        &statement(),
+        &codec,
+        DEFAULT_LICENSE_LIMITS,
+    )
+    .unwrap();
     let decoded: CborValue = ciborium::de::from_reader(bytes.as_slice()).unwrap();
-    let CborValue::Map(entries) = decoded else { panic!("expected map") };
-    let nonce = entries.iter().find_map(|(key, value)| match key {
-        CborValue::Text(key) if key == "nonce" => Some(value),
-        _ => None,
-    }).unwrap();
+    let CborValue::Map(entries) = decoded else {
+        panic!("expected map")
+    };
+    let nonce = entries
+        .iter()
+        .find_map(|(key, value)| match key {
+            CborValue::Text(key) if key == "nonce" => Some(value),
+            _ => None,
+        })
+        .unwrap();
     assert_eq!(nonce, &CborValue::Bytes(vec![11; 32]));
 }
 
@@ -106,6 +133,9 @@ fn activation_key_binding_rejects_duplicate_or_noncanonical_descriptors() {
     invalid.keys[1].algorithm_id = invalid.keys[0].algorithm_id.clone();
     invalid.keys[1].key_id = invalid.keys[0].key_id.clone();
     assert!(compute_activation_recipient_key_binding_digest_v1(
-        &invalid, &codec, DEFAULT_LICENSE_LIMITS,
-    ).is_err());
+        &invalid,
+        &codec,
+        DEFAULT_LICENSE_LIMITS,
+    )
+    .is_err());
 }

@@ -5,25 +5,21 @@
 //! the caller has independently verified issuer trust and finalization.
 
 use crate::adapters::majik_signature::{
-    to_cbor_value, ExternalCborValue, MajikSignatureAdapter,
-    MajikSignatureDetachedVerifyRequest, ResolveSignatureAlgorithmsRequest,
+    to_cbor_value, ExternalCborValue, MajikSignatureAdapter, MajikSignatureDetachedVerifyRequest,
+    ResolveSignatureAlgorithmsRequest,
 };
 use crate::core::cbor::{DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
 use crate::core::errors::{
-    MajikLicenseAuthorizationError, MajikLicenseConfigurationError,
-    MajikLicenseInputError, MajikLicensePolicyError,
+    MajikLicenseAuthorizationError, MajikLicenseConfigurationError, MajikLicenseInputError,
+    MajikLicensePolicyError,
 };
 use crate::core::limits::LicenseLimits;
 use crate::core::model::MajikLicense;
 use crate::core::types::key::{PublicKeyEncoding, SignerDescriptor};
 pub use crate::core::types::subject_proof::{
-    SubjectSessionChallengeConsumptionRequest,
-    SubjectSessionChallengeConsumptionResult,
-    SubjectSessionChallengeIssueRequest,
-    SubjectSessionChallengeV1,
-    SubjectSessionProofStateProvider,
-    SubjectSessionProofStatementV1,
-    SubjectSessionProofV1,
+    SubjectSessionChallengeConsumptionRequest, SubjectSessionChallengeConsumptionResult,
+    SubjectSessionChallengeIssueRequest, SubjectSessionChallengeV1,
+    SubjectSessionProofStateProvider, SubjectSessionProofStatementV1, SubjectSessionProofV1,
 };
 use crate::core::utils::digests::sha256_digest;
 use crate::core::validation::guards::require_canonical_timestamp;
@@ -69,9 +65,9 @@ fn time(value: &str, field: &str) -> LifecycleResult<Timestamp> {
     let json = Value::String(value.to_owned());
     require_canonical_timestamp(&json, field)
         .map_err(|error| MajikLicenseLifecycleError::Validation(error.into()))?;
-    value.parse::<Timestamp>().map_err(|error| {
-        MajikLicenseInputError::new(format!("{field} is invalid: {error}")).into()
-    })
+    value
+        .parse::<Timestamp>()
+        .map_err(|error| MajikLicenseInputError::new(format!("{field} is invalid: {error}")).into())
 }
 
 fn json_to_external(value: &Value) -> LifecycleResult<ExternalCborValue> {
@@ -83,44 +79,75 @@ fn json_to_external(value: &Value) -> LifecycleResult<ExternalCborValue> {
             if let Some(value) = number.as_i64() {
                 Ok(ExternalCborValue::Integer(value))
             } else if let Some(value) = number.as_u64() {
-                Ok(ExternalCborValue::Integer(i64::try_from(value).map_err(|_| {
-                    MajikLicenseInputError::new("Proof statement integer is outside the supported range")
-                })?))
+                Ok(ExternalCborValue::Integer(i64::try_from(value).map_err(
+                    |_| {
+                        MajikLicenseInputError::new(
+                            "Proof statement integer is outside the supported range",
+                        )
+                    },
+                )?))
             } else {
-                Err(MajikLicenseInputError::new("Proof statements permit safe integers only").into())
+                Err(
+                    MajikLicenseInputError::new("Proof statements permit safe integers only")
+                        .into(),
+                )
             }
         }
-        Value::Array(values) => values.iter().map(json_to_external)
-            .collect::<LifecycleResult<Vec<_>>>().map(ExternalCborValue::Array),
-        Value::Object(values) => values.iter()
-            .map(|(key, value)| Ok((ExternalCborValue::Text(key.clone()), json_to_external(value)?)))
-            .collect::<LifecycleResult<Vec<_>>>().map(ExternalCborValue::Map),
+        Value::Array(values) => values
+            .iter()
+            .map(json_to_external)
+            .collect::<LifecycleResult<Vec<_>>>()
+            .map(ExternalCborValue::Array),
+        Value::Object(values) => values
+            .iter()
+            .map(|(key, value)| {
+                Ok((
+                    ExternalCborValue::Text(key.clone()),
+                    json_to_external(value)?,
+                ))
+            })
+            .collect::<LifecycleResult<Vec<_>>>()
+            .map(ExternalCborValue::Map),
     }
 }
 
 fn signature_envelope(license: &MajikLicense) -> LifecycleResult<MajikSignatureEnvelopeV2> {
-    let value = serde_json::to_value(&license.document().proofs.signature_envelope)
-        .map_err(|error| MajikLicenseInputError::new(format!("Unable to serialize signature envelope: {error}")))?;
-    let json: MultiSigEnvelopeV2JSON = serde_json::from_value(value)
-        .map_err(|error| MajikLicenseInputError::new(format!("Invalid Majik Signature V2 envelope: {error}")))?;
-    MajikSignatureEnvelopeV2::from_json(json)
-        .map_err(|error| MajikLicenseInputError::new(format!("Invalid Majik Signature V2 envelope: {error}")).into())
+    let value =
+        serde_json::to_value(&license.document().proofs.signature_envelope).map_err(|error| {
+            MajikLicenseInputError::new(format!("Unable to serialize signature envelope: {error}"))
+        })?;
+    let json: MultiSigEnvelopeV2JSON = serde_json::from_value(value).map_err(|error| {
+        MajikLicenseInputError::new(format!("Invalid Majik Signature V2 envelope: {error}"))
+    })?;
+    MajikSignatureEnvelopeV2::from_json(json).map_err(|error| {
+        MajikLicenseInputError::new(format!("Invalid Majik Signature V2 envelope: {error}")).into()
+    })
 }
 
 fn issuer_algorithms(license: &MajikLicense) -> LifecycleResult<Vec<String>> {
     let envelope = signature_envelope(license)?;
-    let records = envelope.signatures().iter()
+    let records = envelope
+        .signatures()
+        .iter()
         .filter(|record| record.signer_id() == license.payload().issuer.signer_id)
         .collect::<Vec<&MajikSignatureRecordV2>>();
     if records.len() != 1 {
         return Err(MajikLicensePolicyError::new(
             "Finalized license must contain exactly one issuer signature record",
-        ).into());
+        )
+        .into());
     }
     let algorithms = records[0].algorithms();
     let mut seen = HashSet::with_capacity(algorithms.len());
-    if algorithms.is_empty() || algorithms.iter().any(|item| item.trim().is_empty() || !seen.insert(item)) {
-        return Err(MajikLicensePolicyError::new("Issuer algorithm set must be unique and non-empty").into());
+    if algorithms.is_empty()
+        || algorithms
+            .iter()
+            .any(|item| item.trim().is_empty() || !seen.insert(item))
+    {
+        return Err(MajikLicensePolicyError::new(
+            "Issuer algorithm set must be unique and non-empty",
+        )
+        .into());
     }
     Ok(algorithms)
 }
@@ -130,7 +157,8 @@ fn canonical_payload_bytes(
     cbor: &dyn DeterministicCborCodec,
 ) -> LifecycleResult<Vec<u8>> {
     let wire = MajikLicenseV1WireMapper::new().payload_to_wire(license.payload())?;
-    cbor.encode(&wire, MJKLIC_V1_CBOR_OPTIONS).map_err(Into::into)
+    cbor.encode(&wire, MJKLIC_V1_CBOR_OPTIONS)
+        .map_err(Into::into)
 }
 
 fn signer_from_binding(
@@ -138,8 +166,15 @@ fn signer_from_binding(
     keys: &[crate::core::types::key::PublicKeyDescriptor],
     algorithms: &[String],
 ) -> LifecycleResult<SignerDescriptor> {
-    if fingerprint.trim().is_empty() || fingerprint.len() > 256 || keys.len() != algorithms.len() || keys.is_empty() {
-        return Err(MajikLicensePolicyError::new("Subject key binding does not match the required algorithm set").into());
+    if fingerprint.trim().is_empty()
+        || fingerprint.len() > 256
+        || keys.len() != algorithms.len()
+        || keys.is_empty()
+    {
+        return Err(MajikLicensePolicyError::new(
+            "Subject key binding does not match the required algorithm set",
+        )
+        .into());
     }
     let mut descriptors = keys.to_vec();
     descriptors.sort_by(|left, right| left.algorithm_id.cmp(&right.algorithm_id));
@@ -152,15 +187,27 @@ fn signer_from_binding(
             || descriptor.encoding != PublicKeyEncoding::Base64Url
             || !seen.insert(descriptor.algorithm_id.as_str())
         {
-            return Err(MajikLicensePolicyError::new("Subject key binding has a duplicate, unsupported, or mismatched key descriptor").into());
+            return Err(MajikLicensePolicyError::new(
+                "Subject key binding has a duplicate, unsupported, or mismatched key descriptor",
+            )
+            .into());
         }
-        let decoded = URL_SAFE_NO_PAD.decode(descriptor.public_key.as_bytes())
-            .map_err(|_| MajikLicenseInputError::new("Subject public key is not canonical Base64url"))?;
+        let decoded = URL_SAFE_NO_PAD
+            .decode(descriptor.public_key.as_bytes())
+            .map_err(|_| {
+                MajikLicenseInputError::new("Subject public key is not canonical Base64url")
+            })?;
         if URL_SAFE_NO_PAD.encode(&decoded) != descriptor.public_key {
-            return Err(MajikLicenseInputError::new("Subject public key is not canonical unpadded Base64url").into());
+            return Err(MajikLicenseInputError::new(
+                "Subject public key is not canonical unpadded Base64url",
+            )
+            .into());
         }
     }
-    Ok(SignerDescriptor { signer_id: fingerprint.to_owned(), keys: descriptors })
+    Ok(SignerDescriptor {
+        signer_id: fingerprint.to_owned(),
+        keys: descriptors,
+    })
 }
 
 fn validate_challenge(
@@ -169,22 +216,46 @@ fn validate_challenge(
     license: &MajikLicense,
     maximum_age_seconds: u64,
 ) -> LifecycleResult<()> {
-    if challenge.challenge_id.trim().is_empty() || challenge.challenge_id.len() > 256 || challenge.nonce.len() != 32 {
-        return Err(MajikLicenseInputError::new("Subject-session challenge ID or nonce is malformed").into());
+    if challenge.challenge_id.trim().is_empty()
+        || challenge.challenge_id.len() > 256
+        || challenge.nonce.len() != 32
+    {
+        return Err(MajikLicenseInputError::new(
+            "Subject-session challenge ID or nonce is malformed",
+        )
+        .into());
     }
     let issued = time(&challenge.issued_at, "subjectSessionChallenge.issuedAt")?;
     let expires = time(&challenge.expires_at, "subjectSessionChallenge.expiresAt")?;
     let current = time(now, "subjectSessionChallenge.now")?;
-    let issued_license = time(&license.payload().validity.issued_at, "license.validity.issuedAt")?;
+    let issued_license = time(
+        &license.payload().validity.issued_at,
+        "license.validity.issuedAt",
+    )?;
     let not_before = time(
-        license.payload().validity.not_before.as_deref().unwrap_or(&license.payload().validity.issued_at),
+        license
+            .payload()
+            .validity
+            .not_before
+            .as_deref()
+            .unwrap_or(&license.payload().validity.issued_at),
         "license.validity.notBefore",
     )?;
-    let license_expiry = license.payload().validity.expires_at.as_deref()
-        .map(|value| time(value, "license.validity.expiresAt")).transpose()?;
+    let license_expiry = license
+        .payload()
+        .validity
+        .expires_at
+        .as_deref()
+        .map(|value| time(value, "license.validity.expiresAt"))
+        .transpose()?;
     let age = expires.as_millisecond() - issued.as_millisecond();
-    if expires <= issued || age <= 0 || age > (maximum_age_seconds as i64) * 1_000
-        || issued < issued_license || issued < not_before || issued > current || expires <= current
+    if expires <= issued
+        || age <= 0
+        || age > (maximum_age_seconds as i64) * 1_000
+        || issued < issued_license
+        || issued < not_before
+        || issued > current
+        || expires <= current
         || license_expiry.is_some_and(|expiry| expires > expiry)
     {
         return Err(MajikLicensePolicyError::new("Subject-session challenge is outside the signed challenge and license validity windows").into());
@@ -202,30 +273,55 @@ fn build_statement(
     proved_at: &str,
 ) -> LifecycleResult<SubjectSessionProofStatementV1> {
     if !license.is_finalized() {
-        return Err(MajikLicensePolicyError::new("A finalized license is required for a subject-session proof").into());
+        return Err(MajikLicensePolicyError::new(
+            "A finalized license is required for a subject-session proof",
+        )
+        .into());
     }
     if subject_id.trim().is_empty() || audience.trim().is_empty() {
         return Err(MajikLicenseInputError::new("Subject ID and audience are required").into());
     }
     let maximum_age = match license.payload().subject_proof_policy.as_ref() {
-        Some(crate::core::types::acceptance::SubjectProofPolicy::Session { max_age_seconds }) => *max_age_seconds,
-        _ => return Err(MajikLicensePolicyError::new("The signed license does not require subject-session proof").into()),
+        Some(crate::core::types::acceptance::SubjectProofPolicy::Session { max_age_seconds }) => {
+            *max_age_seconds
+        }
+        _ => {
+            return Err(MajikLicensePolicyError::new(
+                "The signed license does not require subject-session proof",
+            )
+            .into())
+        }
     };
-    let subject = license.payload().subjects.iter().find(|item| item.subject_id == subject_id)
+    let subject = license
+        .payload()
+        .subjects
+        .iter()
+        .find(|item| item.subject_id == subject_id)
         .ok_or_else(|| MajikLicensePolicyError::new("Subject is not licensed by this document"))?;
-    if !license.payload().audience.iter().any(|item| item == audience) {
+    if !license
+        .payload()
+        .audience
+        .iter()
+        .any(|item| item == audience)
+    {
         return Err(MajikLicensePolicyError::new("Audience is not granted by this license").into());
     }
     let bindings = subject.key_bindings.as_deref().unwrap_or_default();
     if bindings.len() != 1 {
-        return Err(MajikLicensePolicyError::new("Session proof requires exactly one issuer-authenticated subject key binding").into());
+        return Err(MajikLicensePolicyError::new(
+            "Session proof requires exactly one issuer-authenticated subject key binding",
+        )
+        .into());
     }
     let issued = time(&challenge.issued_at, "subjectSessionChallenge.issuedAt")?;
     let expires = time(&challenge.expires_at, "subjectSessionChallenge.expiresAt")?;
     let proved = time(proved_at, "subjectSessionProof.provedAt")?;
     validate_challenge(challenge, &challenge.issued_at, license, maximum_age)?;
     if proved < issued || proved >= expires {
-        return Err(MajikLicensePolicyError::new("Subject-session proof timestamp is outside the challenge window").into());
+        return Err(MajikLicensePolicyError::new(
+            "Subject-session proof timestamp is outside the challenge window",
+        )
+        .into());
     }
     let algorithms = issuer_algorithms(license)?;
     let payload_bytes = canonical_payload_bytes(license, cbor)?;
@@ -258,24 +354,37 @@ pub fn encode_subject_session_proof_statement_v1(
     cbor: &dyn DeterministicCborCodec,
     limits: LicenseLimits,
 ) -> LifecycleResult<Vec<u8>> {
-    if statement.protocol_version != 1 || statement.payload_schema_version != 1
-        || statement.container_version != 1 || statement.purpose != "prove-license-session"
+    if statement.protocol_version != 1
+        || statement.payload_schema_version != 1
+        || statement.container_version != 1
+        || statement.purpose != "prove-license-session"
         || statement.nonce.len() != 32
     {
-        return Err(MajikLicenseInputError::new("Subject-session statement must identify MJKLIC V1 and contain a 32-byte nonce").into());
+        return Err(MajikLicenseInputError::new(
+            "Subject-session statement must identify MJKLIC V1 and contain a 32-byte nonce",
+        )
+        .into());
     }
-    let json = serde_json::to_value(statement)
-        .map_err(|error| MajikLicenseInputError::new(format!("Unable to serialize session statement: {error}")))?;
+    let json = serde_json::to_value(statement).map_err(|error| {
+        MajikLicenseInputError::new(format!("Unable to serialize session statement: {error}"))
+    })?;
     let mut external = json_to_external(&json)?;
     let ExternalCborValue::Map(entries) = &mut external else {
-        return Err(MajikLicenseInputError::new("Subject-session statement must encode as a map").into());
+        return Err(
+            MajikLicenseInputError::new("Subject-session statement must encode as a map").into(),
+        );
     };
-    let nonce = entries.iter_mut().find_map(|(key, value)| match key {
-        ExternalCborValue::Text(name) if name == "nonce" => Some(value), _ => None,
-    }).ok_or_else(|| MajikLicenseInputError::new("Subject-session statement nonce is missing"))?;
+    let nonce = entries
+        .iter_mut()
+        .find_map(|(key, value)| match key {
+            ExternalCborValue::Text(name) if name == "nonce" => Some(value),
+            _ => None,
+        })
+        .ok_or_else(|| MajikLicenseInputError::new("Subject-session statement nonce is missing"))?;
     *nonce = ExternalCborValue::Bytes(statement.nonce.clone());
     let value = to_cbor_value(&external, limits)?;
-    cbor.encode(&value, MJKLIC_V1_CBOR_OPTIONS).map_err(Into::into)
+    cbor.encode(&value, MJKLIC_V1_CBOR_OPTIONS)
+        .map_err(Into::into)
 }
 
 /// Internal parameters for issuing a context-bound subject-session challenge.
@@ -302,22 +411,58 @@ fn issue_subject_session_challenge_inner(
     let audience = options.audience;
     let now = options.now;
     if !license.is_finalized() {
-        return Err(MajikLicensePolicyError::new("A finalized license is required to issue a session challenge").into());
+        return Err(MajikLicensePolicyError::new(
+            "A finalized license is required to issue a session challenge",
+        )
+        .into());
     }
     let max_age_seconds = match license.payload().subject_proof_policy.as_ref() {
-        Some(crate::core::types::acceptance::SubjectProofPolicy::Session { max_age_seconds }) => *max_age_seconds,
-        _ => return Err(MajikLicensePolicyError::new("Subject-session proof is not required by this license").into()),
+        Some(crate::core::types::acceptance::SubjectProofPolicy::Session { max_age_seconds }) => {
+            *max_age_seconds
+        }
+        _ => {
+            return Err(MajikLicensePolicyError::new(
+                "Subject-session proof is not required by this license",
+            )
+            .into())
+        }
     };
-    if !options.allow_compound && license.payload().device_binding_policy.as_ref().is_some_and(|policy| matches!(policy, crate::core::types::device::DeviceBindingPolicy::RegisteredKey { .. })) {
-        return Err(MajikLicensePolicyError::new("This license also requires device proof; prepare both proof challenges together").into());
+    if !options.allow_compound
+        && license
+            .payload()
+            .device_binding_policy
+            .as_ref()
+            .is_some_and(|policy| {
+                matches!(
+                    policy,
+                    crate::core::types::device::DeviceBindingPolicy::RegisteredKey { .. }
+                )
+            })
+    {
+        return Err(MajikLicensePolicyError::new(
+            "This license also requires device proof; prepare both proof challenges together",
+        )
+        .into());
     }
-    let subject = license.payload().subjects.iter().find(|item| item.subject_id == subject_id)
+    let subject = license
+        .payload()
+        .subjects
+        .iter()
+        .find(|item| item.subject_id == subject_id)
         .ok_or_else(|| MajikLicensePolicyError::new("Subject is not licensed by this document"))?;
     let bindings = subject.key_bindings.as_deref().unwrap_or_default();
     if bindings.len() != 1 {
-        return Err(MajikLicensePolicyError::new("Session proof requires exactly one issuer-authenticated subject key binding").into());
+        return Err(MajikLicensePolicyError::new(
+            "Session proof requires exactly one issuer-authenticated subject key binding",
+        )
+        .into());
     }
-    if !license.payload().audience.iter().any(|item| item == audience) {
+    if !license
+        .payload()
+        .audience
+        .iter()
+        .any(|item| item == audience)
+    {
         return Err(MajikLicensePolicyError::new("Audience is not granted by this license").into());
     }
     let request = SubjectSessionChallengeIssueRequest {
@@ -334,7 +479,9 @@ fn issue_subject_session_challenge_inner(
         now: now.to_owned(),
     };
     let challenge = state.issue_challenge(&request).map_err(|_| {
-        MajikLicenseConfigurationError::new("Subject-session challenge state provider is unavailable")
+        MajikLicenseConfigurationError::new(
+            "Subject-session challenge state provider is unavailable",
+        )
     })?;
     validate_challenge(&challenge, now, license, max_age_seconds)?;
     Ok(challenge)
@@ -440,58 +587,113 @@ pub fn verify_subject_session_proof_v1(
     options: &VerifySubjectSessionProofV1Options<'_>,
 ) -> LifecycleResult<()> {
     let max_age = match options.license.payload().subject_proof_policy.as_ref() {
-        Some(crate::core::types::acceptance::SubjectProofPolicy::Session { max_age_seconds }) => *max_age_seconds,
-        _ => return Err(MajikLicensePolicyError::new("Session proof is not required by this license").into()),
+        Some(crate::core::types::acceptance::SubjectProofPolicy::Session { max_age_seconds }) => {
+            *max_age_seconds
+        }
+        _ => {
+            return Err(MajikLicensePolicyError::new(
+                "Session proof is not required by this license",
+            )
+            .into())
+        }
     };
-    validate_challenge(&options.proof.challenge, options.now, options.license, max_age)?;
+    validate_challenge(
+        &options.proof.challenge,
+        options.now,
+        options.license,
+        max_age,
+    )?;
     let now = time(options.now, "subjectSessionProof.now")?;
     let proved = time(&options.proof.proved_at, "subjectSessionProof.provedAt")?;
-    let issued = time(&options.proof.challenge.issued_at, "subjectSessionProof.challenge.issuedAt")?;
-    let expires = time(&options.proof.challenge.expires_at, "subjectSessionProof.challenge.expiresAt")?;
-    if proved < issued || proved > now || proved >= expires
+    let issued = time(
+        &options.proof.challenge.issued_at,
+        "subjectSessionProof.challenge.issuedAt",
+    )?;
+    let expires = time(
+        &options.proof.challenge.expires_at,
+        "subjectSessionProof.challenge.expiresAt",
+    )?;
+    if proved < issued
+        || proved > now
+        || proved >= expires
         || now.as_millisecond() - proved.as_millisecond() > (max_age as i64) * 1_000
     {
-        return Err(MajikLicensePolicyError::new("Subject-session proof is stale or outside its challenge window").into());
+        return Err(MajikLicensePolicyError::new(
+            "Subject-session proof is stale or outside its challenge window",
+        )
+        .into());
     }
     let statement = build_statement(
-        options.license, options.factory, options.cbor, &options.proof.challenge,
-        options.subject_id, options.audience, &options.proof.proved_at,
+        options.license,
+        options.factory,
+        options.cbor,
+        &options.proof.challenge,
+        options.subject_id,
+        options.audience,
+        &options.proof.proved_at,
     )?;
-    let binding = options.license.payload().subjects.iter()
+    let binding = options
+        .license
+        .payload()
+        .subjects
+        .iter()
         .find(|item| item.subject_id == options.subject_id)
         .and_then(|subject| subject.key_bindings.as_ref())
         .and_then(|bindings| (bindings.len() == 1).then(|| bindings[0].clone()))
-        .ok_or_else(|| MajikLicensePolicyError::new("Subject key binding is missing or ambiguous"))?;
-    let expected_signer = signer_from_binding(&binding.fingerprint, &binding.keys, &statement.required_algorithms)?;
-    let resolved = options.signature.resolve_algorithms(ResolveSignatureAlgorithmsRequest {
-        requested: Some(statement.required_algorithms.clone()),
-        allow_experimental: options.allow_experimental,
-    })?;
+        .ok_or_else(|| {
+            MajikLicensePolicyError::new("Subject key binding is missing or ambiguous")
+        })?;
+    let expected_signer = signer_from_binding(
+        &binding.fingerprint,
+        &binding.keys,
+        &statement.required_algorithms,
+    )?;
+    let resolved = options
+        .signature
+        .resolve_algorithms(ResolveSignatureAlgorithmsRequest {
+            requested: Some(statement.required_algorithms.clone()),
+            allow_experimental: options.allow_experimental,
+        })?;
     let mut expected = statement.required_algorithms.clone();
     let mut resolved_ids = resolved.algorithm_ids;
     expected.sort();
     resolved_ids.sort();
     if expected != resolved_ids {
-        return Err(MajikLicensePolicyError::new("Resolved algorithms differ from the issuer-required session set").into());
+        return Err(MajikLicensePolicyError::new(
+            "Resolved algorithms differ from the issuer-required session set",
+        )
+        .into());
     }
-    let payload = encode_subject_session_proof_statement_v1(&statement, options.cbor, options.factory.limits())?;
-    if !options.signature.verify_detached(&MajikSignatureDetachedVerifyRequest {
-        record: options.proof.signature.clone(),
-        payload,
-        domain: MJKLIC_V1_SUBJECT_SESSION_DOMAIN.to_owned(),
-        required_algorithms: statement.required_algorithms.clone(),
-        expected_signer,
-        allow_experimental: options.allow_experimental,
-        expected_timestamp: options.proof.proved_at.clone(),
-        expected_valid_until: Some(options.proof.challenge.expires_at.clone()),
-        now: Some(options.now.to_owned()),
-    }) {
-        return Err(MajikLicenseAuthorizationError::new("Subject-session detached signature is invalid").into());
+    let payload = encode_subject_session_proof_statement_v1(
+        &statement,
+        options.cbor,
+        options.factory.limits(),
+    )?;
+    if !options
+        .signature
+        .verify_detached(&MajikSignatureDetachedVerifyRequest {
+            record: options.proof.signature.clone(),
+            payload,
+            domain: MJKLIC_V1_SUBJECT_SESSION_DOMAIN.to_owned(),
+            required_algorithms: statement.required_algorithms.clone(),
+            expected_signer,
+            allow_experimental: options.allow_experimental,
+            expected_timestamp: options.proof.proved_at.clone(),
+            expected_valid_until: Some(options.proof.challenge.expires_at.clone()),
+            now: Some(options.now.to_owned()),
+        })
+    {
+        return Err(MajikLicenseAuthorizationError::new(
+            "Subject-session detached signature is invalid",
+        )
+        .into());
     }
 
     let signature_external = json_to_external(&Value::Object(options.proof.signature.clone()))?;
     let signature_cbor = to_cbor_value(&signature_external, options.factory.limits())?;
-    let signature_bytes = options.cbor.encode(&signature_cbor, MJKLIC_V1_CBOR_OPTIONS)?;
+    let signature_bytes = options
+        .cbor
+        .encode(&signature_cbor, MJKLIC_V1_CBOR_OPTIONS)?;
     let request = SubjectSessionChallengeConsumptionRequest {
         license_id: statement.license_id,
         finalized_license_digest: statement.finalized_license_digest,
@@ -509,17 +711,24 @@ pub fn verify_subject_session_proof_v1(
         proof_digest: sha256_digest(&signature_bytes),
     };
     match options.state.consume_challenge(&request).map_err(|_| {
-        MajikLicenseConfigurationError::new("Subject-session challenge state provider is unavailable")
+        MajikLicenseConfigurationError::new(
+            "Subject-session challenge state provider is unavailable",
+        )
     })? {
         SubjectSessionChallengeConsumptionResult::Consumed
         | SubjectSessionChallengeConsumptionResult::AlreadyConsumed => Ok(()),
-        SubjectSessionChallengeConsumptionResult::ChallengeNotFound =>
-            Err(MajikLicenseAuthorizationError::new("Subject-session challenge was not found").into()),
-        SubjectSessionChallengeConsumptionResult::ChallengeExpired =>
-            Err(MajikLicenseAuthorizationError::new("Subject-session challenge has expired").into()),
-        SubjectSessionChallengeConsumptionResult::ChallengeBindingMismatch =>
-            Err(MajikLicenseAuthorizationError::new("Subject-session challenge context does not match").into()),
-        SubjectSessionChallengeConsumptionResult::ReplayDetected =>
-            Err(MajikLicenseAuthorizationError::new("Subject-session proof replay was detected").into()),
+        SubjectSessionChallengeConsumptionResult::ChallengeNotFound => Err(
+            MajikLicenseAuthorizationError::new("Subject-session challenge was not found").into(),
+        ),
+        SubjectSessionChallengeConsumptionResult::ChallengeExpired => {
+            Err(MajikLicenseAuthorizationError::new("Subject-session challenge has expired").into())
+        }
+        SubjectSessionChallengeConsumptionResult::ChallengeBindingMismatch => Err(
+            MajikLicenseAuthorizationError::new("Subject-session challenge context does not match")
+                .into(),
+        ),
+        SubjectSessionChallengeConsumptionResult::ReplayDetected => Err(
+            MajikLicenseAuthorizationError::new("Subject-session proof replay was detected").into(),
+        ),
     }
 }

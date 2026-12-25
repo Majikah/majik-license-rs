@@ -16,7 +16,11 @@ pub const MAX_DEVICE_PROOF_CHALLENGE_AGE_SECONDS: u64 = 300;
 
 /// Issuer-signed policy for device binding.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "mode", rename_all = "kebab-case", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "mode",
+    rename_all = "kebab-case",
+    rename_all_fields = "camelCase"
+)]
 pub enum DeviceBindingPolicy {
     None,
     RegisteredKey {
