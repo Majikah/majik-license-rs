@@ -1518,7 +1518,7 @@ impl MajikLicenseIssuerPort for MajikLicenseIssuerV1Service {
                     .take()
                     .expect("recovery handle remains available"),
             )
-            .map_err(|error| MajikLicenseConfigurationError::new(error))?;
+            .map_err(MajikLicenseConfigurationError::new)?;
             Ok(GeneratedRecipientKeyIssueResult {
                 license,
                 public_key_binding: generated.public_key_binding.clone(),
