@@ -34,7 +34,7 @@ use std::collections::HashSet;
 /// Result of requesting a new activation challenge; seat-limit failures are explicit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ActivationChallengePreparationResult {
-    Issued(ActivationChallengeV1),
+    Issued(Box<ActivationChallengeV1>),
     SeatLimitExceeded,
 }
 
