@@ -715,7 +715,7 @@ impl MajikSignatureAdapter for MajikSignatureV2Adapter {
                     signers: policy.signers.clone(),
                     algorithms: policy.algorithms.clone(),
                 },
-                &key.fingerprint(),
+                key.fingerprint(),
             )
             .map_err(|error| crypto_cause("Unable to create the MJKLIC V1 signer policy", error))?;
         let content = Self::join_domain_and_payload(&request.domain, &request.payload)?;
@@ -926,7 +926,7 @@ impl MajikSignatureAdapter for MajikSignatureV2Adapter {
         envelope: &MajikSignatureEnvelopeV2Data,
         signer_id: &str,
     ) -> Result<MajikSignatureSealResult, MajikLicenseAdapterError> {
-        let timestamp = Timestamp::now().to_string();
+        let timestamp = format!("{:.3}", Timestamp::now());
         self.seal_at(envelope, signer_id, &timestamp)
     }
 

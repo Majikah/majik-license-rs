@@ -463,13 +463,13 @@ fn foreign_protocol_domains_do_not_verify_as_mjklic_and_experimental_algorithms_
     let adapter = MajikSignatureV2Adapter::signing(issuer);
     let verifier = MajikSignatureV2Adapter::verification_only();
     let falcon = vec!["pq:falcon-512".to_owned()];
-    assert!(adapter
+    assert!(verifier
         .resolve_algorithms(ResolveSignatureAlgorithmsRequest {
             requested: Some(falcon.clone()),
             allow_experimental: false,
         })
         .is_err());
-    assert!(adapter
+    assert!(verifier
         .resolve_algorithms(ResolveSignatureAlgorithmsRequest {
             requested: Some(falcon),
             allow_experimental: true,
