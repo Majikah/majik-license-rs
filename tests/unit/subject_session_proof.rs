@@ -1,5 +1,5 @@
 use ciborium::value::Value as CborValue;
-use majik_license::core::cbor::CborV1Codec;
+use majik_license::core::cbor::{CborV1Codec, DeterministicCborCodec};
 use majik_license::core::limits::DEFAULT_LICENSE_LIMITS;
 use majik_license::core::types::proofs::LicenseDigest;
 use majik_license::core::types::subject_proof::SubjectSessionProofStatementV1;
