@@ -174,7 +174,10 @@ fn encode_json_cbor(value: &Value, nonce: Option<&[u8]>) -> Vec<u8> {
 }
 
 fn digest(bytes: &[u8]) -> LicenseDigest {
-    let hash = majik_signature::core::hash::MajikHash::digest(bytes).to_json();
+    let hash = majik_signature::core::hash::MajikHash::digest(
+        bytes,
+        majik_signature::core::hash::HashAlgorithmId::Sha256,
+    ).to_json();
     LicenseDigest {
         algorithm: hash
             .alg

@@ -29,7 +29,7 @@ use crate::protocol::v1::canonical::{
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine as _;
 use jiff::Timestamp;
-use majik_signature::core::hash::MajikHash;
+use majik_signature::core::hash::{HashAlgorithmId, MajikHash};
 use majik_signature::protocol::v2::types::MultiSigEnvelopeV2JSON;
 use majik_signature::{EnvelopeAlgorithmRuleV2, EnvelopeSignerRuleV2, MajikSignatureEnvelopeV2};
 use serde_json::Value;
@@ -90,7 +90,7 @@ impl MajikLicenseRecipientV1Service {
     }
 
     fn digest(bytes: &[u8]) -> LicenseDigest {
-        let hash = MajikHash::digest(bytes).to_json();
+        let hash = MajikHash::digest(bytes, HashAlgorithmId::Sha256).to_json();
         LicenseDigest {
             algorithm: hash
                 .alg

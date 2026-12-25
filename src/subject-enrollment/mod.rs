@@ -24,7 +24,7 @@ use crate::protocol::v1::canonical::MJKLIC_V1_SUBJECT_ENROLLMENT_DOMAIN;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine as _;
 use jiff::Timestamp;
-use majik_signature::core::hash::MajikHash;
+use majik_signature::core::hash::{HashAlgorithmId, MajikHash};
 use std::error::Error;
 
 /// Error source for a host-owned enrollment state provider.
@@ -286,7 +286,7 @@ pub fn build_subject_enrollment_statement_v1(
     })?;
     let keys_external = json_to_external(&keys_value)?;
     let key_set_bytes = encode_value(&keys_external, options.cbor, options.limits)?;
-    let key_set_hash = MajikHash::digest(&key_set_bytes).to_json();
+    let key_set_hash = MajikHash::digest(&key_set_bytes, HashAlgorithmId::Sha256).to_json();
     let mut audiences = payload.audience.clone();
     audiences.sort();
 
