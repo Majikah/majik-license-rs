@@ -1,7 +1,8 @@
 //! Full MJKLIC V1 verification with independent trust and fail-closed policy gates.
 
 use crate::adapters::majik_signature::{
-    to_cbor_value, ExternalCborValue, MajikSignatureAdapter, MajikSignatureDetachedVerifyRequest,
+    json_to_external_cbor_value, to_cbor_value, MajikSignatureAdapter,
+    MajikSignatureDetachedVerifyRequest,
     MajikSignatureVerifyRequest, ResolveSignatureAlgorithmsRequest,
 };
 use crate::core::cbor::{DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
@@ -30,7 +31,11 @@ use crate::core::types::revocation::{
     RevocationCheckContext, RevocationProvider, RevocationStatusValue,
     DEFAULT_REVOCATION_STATUS_MAX_AGE_SECONDS, MAX_REVOCATION_STATUS_MAX_AGE_SECONDS,
 };
-use crate::core::utils::digests::sha256_digest;
+use crate::core::utils::{
+    bindings::same_subject_key_binding,
+    digests::sha256_digest,
+    timestamps::parse_canonical_timestamp,
+};
 use crate::core::validation::guards::require_canonical_timestamp;
 use crate::device::{DeviceKeyRegistryProvider, DeviceProofStateProvider};
 use crate::factory::MajikLicenseFactory;
@@ -1588,7 +1593,7 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
                 return false;
             }
             let binding = matches[0];
-            if !stable_binding_matches(binding, &statement.recipient_key_binding) {
+            if !same_subject_key_binding(binding, &statement.recipient_key_binding) {
                 *activation_status = ActivationStatus::Invalid;
                 return false;
             }
@@ -1775,11 +1780,7 @@ fn set_check(
 }
 
 fn parse_timestamp(value: &str, field: &str) -> Result<Timestamp, String> {
-    let json = Value::String(value.to_owned());
-    require_canonical_timestamp(&json, field).map_err(|error| error.to_string())?;
-    value
-        .parse::<Timestamp>()
-        .map_err(|error| error.to_string())
+    parse_canonical_timestamp(value, field).map_err(|error| error.to_string())
 }
 
 /// Extract the canonical algorithm set from one Majik Signature V2 record.
@@ -1914,46 +1915,18 @@ fn signer_from_keys(
     })
 }
 
-fn json_to_external(value: &Value) -> Result<ExternalCborValue, String> {
-    match value {
-        Value::Null => Ok(ExternalCborValue::Null),
-        Value::Bool(value) => Ok(ExternalCborValue::Bool(*value)),
-        Value::String(value) => Ok(ExternalCborValue::Text(value.clone())),
-        Value::Number(value) => {
-            if let Some(value) = value.as_i64() {
-                Ok(ExternalCborValue::Integer(value))
-            } else if let Some(value) = value.as_u64() {
-                Ok(ExternalCborValue::Integer(
-                    i64::try_from(value).map_err(|_| "integer outside signed range".to_owned())?,
-                ))
-            } else {
-                Err("JSON values must use safe integer numbers".to_owned())
-            }
-        }
-        Value::Array(values) => values
-            .iter()
-            .map(json_to_external)
-            .collect::<Result<Vec<_>, _>>()
-            .map(ExternalCborValue::Array),
-        Value::Object(values) => values
-            .iter()
-            .map(|(key, value)| {
-                Ok((
-                    ExternalCborValue::Text(key.clone()),
-                    json_to_external(value)?,
-                ))
-            })
-            .collect::<Result<Vec<_>, String>>()
-            .map(ExternalCborValue::Map),
-    }
-}
 
 fn encode_json_value(
     value: &Value,
     limits: crate::core::limits::LicenseLimits,
     cbor: &dyn DeterministicCborCodec,
 ) -> Result<Vec<u8>, String> {
-    let external = json_to_external(value)?;
+    let external = json_to_external_cbor_value(
+        value,
+        "integer outside signed range",
+        "JSON values must use safe integer numbers",
+    )
+    .map_err(|error| error.to_string())?;
     let wire = to_cbor_value(&external, limits).map_err(|error| error.to_string())?;
     cbor.encode(&wire, MJKLIC_V1_CBOR_OPTIONS)
         .map_err(|error| error.to_string())
@@ -1966,28 +1939,6 @@ fn native_envelope_digest(value: &Value) -> Option<LicenseDigest> {
     Some(sha256_digest(&bytes))
 }
 
-fn stable_binding_matches(left: &SubjectKeyBinding, right: &SubjectKeyBinding) -> bool {
-    if left.fingerprint != right.fingerprint
-        || left.enrolled_at != right.enrolled_at
-        || left.enrollment_proof_id != right.enrollment_proof_id
-        || left.keys.len() != right.keys.len()
-    {
-        return false;
-    }
-    let mut left_keys = left.keys.clone();
-    let mut right_keys = right.keys.clone();
-    left_keys.sort_by(|a, b| {
-        a.algorithm_id
-            .cmp(&b.algorithm_id)
-            .then(a.key_id.cmp(&b.key_id))
-    });
-    right_keys.sort_by(|a, b| {
-        a.algorithm_id
-            .cmp(&b.algorithm_id)
-            .then(a.key_id.cmp(&b.key_id))
-    });
-    left_keys == right_keys
-}
 
 fn compare_versions(left: &str, right: &str) -> Option<std::cmp::Ordering> {
     fn parse(value: &str) -> Option<Vec<u64>> {
