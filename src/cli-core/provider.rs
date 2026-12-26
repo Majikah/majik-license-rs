@@ -96,7 +96,8 @@ fn encode_provider_json(value: &Value) -> Result<Vec<u8>, CliError> {
     let encoded = provider_codec()?
         .encode(value)
         .map_err(|_| protocol_error("Provider JSON value exceeds protocol validation limits"))?;
-    if encoded.len() > MAX_PROVIDER_FRAME_BYTES {
+    // The protocol frame includes the terminating newline written to the pipe.
+    if encoded.len().saturating_add(1) > MAX_PROVIDER_FRAME_BYTES {
         return Err(protocol_error("Provider frame exceeds the protocol byte limit"));
     }
     Ok(encoded.into_bytes())
@@ -133,7 +134,8 @@ fn run_bounded_provider_command(
     request: &[u8],
     timeout: Duration,
 ) -> Result<Vec<u8>, CliError> {
-    if request.len() > MAX_PROVIDER_FRAME_BYTES {
+    // The request worker appends one newline, so it is part of the frame bound.
+    if request.len().saturating_add(1) > MAX_PROVIDER_FRAME_BYTES {
         return Err(protocol_error("Provider request exceeds the protocol frame limit"));
     }
 
