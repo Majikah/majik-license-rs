@@ -52,6 +52,28 @@ impl From<MajikLicenseLimitError> for JsonCborValueError {
     }
 }
 
+fn duplicate_string(value: &str, field: &str) -> Result<String, MajikLicenseLimitError> {
+    let mut output = String::new();
+    output.try_reserve_exact(value.len()).map_err(|_| {
+        MajikLicenseLimitError::new(format!(
+            "{field} exceeds the available adapter allocation budget"
+        ))
+    })?;
+    output.push_str(value);
+    Ok(output)
+}
+
+fn duplicate_bytes(value: &[u8], field: &str) -> Result<Vec<u8>, MajikLicenseLimitError> {
+    let mut output = Vec::new();
+    output.try_reserve_exact(value.len()).map_err(|_| {
+        MajikLicenseLimitError::new(format!(
+            "{field} exceeds the available adapter allocation budget"
+        ))
+    })?;
+    output.extend_from_slice(value);
+    Ok(output)
+}
+
 /// Convert JSON data into the owned CBOR adapter representation under the
 /// configured resource limits while preserving caller-specific validation messages.
 pub(crate) fn json_to_external_cbor_value(
@@ -96,7 +118,7 @@ fn json_to_external_inner(
             budget
                 .bytes(limits, value.len(), field)
                 .map_err(map_json_cbor_budget_error)?;
-            Ok(ExternalCborValue::Text(value.clone()))
+            Ok(ExternalCborValue::Text(duplicate_string(value, field)?))
         }
         serde_json::Value::Number(number) => {
             if let Some(value) = number.as_i64() {
@@ -165,7 +187,7 @@ fn json_to_external_inner(
                     .bytes(limits, key.len(), &format!("{field} map key"))
                     .map_err(map_json_cbor_budget_error)?;
                 converted.push((
-                    ExternalCborValue::Text(key.clone()),
+                    ExternalCborValue::Text(duplicate_string(key, &format!("{field} map key"))?),
                     json_to_external_inner(
                         value,
                         &format!("{field}.{key}"),
@@ -275,11 +297,11 @@ fn external_to_cbor(
         }
         ExternalCborValue::Text(value) => {
             budget.bytes(limits, value.len(), field)?;
-            Ok(CborValue::Text(value.clone()))
+            Ok(CborValue::Text(duplicate_string(value, field)?))
         }
         ExternalCborValue::Bytes(value) => {
             budget.bytes(limits, value.len(), field)?;
-            Ok(CborValue::Bytes(value.clone()))
+            Ok(CborValue::Bytes(duplicate_bytes(value, field)?))
         }
         ExternalCborValue::Array(values) => {
             if values.len() > limits.max_nodes().saturating_sub(budget.nodes) {
@@ -346,7 +368,7 @@ fn external_to_cbor(
                     .into());
                 }
                 output.push((
-                    CborValue::Text(key.clone()),
+                    CborValue::Text(duplicate_string(key, &format!("{field} map key"))?),
                     external_to_cbor(
                         value,
                         &format!("{field}.{key}[{index}]"),
@@ -504,13 +526,13 @@ mod json_cbor_security_tests {
     fn rejects_oversized_and_aggregate_json_strings_before_copying() {
         let limits = resolve_license_limits(Some(&LicenseLimitsOverrides {
             max_metadata_string_bytes: Some(4),
-            max_document_bytes: Some(12),
+            max_document_bytes: Some(8),
             ..LicenseLimitsOverrides::default()
         }))
         .unwrap();
 
         assert!(matches!(
-            convert(&json!({ "value": "12345" }), limits),
+            convert(&json!({ "a": "12345" }), limits),
             Err(JsonCborValueError::Limit(_))
         ));
         assert!(matches!(

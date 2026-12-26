@@ -355,7 +355,15 @@ fn clone_bounded_json_inner(
         Value::Bool(value) => Ok(Value::Bool(*value)),
         Value::String(value) => {
             consume_clone_string(budget, value, maximum_string_bytes, field)?;
-            Ok(Value::String(value.clone()))
+            let mut cloned = String::new();
+            cloned.try_reserve_exact(value.len()).map_err(|_| {
+                limit_error(
+                    format!("{field} exceeds the available JSON clone allocation budget"),
+                    field_context(field),
+                )
+            })?;
+            cloned.push_str(value);
+            Ok(Value::String(cloned))
         }
         Value::Number(number) => {
             let maximum = MAX_SAFE_INTEGER as i64;
@@ -390,7 +398,13 @@ fn clone_bounded_json_inner(
                     field_context(field),
                 ));
             }
-            let mut cloned = Vec::with_capacity(items.len());
+            let mut cloned = Vec::new();
+            cloned.try_reserve_exact(items.len()).map_err(|_| {
+                limit_error(
+                    format!("{field} exceeds the available JSON clone allocation budget"),
+                    field_context(field),
+                )
+            })?;
             for (index, item) in items.iter().enumerate() {
                 cloned.push(clone_bounded_json_inner(
                     item,
@@ -429,8 +443,16 @@ fn clone_bounded_json_inner(
                     maximum_string_bytes,
                     &format!("{field} key"),
                 )?;
+                let mut cloned_key = String::new();
+                cloned_key.try_reserve_exact(key.len()).map_err(|_| {
+                    limit_error(
+                        format!("{field} exceeds the available JSON clone allocation budget"),
+                        field_context(field),
+                    )
+                })?;
+                cloned_key.push_str(key);
                 cloned.insert(
-                    key.clone(),
+                    cloned_key,
                     clone_bounded_json_inner(
                         item,
                         maximum_depth,
