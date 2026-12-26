@@ -159,6 +159,19 @@ fn strict_json_enforces_document_string_depth_and_aggregate_node_limits() {
 }
 
 #[test]
+fn strict_json_rejects_oversized_escaped_strings_before_decoding() {
+    let codec = StrictJsonCodecV1::new();
+    let raw = format!(
+        "\"{}\"",
+        r"\u0000".repeat(DEFAULT_LICENSE_LIMITS.max_metadata_string_bytes() + 1)
+    );
+    let error = codec
+        .decode(&raw, StrictJsonDecodeOptions::default())
+        .unwrap_err();
+    assert!(message(error).contains("encoded string byte limit"));
+}
+
+#[test]
 fn strict_json_requires_duplicate_and_prototype_key_rejection() {
     let codec = StrictJsonCodecV1::new();
     let options = StrictJsonDecodeOptions {

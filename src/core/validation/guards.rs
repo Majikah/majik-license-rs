@@ -9,7 +9,7 @@ use crate::core::errors::{
     MajikLicenseErrorOptions, MajikLicenseInputError, MajikLicenseLimitError, SafeErrorContext,
     SafeErrorValue,
 };
-use crate::core::limits::MAX_SAFE_INTEGER;
+use crate::core::limits::{DEFAULT_LICENSE_LIMITS, MAX_SAFE_INTEGER};
 use jiff::Timestamp;
 use serde_json::{Map, Value};
 use std::error::Error as StdError;
@@ -240,27 +240,42 @@ pub fn require_canonical_timestamp<'a>(
     Ok(timestamp)
 }
 
-/// Clone JSON data into an owned tree while enforcing safe JSON value bounds.
+/// Clone JSON data into an owned tree while enforcing both caller and protocol bounds.
 ///
-/// Rust's owned Value has no caller-held nested references after this clone.
-/// Callers should keep validated model fields private and expose shared
-/// references to obtain the immutable-model behavior provided by the TS freeze.
+/// The input is already materialized by the caller, but the clone is an additional
+/// allocation boundary. Count every value node and every key/string byte before
+/// copying so callers cannot bypass parser limits by constructing `serde_json::Value`
+/// trees directly in memory.
 pub fn clone_bounded_json(
     value: &Value,
     maximum_depth: usize,
     field: &str,
     maximum_string_bytes: usize,
 ) -> Result<Value, ValidationGuardError> {
-    clone_bounded_json_inner(value, maximum_depth, field, maximum_string_bytes, 0)
+    let mut budget = JsonCloneBudget::default();
+    let effective_depth = maximum_depth.min(DEFAULT_LICENSE_LIMITS.max_nesting_depth());
+    clone_bounded_json_inner(
+        value,
+        effective_depth,
+        field,
+        maximum_string_bytes.min(DEFAULT_LICENSE_LIMITS.max_metadata_string_bytes()),
+        0,
+        &mut budget,
+    )
 }
 
-fn clone_bounded_json_inner(
-    value: &Value,
+#[derive(Default)]
+struct JsonCloneBudget {
+    nodes: usize,
+    bytes: usize,
+}
+
+fn consume_clone_node(
+    budget: &mut JsonCloneBudget,
+    depth: usize,
     maximum_depth: usize,
     field: &str,
-    maximum_string_bytes: usize,
-    depth: usize,
-) -> Result<Value, ValidationGuardError> {
+) -> Result<(), ValidationGuardError> {
     if depth > maximum_depth {
         let mut context = field_context(field);
         context.insert(
@@ -273,22 +288,82 @@ fn clone_bounded_json_inner(
         ));
     }
 
+    budget.nodes = budget.nodes.saturating_add(1);
+    if budget.nodes > DEFAULT_LICENSE_LIMITS.max_nodes() {
+        let mut context = field_context(field);
+        context.insert(
+            "maximumNodes".to_owned(),
+            SafeErrorValue::from(DEFAULT_LICENSE_LIMITS.max_nodes()),
+        );
+        return Err(limit_error(
+            format!("{field} exceeds the maximum aggregate node limit"),
+            context,
+        ));
+    }
+    Ok(())
+}
+
+fn consume_clone_string(
+    budget: &mut JsonCloneBudget,
+    value: &str,
+    maximum_string_bytes: usize,
+    field: &str,
+) -> Result<(), ValidationGuardError> {
+    if value.len() > maximum_string_bytes {
+        let mut context = field_context(field);
+        context.insert(
+            "maximumStringBytes".to_owned(),
+            SafeErrorValue::from(maximum_string_bytes),
+        );
+        return Err(limit_error(
+            format!("{field} string exceeds the configured byte limit"),
+            context,
+        ));
+    }
+
+    if value.len()
+        > DEFAULT_LICENSE_LIMITS
+            .max_document_bytes()
+            .saturating_sub(budget.bytes)
+    {
+        let mut context = field_context(field);
+        context.insert(
+            "maximumDocumentBytes".to_owned(),
+            SafeErrorValue::from(DEFAULT_LICENSE_LIMITS.max_document_bytes()),
+        );
+        return Err(limit_error(
+            format!("{field} exceeds the maximum aggregate JSON byte limit"),
+            context,
+        ));
+    }
+    budget.bytes += value.len();
+    Ok(())
+}
+
+fn clone_bounded_json_inner(
+    value: &Value,
+    maximum_depth: usize,
+    field: &str,
+    maximum_string_bytes: usize,
+    depth: usize,
+    budget: &mut JsonCloneBudget,
+) -> Result<Value, ValidationGuardError> {
+    consume_clone_node(budget, depth, maximum_depth, field)?;
+
     match value {
         Value::Null => Ok(Value::Null),
         Value::Bool(value) => Ok(Value::Bool(*value)),
         Value::String(value) => {
-            if value.len() > maximum_string_bytes {
-                let mut context = field_context(field);
-                context.insert(
-                    "maximumStringBytes".to_owned(),
-                    SafeErrorValue::from(maximum_string_bytes),
-                );
-                return Err(limit_error(
-                    format!("{field} string exceeds the configured byte limit"),
-                    context,
-                ));
-            }
-            Ok(Value::String(value.clone()))
+            consume_clone_string(budget, value, maximum_string_bytes, field)?;
+            let mut cloned = String::new();
+            cloned.try_reserve_exact(value.len()).map_err(|_| {
+                limit_error(
+                    format!("{field} exceeds the available JSON clone allocation budget"),
+                    field_context(field),
+                )
+            })?;
+            cloned.push_str(value);
+            Ok(Value::String(cloned))
         }
         Value::Number(number) => {
             let maximum = MAX_SAFE_INTEGER as i64;
@@ -313,7 +388,23 @@ fn clone_bounded_json_inner(
             Ok(Value::Number(number.clone()))
         }
         Value::Array(items) => {
-            let mut cloned = Vec::with_capacity(items.len());
+            if items.len()
+                > DEFAULT_LICENSE_LIMITS
+                    .max_nodes()
+                    .saturating_sub(budget.nodes)
+            {
+                return Err(limit_error(
+                    format!("{field} exceeds the maximum aggregate node limit"),
+                    field_context(field),
+                ));
+            }
+            let mut cloned = Vec::new();
+            cloned.try_reserve_exact(items.len()).map_err(|_| {
+                limit_error(
+                    format!("{field} exceeds the available JSON clone allocation budget"),
+                    field_context(field),
+                )
+            })?;
             for (index, item) in items.iter().enumerate() {
                 cloned.push(clone_bounded_json_inner(
                     item,
@@ -321,11 +412,23 @@ fn clone_bounded_json_inner(
                     &format!("{field}[{index}]"),
                     maximum_string_bytes,
                     depth + 1,
+                    budget,
                 )?);
             }
             Ok(Value::Array(cloned))
         }
         Value::Object(entries) => {
+            if entries.len()
+                > DEFAULT_LICENSE_LIMITS
+                    .max_nodes()
+                    .saturating_sub(budget.nodes)
+            {
+                return Err(limit_error(
+                    format!("{field} exceeds the maximum aggregate node limit"),
+                    field_context(field),
+                ));
+            }
+
             let mut cloned = Map::new();
             for (key, item) in entries {
                 if matches!(key.as_str(), "__proto__" | "prototype" | "constructor") {
@@ -334,14 +437,24 @@ fn clone_bounded_json_inner(
                         field_context(field),
                     ));
                 }
+                consume_clone_string(budget, key, maximum_string_bytes, &format!("{field} key"))?;
+                let mut cloned_key = String::new();
+                cloned_key.try_reserve_exact(key.len()).map_err(|_| {
+                    limit_error(
+                        format!("{field} exceeds the available JSON clone allocation budget"),
+                        field_context(field),
+                    )
+                })?;
+                cloned_key.push_str(key);
                 cloned.insert(
-                    key.clone(),
+                    cloned_key,
                     clone_bounded_json_inner(
                         item,
                         maximum_depth,
                         &format!("{field}.{key}"),
                         maximum_string_bytes,
                         depth + 1,
+                        budget,
                     )?,
                 );
             }

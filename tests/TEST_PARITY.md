@@ -104,6 +104,8 @@ These are grouped initial counterparts, not proof of complete suite parity. The 
 - rejects malformed CBOR safely and only accepts byte-identical canonical mutations
 - rejects malformed JSON safely and requires every accepted mutation to normalize and round-trip
 
+**Rust adversarial regression baseline (PR #17):** `tests/fuzz.rs` covers truncated CBOR prefixes, single-bit mutations, trailing items, deterministic pseudo-random CBOR, malformed/escaped/duplicate/prototype-sensitive JSON, JSON mutations, and over-limit documents. Each case is checked for parser panics; accepted CBOR must re-encode identically and accepted JSON must round-trip. This is deterministic regression coverage, not a sustained coverage-guided fuzz campaign or completion of all TypeScript suite-6 assertions.
+
 ### Public API type contracts — suite 7
 - exports the concrete Phase 2 codecs from the package root
 - exposes MajikLicense as the protocol-aware package root orchestrator
@@ -702,3 +704,13 @@ Do not mark cross-language compatibility complete until this command has passed 
 ## Architecture consolidation review (PR #16)
 
 The refactor centralizes implementation primitives only where their semantics are identical. Caller-specific error messages and error categories remain at their original boundaries. Strict JSON and deterministic-CBOR parsing retain separate scanners, budgets, and format-specific rejection rules. The compatibility harness remains the behavioral guard for CLI output, process status, and deterministic cross-language MJKLIC bytes; local post-refactor execution is a merge requirement.
+
+
+## Security hardening test baseline (PR #17)
+
+- `tests/fuzz.rs`: deterministic malformed/truncated/mutated JSON and CBOR, no-panic, canonical re-encoding, JSON round-trip, and hard document-size ceiling tests.
+- `tests/unit/validation_guards.rs`: aggregate node and UTF-8 byte limits for in-memory JSON clones, including property names.
+- Internal `src/adapters/majik-signature/sdk_data.rs` tests: JSON-to-CBOR depth, node, string, aggregate byte, and unsafe-key bounds; adapter output collection prechecks and fallible copies.
+- `tests/cli/provider.rs`: provider string, nesting, and handler-count bounds.
+- `src/cli-core/provider.rs` unit tests: relative executable path rejection, bounded request/output, and child execution deadline.
+- Existing crypto-adapter, secret, issuer/recipient, activation, session/device-proof, and verifier/runtime suites remain the regression baseline for their trust boundaries. They still require execution against the exact PR commit. In-memory providers do not establish production multi-process atomicity.

@@ -209,6 +209,17 @@ fn normalize_number(number: &Number, field: &str) -> Result<Value, MajikLicenseC
     Ok(Value::Number(Number::from(value as i64)))
 }
 
+fn duplicate_json_string(value: &str, field: &str) -> Result<String, MajikLicenseCodecError> {
+    let mut output = String::new();
+    output.try_reserve_exact(value.len()).map_err(|_| {
+        MajikLicenseLimitError::new(format!(
+            "{field} exceeds the available JSON allocation budget"
+        ))
+    })?;
+    output.push_str(value);
+    Ok(output)
+}
+
 fn normalize_json(
     value: &Value,
     limits: LicenseLimits,
@@ -228,7 +239,7 @@ fn normalize_json(
                 ))
                 .into());
             }
-            Ok(Value::String(value.clone()))
+            Ok(Value::String(duplicate_json_string(value, path)?))
         }
         Value::Number(value) => normalize_number(value, path),
         Value::Array(values) => {
@@ -238,7 +249,12 @@ fn normalize_json(
                 )
                 .into());
             }
-            let mut result = Vec::with_capacity(values.len());
+            let mut result = Vec::new();
+            result.try_reserve_exact(values.len()).map_err(|_| {
+                MajikLicenseLimitError::new(
+                    "JSON array exceeds the available normalization allocation budget",
+                )
+            })?;
             for (index, item) in values.iter().enumerate() {
                 result.push(normalize_json(
                     item,
@@ -251,13 +267,19 @@ fn normalize_json(
             Ok(Value::Array(result))
         }
         Value::Object(values) => {
+            if values.len() > limits.max_nodes().saturating_sub(budget.nodes) / 2 {
+                return Err(MajikLicenseLimitError::new(
+                    "JSON object exceeds the configured aggregate node limit",
+                )
+                .into());
+            }
             let mut result = Map::new();
             for (key, item) in values {
                 count_node(limits, depth + 1, budget)?;
                 consume_bytes(limits, budget, key.len(), path)?;
                 check_key(key, limits)?;
                 result.insert(
-                    key.clone(),
+                    duplicate_json_string(key, path)?,
                     normalize_json(item, limits, &format!("{path}.{key}"), depth + 1, budget)?,
                 );
             }
@@ -347,6 +369,8 @@ impl<'a> Parser<'a> {
         }
         self.offset += 1;
         let mut closed = false;
+        let maximum_encoded_content_bytes =
+            self.limits.max_metadata_string_bytes().saturating_mul(6);
         while let Some(byte) = self.bytes.get(self.offset).copied() {
             if byte == b'"' {
                 self.offset += 1;
@@ -377,6 +401,16 @@ impl<'a> Parser<'a> {
                 }
             } else {
                 self.offset += 1;
+            }
+
+            // Even the longest valid JSON escape ( ) uses at most six
+            // source bytes per decoded UTF-8 byte. Reject impossible-to-fit
+            // strings before asking serde_json to allocate their decoded copy.
+            if self.offset.saturating_sub(start.saturating_add(1)) > maximum_encoded_content_bytes {
+                return Err(MajikLicenseLimitError::new(format!(
+                    "{field} exceeds the maximum encoded string byte limit"
+                ))
+                .into());
             }
         }
         if !closed {
@@ -421,6 +455,11 @@ impl<'a> Parser<'a> {
             return Ok(Value::Array(result));
         }
         loop {
+            result.try_reserve(1).map_err(|_| {
+                MajikLicenseLimitError::new(
+                    "JSON array exceeds the available parser allocation budget",
+                )
+            })?;
             result.push(self.read_value(depth + 1)?);
             self.skip_whitespace();
             match self.bytes.get(self.offset).copied() {

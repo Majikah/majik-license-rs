@@ -33,6 +33,31 @@ This file is the live acceptance ledger for the Rust port. Do not mark an item c
 - [ ] Rerun the TypeScript/Rust compatibility target after the refactor.
 - [ ] Review observable JSON errors, CLI results, and deterministic MJKLIC bytes.
 
+## Consolidated security hardening (PR #17)
+
+- [x] Add Rust-specific threat model and map attack surfaces to implementation modules.
+- [x] Document assets, adversary capabilities, security invariants, implemented controls, and residual risks.
+- [x] Replace the parser-mutation placeholder with deterministic malformed/truncated/bit-mutated JSON and CBOR regression corpora.
+- [x] Check parser panic freedom, canonical CBOR re-encoding, and JSON round trips.
+- [x] Test protocol hard-ceiling rejection for oversized JSON and CBOR.
+- [x] Bound aggregate nodes and UTF-8 bytes when cloning already-materialized JSON, including property names.
+- [x] Bound JSON-to-CBOR conversion depth, nodes, per-string and aggregate bytes before building the intermediate tree.
+- [x] Bound external CBOR collection sizes before reserving output buffers; use fallible reservations for byte/string/collection copies.
+- [x] Preserve caller input-versus-limit error categories through lifecycle error conversion.
+- [x] Bound provider JSON to 1 MiB, 4 KiB strings/keys, depth 12, and 16,384 nodes.
+- [x] Require canonical absolute regular executable paths and Unix execute permission.
+- [x] Bound concurrent provider stdin/stdout and enforce a 30-second execution deadline.
+- [x] Test provider timeout, oversized input/output, oversized strings, excess handlers, and excessive nesting.
+- [x] Retain existing crypto, secret, lifecycle, challenge, activation, proof, revocation, and runtime regressions.
+- [x] Document that deterministic mutations are not sustained fuzzing and provider timeout is not an OS sandbox.
+- [x] Avoid MJKLIC V1 wire changes, new dependencies, and CI workflows.
+- [ ] Run cargo fmt --all -- --check.
+- [ ] Run cargo clippy --locked --workspace --all-targets --all-features -- -D warnings.
+- [ ] Run cargo test --locked --workspace --all-features.
+- [ ] Rerun TypeScript/Rust CLI and deterministic-byte compatibility.
+- [ ] Record passing output against the exact commit and resolve every failure.
+- [ ] Obtain independent cryptographic review and sustained coverage-guided fuzzing before production-readiness claims.
+
 ## Repository initialization
 
 - [x] Create the Rust repository bootstrap commit.
