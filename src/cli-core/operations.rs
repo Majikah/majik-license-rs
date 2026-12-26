@@ -8,7 +8,7 @@ use crate::cli_core::types::{
 };
 use crate::core::limits::DEFAULT_LICENSE_LIMITS;
 use crate::factory::{LicenseDocumentCodecs, MajikLicenseFactory};
-use crate::serialization::json::{StrictJsonCodec, StrictJsonCodecV1, StrictJsonDecodeOptions};
+use crate::serialization::json::{StrictJsonCodecV1, StrictJsonDecodeOptions};
 use serde_json::{json, Value};
 
 pub(crate) fn default_factory() -> Result<MajikLicenseFactory, CliError> {

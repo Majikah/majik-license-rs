@@ -19,7 +19,7 @@ use crate::core::types::result::{VerificationCheck, VerificationCheckStatus, Ver
 use crate::factory::MajikLicenseFactory;
 use crate::issuer::{IssueOptions, MajikLicenseIssuerPort, MajikLicenseLifecycleError};
 use crate::recipient::{MajikLicenseRecipientPort, RecipientAcceptOptions};
-use crate::serialization::json::{StrictJsonCodec, StrictJsonCodecV1, StrictJsonDecodeOptions};
+use crate::serialization::json::{StrictJsonCodecV1, StrictJsonDecodeOptions};
 use crate::verifier::{LicenseVerificationInput, MajikLicenseVerifierV1Service};
 use serde_json::{json, Value};
 use std::path::Path;

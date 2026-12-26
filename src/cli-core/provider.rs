@@ -6,7 +6,7 @@
 
 use crate::cli_core::operations::DefaultCliHandlers;
 use crate::cli_core::types::*;
-use crate::serialization::json::{StrictJsonCodec, StrictJsonCodecV1, StrictJsonDecodeOptions};
+use crate::serialization::json::{StrictJsonCodecV1, StrictJsonDecodeOptions};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::ffi::OsString;
@@ -138,7 +138,7 @@ fn invoke_provider(executable: &OsString, request: &ProviderRequest) -> Result<V
         return Err(error);
     }
 
-    let mut stdout = child
+    let stdout = child
         .stdout
         .take()
         .ok_or_else(|| protocol_error("Provider stdout pipe is unavailable"))?;
