@@ -601,6 +601,30 @@ mod security_tests {
         assert!(started.elapsed() < Duration::from_secs(2));
     }
 
+    #[test]
+    fn provider_runner_rejects_oversized_requests_before_spawning() {
+        let command = Command::new("this-provider-must-not-be-started");
+        let oversized = vec![0u8; super::MAX_PROVIDER_FRAME_BYTES + 1];
+        let error = run_bounded_provider_command(
+            command,
+            &oversized,
+            Duration::from_millis(50),
+        )
+        .unwrap_err();
+        assert_eq!(error.code, "CLI_PROVIDER_PROTOCOL_INVALID");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn provider_runner_stops_reading_and_kills_a_provider_with_oversized_output() {
+        let mut command = Command::new("/usr/bin/yes");
+        let started = Instant::now();
+        let error = run_bounded_provider_command(command, b"{}", Duration::from_secs(5))
+            .unwrap_err();
+        assert_eq!(error.code, "CLI_PROVIDER_PROTOCOL_INVALID");
+        assert!(started.elapsed() < Duration::from_secs(3));
+    }
+
     #[cfg(windows)]
     #[test]
     fn provider_runner_terminates_a_hung_child_at_the_deadline() {

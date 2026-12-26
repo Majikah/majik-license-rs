@@ -2,7 +2,7 @@ use majik_license::cli::{
     dispatch_provider_request, load_cli_handlers, validate_provider_handshake, DefaultCliHandlers,
     MajikLicenseCliHandlers, ProcessCliHandlers, PROVIDER_PROTOCOL, PROVIDER_PROTOCOL_VERSION,
 };
-use serde_json::json;
+use serde_json::{json, Value};
 use std::ffi::OsString;
 use std::fs;
 
@@ -87,4 +87,35 @@ fn provider_protocol_dispatches_handshake_without_running_a_license_operation() 
     )
     .unwrap();
     assert_eq!(response["handlers"].as_array().unwrap().len(), 8);
+}
+
+
+#[test]
+fn rejects_provider_values_that_exceed_string_depth_or_node_limits() {
+    let oversized_handler = json!({
+        "protocol": PROVIDER_PROTOCOL,
+        "version": PROVIDER_PROTOCOL_VERSION,
+        "handlers": [ "x".repeat(4097) ]
+    });
+    assert!(validate_provider_handshake(&oversized_handler).is_err());
+
+    let too_many_handlers = json!({
+        "protocol": PROVIDER_PROTOCOL,
+        "version": PROVIDER_PROTOCOL_VERSION,
+        "handlers": (0..33).map(|index| format!("handler{index}")).collect::<Vec<_>>()
+    });
+    assert!(validate_provider_handshake(&too_many_handlers).is_err());
+
+    let mut nested = Value::Null;
+    for _ in 0..14 {
+        nested = json!({ "nested": nested });
+    }
+    let request = json!({
+        "protocol": PROVIDER_PROTOCOL,
+        "version": PROVIDER_PROTOCOL_VERSION,
+        "operation": "validateDraft",
+        "options": nested
+    });
+    let error = dispatch_provider_request(&DefaultCliHandlers, &request).unwrap_err();
+    assert_eq!(error.code, "CLI_PROVIDER_PROTOCOL_INVALID");
 }

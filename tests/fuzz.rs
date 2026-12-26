@@ -11,7 +11,6 @@ use majik_license::core::cbor::{
 };
 use majik_license::core::limits::DEFAULT_LICENSE_LIMITS;
 use majik_license::serialization::json::{StrictJsonCodecV1, StrictJsonDecodeOptions};
-use serde_json::json;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 fn cbor_options() -> CborDecodeOptions {
@@ -109,14 +108,13 @@ fn cbor_parser_rejects_or_canonically_round_trips_deterministic_mutations() {
 #[test]
 fn cbor_parser_handles_a_reproducible_corpus_of_arbitrary_bytes_without_panicking() {
     let mut state = 0x6d6a_6b6c_6963_7631u64;
-    for case in 0..512usize {
+    for _ in 0..512usize {
         let length = (next_random(&mut state) as usize) % 513;
         let mut bytes = Vec::with_capacity(length);
         for _ in 0..length {
             bytes.push(next_random(&mut state) as u8);
         }
         assert_cbor_parser_never_panics(&bytes);
-        assert!(case < 512);
     }
 }
 
