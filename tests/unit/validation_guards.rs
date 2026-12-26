@@ -116,3 +116,55 @@ fn bounded_json_object_clone_requires_an_object() {
 
     assert!(clone_bounded_json_object(&json!(["not", "an", "object"]), 2, "metadata", 64).is_err());
 }
+
+
+#[test]
+fn bounded_json_clone_enforces_node_and_property_name_limits_for_in_memory_values() {
+    use majik_license::core::limits::DEFAULT_LICENSE_LIMITS;
+    use serde_json::Value;
+
+    // The root object and every child value count toward the aggregate node cap.
+    // The caller already owns this tree; the guard must reject before cloning it.
+    let oversized_array = Value::Array(
+        (0..DEFAULT_LICENSE_LIMITS.max_nodes())
+            .map(|_| Value::Null)
+            .collect(),
+    );
+    assert!(matches!(
+        clone_bounded_json(&oversized_array, 16, "metadata", 16 * 1024),
+        Err(ValidationGuardError::Limit(_))
+    ));
+
+    // Property names are strings too: they must obey both individual and aggregate bounds.
+    let oversized_key = json!({ "key-too-long": true });
+    assert!(matches!(
+        clone_bounded_json(&oversized_key, 16, "metadata", 4),
+        Err(ValidationGuardError::Limit(_))
+    ));
+}
+
+#[test]
+fn bounded_json_clone_enforces_aggregate_utf8_byte_budget() {
+    use majik_license::core::limits::DEFAULT_LICENSE_LIMITS;
+    use serde_json::{Map, Value};
+
+    let maximum_string_bytes = DEFAULT_LICENSE_LIMITS.max_metadata_string_bytes();
+    let entry_count = DEFAULT_LICENSE_LIMITS.max_document_bytes() / maximum_string_bytes + 1;
+    let mut object = Map::new();
+    for index in 0..entry_count {
+        object.insert(
+            format!("item-{index}"),
+            Value::String("x".repeat(maximum_string_bytes)),
+        );
+    }
+
+    assert!(matches!(
+        clone_bounded_json(
+            &Value::Object(object),
+            16,
+            "metadata",
+            maximum_string_bytes,
+        ),
+        Err(ValidationGuardError::Limit(_))
+    ));
+}
