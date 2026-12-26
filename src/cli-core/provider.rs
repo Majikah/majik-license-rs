@@ -6,7 +6,7 @@
 
 use crate::cli_core::operations::DefaultCliHandlers;
 use crate::cli_core::types::*;
-use crate::core::limits::{resolve_license_limits, LicenseLimitsOverrides};
+use crate::core::limits::LicenseLimitsOverrides;
 use crate::serialization::json::{StrictJsonCodecV1, StrictJsonDecodeOptions};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -242,7 +242,7 @@ fn run_bounded_provider_command(
             };
         }
 
-        if let Some(status) = process_status {
+        if let Some(status) = process_status.as_ref() {
             if request_written {
                 if let Some(bytes) = response_bytes.take() {
                     if !status.success() {
@@ -617,7 +617,7 @@ mod security_tests {
     #[cfg(unix)]
     #[test]
     fn provider_runner_stops_reading_and_kills_a_provider_with_oversized_output() {
-        let mut command = Command::new("/usr/bin/yes");
+        let command = Command::new("/usr/bin/yes");
         let started = Instant::now();
         let error = run_bounded_provider_command(command, b"{}", Duration::from_secs(5))
             .unwrap_err();
