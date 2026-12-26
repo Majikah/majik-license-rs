@@ -17,6 +17,7 @@ pub mod extensions;
 pub mod issuer;
 pub mod key;
 pub mod license_metadata;
+pub mod options;
 pub mod payload;
 pub mod proofs;
 pub mod result;

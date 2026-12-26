@@ -35,3 +35,21 @@ pub struct CriticalExtensionEvaluationResult {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason_code: Option<String>,
 }
+
+/// Trusted host policy boundary for critical extension semantics.
+///
+/// Capability discovery is not sufficient by itself: the verifier also calls
+/// evaluate() for the exact signed extension and accepts it only when the
+/// returned result is well-formed and valid.
+pub trait CriticalExtensionEvaluator: Send + Sync {
+    fn supports(
+        &self,
+        namespace: &str,
+    ) -> Result<bool, Box<dyn std::error::Error + Send + Sync + 'static>>;
+
+    fn evaluate(
+        &self,
+        extension: &LicenseExtension,
+        context: &CriticalExtensionEvaluationContext,
+    ) -> Result<CriticalExtensionEvaluationResult, Box<dyn std::error::Error + Send + Sync + 'static>>;
+}

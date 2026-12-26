@@ -52,18 +52,24 @@ Port issue, pending recipient acceptance, collection, finalization, issuer-only 
 Exit gate: all issuer/recipient lifecycle tests and full E2E issuance tests pass.
 
 ## Phase 7 — Enrollment, device, and activation proofs
-**Status: Implementation added on `feat/phase-7-proofs-activation` — local Cargo verification and full source-case parity review pending.**
+**Status: Merged in PR #12. Local Cargo verification and complete source-case parity remain outstanding.**
 
 Adds subject-session proof, independently registered-device proof, combined proof orchestration, activation-time first-key enrollment, strict detached activation receipt parsing/verification, independent authority trust, and durable challenge/seat-state provider contracts. The implementation verifies detached proof/receipt signatures before consuming their corresponding challenge state. Detailed boundaries and provider invariants are documented in `docs/PROOF_AND_ACTIVATION.md`. Full license trust verification, revocation, critical extensions, and runtime entitlement gating remain Phase 8.
 
 Exit gate: proof and activation tests pass; every challenge is context-bound and durable state is delegated to explicit host providers.
 
 ## Phase 8 — Verifier, revocation, and runtime policy
-**Status: Not started**
+**Status: Consolidated implementation on `feat/phase-8-verifier-revocation-runtime` — review and local verification pending.**
 
-Port independent issuer trust, signature verification, finalization attestation, time validity, audience/subject checks, device policy, critical extensions, revocation, activation usability, and entitlement gating.
+Adds a full V1 verifier that parses supported document inputs, resolves issuer trust independently of license content, verifies issuer and recipient signatures against exact trusted signer descriptors, enforces the signed algorithm/allowlist policy, validates the V2 envelope seal and detached finalization attestation, and evaluates the signed validity, audience, subject, and usage constraints.
 
-Exit gate: all verifier/runtime suites pass and no untrusted embedded key or stale/unknown revocation result is accepted.
+Adds fail-closed revocation evidence checks (identity binding, canonical timestamps, bounded freshness, expiry, and good/revoked/unknown status), critical-extension capability/evaluation contracts, integration with Phase 7 subject-session and registered-device proofs, and detached activation receipt verification. The runtime layer re-verifies before entitlement checks and protected callbacks, distinguishing cryptographic validity from current usability and activation.
+
+Host applications remain responsible for independent issuer trust, trusted revocation retrieval, critical-extension semantics, activation verification, registered-device lookup, and durable proof/challenge state. The SDK does not ship a trust store, revocation server, activation database, or device registry. Critical custom constraints are rejected by the generic verifier until an application-specific evaluator contract is explicitly added.
+
+Focused Phase 8 coverage is in `tests/unit/verifier_runtime_phase8.rs`. This is not yet complete parity with all TypeScript verifier/runtime/activation integration scenarios (suites 34–36). Local Cargo formatting, strict Clippy, all-feature tests, and case-by-case source parity review remain required.
+
+Exit gate: all verifier/runtime source scenarios are represented and pass; issuer trust is never inferred from embedded document keys; stale/unknown/revoked evidence fails closed; activation and proof gates are independently enforced; and protected callbacks cannot run without a currently usable entitlement.
 
 ## Phase 9 — CLI and developer experience
 **Status: Not started**

@@ -4,13 +4,13 @@ Native Rust port of the [MajikLicense TypeScript SDK](https://github.com/Majikah
 
 The purpose of this crate is to preserve the TypeScript SDK's public behavior, MJKLIC V1 protocol semantics, wire representations, lifecycle rules, and security guarantees while using idiomatic Rust ownership, traits, and memory-management patterns.
 
-> **Development status:** phased implementation is in progress. The repository foundation, serialization/container, protocol/factory, first-party cryptographic adapters, and Phase 6 issuer/recipient lifecycle are merged on `main`; the Phase 7 subject/device proof and activation implementation is under review. The SDK is not production-ready: local Cargo gates, cross-language interoperability, and full TypeScript case-by-case parity remain pending.
+> **Development status:** Phases 0–7 are merged on `main`. Phase 8 (full verification, revocation, and runtime entitlement gating) is under review. The SDK is not production-ready: local Cargo gates, cross-language interoperability, and complete TypeScript case-by-case parity remain pending.
 
 ## Compatibility source of truth
 
 - TypeScript SDK: https://github.com/Majikah/majik-license
 - Normative document and wire specification: MJKLIC_SPEC.md in the TypeScript repository
-- Architecture and provider boundaries: docs/ARCHITECTURE.md, docs/CRYPTO_ADAPTERS.md, docs/ISSUER_RECIPIENT_LIFECYCLE.md, and docs/PROOF_AND_ACTIVATION.md
+- Architecture and provider boundaries: docs/ARCHITECTURE.md, docs/CRYPTO_ADAPTERS.md, docs/ISSUER_RECIPIENT_LIFECYCLE.md, docs/PROOF_AND_ACTIVATION.md, and docs/VERIFICATION_AND_RUNTIME.md
 - Threat model: docs/THREAT_MODEL.md
 - Test parity inventory: tests/TEST_PARITY.md
 
@@ -34,8 +34,8 @@ The following checks are required for implementation work and before merge:
 
 ~~~bash
 cargo fmt --all -- --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all-features
+cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+cargo test --locked --workspace --all-features
 ~~~
 
 Run cargo fmt --all to apply formatting before committing. No CI workflow is included in the initialization PR; these checks are currently manual requirements.
