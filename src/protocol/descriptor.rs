@@ -1,11 +1,10 @@
 //! Strict extraction of declared MJKLIC protocol version tuples.
 use crate::core::errors::{MajikLicenseInputError, MajikLicenseSchemaError};
+use crate::core::limits::MAX_SAFE_INTEGER;
 use crate::core::schema::SchemaVersionDescriptor;
 use crate::protocol::error::ProtocolError;
 use ciborium::value::Value as CborValue;
 use serde_json::Value;
-
-const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 
 /// Explicit protocol, payload-schema, and container version tuple.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

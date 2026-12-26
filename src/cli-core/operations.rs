@@ -16,14 +16,21 @@ pub(crate) fn default_factory() -> Result<MajikLicenseFactory, CliError> {
         .map_err(|error| CliError::from_display("CLI_CONFIGURATION_INVALID", error))
 }
 
-pub(crate) fn decode_strict_json(path: &std::path::Path) -> Result<Value, CliError> {
+pub(crate) fn decode_strict_json_with_error_code(
+    path: &std::path::Path,
+    error_code: &'static str,
+) -> Result<Value, CliError> {
     let text = read_utf8(path)?;
     StrictJsonCodecV1::new()
         .decode(
             &text,
             StrictJsonDecodeOptions::required(DEFAULT_LICENSE_LIMITS),
         )
-        .map_err(|error| CliError::from_display("CLI_JSON_INVALID", error))
+        .map_err(|error| CliError::from_display(error_code, error))
+}
+
+pub(crate) fn decode_strict_json(path: &std::path::Path) -> Result<Value, CliError> {
+    decode_strict_json_with_error_code(path, "CLI_JSON_INVALID")
 }
 
 pub(crate) fn provider_not_configured(command: &str) -> CliResult {

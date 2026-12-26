@@ -1,8 +1,8 @@
 //! First-time recipient-key enrollment performed by a trusted activation host.
 
 use crate::adapters::majik_signature::{
-    to_cbor_value, ExternalCborValue, MajikSignatureAdapter, MajikSignatureDetachedVerifyRequest,
-    ResolveSignatureAlgorithmsRequest,
+    json_to_external_cbor_value, to_cbor_value, MajikSignatureAdapter,
+    MajikSignatureDetachedVerifyRequest, ResolveSignatureAlgorithmsRequest,
 };
 use crate::core::cbor::{DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
 use crate::core::errors::{
@@ -20,7 +20,7 @@ use crate::core::types::activation::{
 use crate::core::types::key::{PublicKeyEncoding, SignerDescriptor, SubjectKeyBinding};
 use crate::core::types::proofs::LicenseDigest;
 use crate::core::utils::digests::sha256_digest;
-use crate::core::validation::guards::require_canonical_timestamp;
+use crate::core::utils::timestamps::parse_canonical_timestamp;
 use crate::factory::MajikLicenseFactory;
 use crate::issuer::{LifecycleResult, MajikLicenseLifecycleError};
 use crate::protocol::v1::activation_receipt::encode_activation_recipient_key_proof_statement_v1;
@@ -28,7 +28,6 @@ use crate::protocol::v1::canonical::MJKLIC_V1_ACTIVATION_ENROLLMENT_DOMAIN;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine as _;
 use jiff::Timestamp;
-use serde_json::Value;
 use std::collections::HashSet;
 
 /// Result of requesting a new activation challenge; seat-limit failures are explicit.
@@ -39,53 +38,8 @@ pub enum ActivationChallengePreparationResult {
 }
 
 fn time(value: &str, field: &str) -> LifecycleResult<Timestamp> {
-    let json = Value::String(value.to_owned());
-    require_canonical_timestamp(&json, field)
-        .map_err(|error| MajikLicenseLifecycleError::Validation(error.into()))?;
-    value
-        .parse::<Timestamp>()
-        .map_err(|error| MajikLicenseInputError::new(format!("{field} is invalid: {error}")).into())
-}
-
-fn json_to_external(value: &Value) -> LifecycleResult<ExternalCborValue> {
-    match value {
-        Value::Null => Ok(ExternalCborValue::Null),
-        Value::Bool(value) => Ok(ExternalCborValue::Bool(*value)),
-        Value::String(value) => Ok(ExternalCborValue::Text(value.clone())),
-        Value::Number(value) => {
-            if let Some(value) = value.as_i64() {
-                Ok(ExternalCborValue::Integer(value))
-            } else if let Some(value) = value.as_u64() {
-                Ok(ExternalCborValue::Integer(i64::try_from(value).map_err(
-                    |_| {
-                        MajikLicenseInputError::new(
-                            "Activation key-set integer is outside the supported range",
-                        )
-                    },
-                )?))
-            } else {
-                Err(
-                    MajikLicenseInputError::new("Activation key-set values must be safe integers")
-                        .into(),
-                )
-            }
-        }
-        Value::Array(values) => values
-            .iter()
-            .map(json_to_external)
-            .collect::<LifecycleResult<Vec<_>>>()
-            .map(ExternalCborValue::Array),
-        Value::Object(values) => values
-            .iter()
-            .map(|(key, value)| {
-                Ok((
-                    ExternalCborValue::Text(key.clone()),
-                    json_to_external(value)?,
-                ))
-            })
-            .collect::<LifecycleResult<Vec<_>>>()
-            .map(ExternalCborValue::Map),
-    }
+    parse_canonical_timestamp(value, field)
+        .map_err(|error| MajikLicenseLifecycleError::Validation(error.into()))
 }
 
 fn canonical_binding_keys(
@@ -147,7 +101,11 @@ pub fn compute_activation_recipient_key_binding_digest_v1(
     let json = serde_json::to_value(keys).map_err(|error| {
         MajikLicenseInputError::new(format!("Unable to serialize activation key set: {error}"))
     })?;
-    let external = json_to_external(&json)?;
+    let external = json_to_external_cbor_value(
+        &json,
+        "Activation key-set integer is outside the supported range",
+        "Activation key-set values must be safe integers",
+    )?;
     let wire = to_cbor_value(&external, limits)?;
     let bytes = cbor.encode(&wire, MJKLIC_V1_CBOR_OPTIONS)?;
     Ok(sha256_digest(&bytes))

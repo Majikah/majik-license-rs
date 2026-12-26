@@ -3,8 +3,9 @@
 use super::types::{MajikLicenseRecipientPort, RecipientAcceptOptions};
 use crate::adapters::majik_key::MajikKeyProvider;
 use crate::adapters::majik_signature::{
-    to_cbor_value, to_majik_signature_envelope_v2_data, ExternalCborValue, MajikSignatureAdapter,
-    MajikSignatureSignRequest, MajikSignatureVerifyRequest, ResolveSignatureAlgorithmsRequest,
+    json_to_external_cbor_value, to_cbor_value, to_majik_signature_envelope_v2_data,
+    MajikSignatureAdapter, MajikSignatureSignRequest, MajikSignatureVerifyRequest,
+    ResolveSignatureAlgorithmsRequest,
 };
 use crate::core::cbor::{DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
 use crate::core::errors::{
@@ -16,10 +17,12 @@ use crate::core::types::acceptance::RecipientAcceptancePolicy;
 use crate::core::types::issuer::{IssuerTrustProvider, TrustedIssuerKey, TrustedIssuerKeyStatus};
 use crate::core::types::key::{PublicKeyEncoding, SignerDescriptor, SubjectKeyBinding};
 use crate::core::types::payload::LicensePayloadV1;
-use crate::core::types::proofs::{
-    LicenseDigest, MajikSignatureEnvelopeV2Data, RecipientAcceptanceStatementV1,
+use crate::core::types::proofs::{MajikSignatureEnvelopeV2Data, RecipientAcceptanceStatementV1};
+use crate::core::utils::{
+    collections::same_string_set,
+    digests::sha256_digest,
+    timestamps::{current_timestamp, parse_canonical_timestamp},
 };
-use crate::core::validation::guards::require_canonical_timestamp;
 use crate::factory::MajikLicenseFactory;
 use crate::issuer::{LifecycleResult, MajikLicenseLifecycleError};
 use crate::protocol::v1::canonical::{
@@ -29,7 +32,6 @@ use crate::protocol::v1::canonical::{
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine as _;
 use jiff::Timestamp;
-use majik_signature::core::hash::{HashAlgorithmId, MajikHash};
 use majik_signature::protocol::v2::types::MultiSigEnvelopeV2JSON;
 use majik_signature::{EnvelopeAlgorithmRuleV2, EnvelopeSignerRuleV2, MajikSignatureEnvelopeV2};
 use serde_json::Value;
@@ -76,70 +78,9 @@ impl MajikLicenseRecipientV1Service {
         })
     }
 
-    fn now() -> String {
-        format!("{:.3}", Timestamp::now())
-    }
-
     fn validate_timestamp(value: &str, field: &str) -> LifecycleResult<Timestamp> {
-        let json = Value::String(value.to_owned());
-        require_canonical_timestamp(&json, field)
-            .map_err(|error| MajikLicenseLifecycleError::Validation(error.into()))?;
-        value.parse::<Timestamp>().map_err(|error| {
-            MajikLicenseInputError::new(format!("{field} is not a valid timestamp: {error}")).into()
-        })
-    }
-
-    fn digest(bytes: &[u8]) -> LicenseDigest {
-        let hash = MajikHash::digest(bytes, HashAlgorithmId::Sha256).to_json();
-        LicenseDigest {
-            algorithm: hash
-                .alg
-                .strip_prefix("hash:")
-                .unwrap_or(&hash.alg)
-                .to_owned(),
-            value: hash.hash,
-        }
-    }
-
-    fn json_to_external(value: &Value) -> LifecycleResult<ExternalCborValue> {
-        match value {
-            Value::Null => Ok(ExternalCborValue::Null),
-            Value::Bool(value) => Ok(ExternalCborValue::Bool(*value)),
-            Value::String(value) => Ok(ExternalCborValue::Text(value.clone())),
-            Value::Number(number) => {
-                if let Some(value) = number.as_i64() {
-                    Ok(ExternalCborValue::Integer(value))
-                } else if let Some(value) = number.as_u64() {
-                    Ok(ExternalCborValue::Integer(i64::try_from(value).map_err(
-                        |_| {
-                            MajikLicenseInputError::new(
-                                "CBOR integer exceeds the supported signed range",
-                            )
-                        },
-                    )?))
-                } else {
-                    Err(MajikLicenseInputError::new(
-                        "Recipient acceptance statements permit safe integers only",
-                    )
-                    .into())
-                }
-            }
-            Value::Array(values) => values
-                .iter()
-                .map(Self::json_to_external)
-                .collect::<LifecycleResult<Vec<_>>>()
-                .map(ExternalCborValue::Array),
-            Value::Object(values) => values
-                .iter()
-                .map(|(key, value)| {
-                    Ok((
-                        ExternalCborValue::Text(key.clone()),
-                        Self::json_to_external(value)?,
-                    ))
-                })
-                .collect::<LifecycleResult<Vec<_>>>()
-                .map(ExternalCborValue::Map),
-        }
+        parse_canonical_timestamp(value, field)
+            .map_err(|error| MajikLicenseLifecycleError::Validation(error.into()))
     }
 
     fn encode_statement(
@@ -151,7 +92,11 @@ impl MajikLicenseRecipientV1Service {
                 "Unable to serialize recipient acceptance statement: {error}"
             ))
         })?;
-        let external = Self::json_to_external(&value)?;
+        let external = json_to_external_cbor_value(
+            &value,
+            "CBOR integer exceeds the supported signed range",
+            "Recipient acceptance statements permit safe integers only",
+        )?;
         let cbor = to_cbor_value(&external, self.factory.limits())?;
         self.cbor
             .encode(&cbor, MJKLIC_V1_CBOR_OPTIONS)
@@ -496,7 +441,7 @@ impl MajikLicenseRecipientV1Service {
                 allow_experimental: self.allow_experimental,
             })?;
         if algorithms.is_empty()
-            || !Self::same_algorithm_set(&algorithms, &resolved.algorithm_ids)
+            || !same_string_set(&algorithms, &resolved.algorithm_ids)
             || issuer_record.valid_until() != payload.validity.expires_at.as_deref()
         {
             return Err(MajikLicensePolicyError::new(
@@ -582,7 +527,7 @@ impl MajikLicenseRecipientV1Service {
                 .into());
             }
             if record.valid_until() != payload.validity.expires_at.as_deref()
-                || !Self::same_algorithm_set(&record.algorithms(), &algorithms)
+                || !same_string_set(&record.algorithms(), &algorithms)
             {
                 return Err(MajikLicensePolicyError::new(
                     "Recipient acceptance record does not match issuer algorithm and expiry policy",
@@ -614,7 +559,7 @@ impl MajikLicenseRecipientV1Service {
                 license_id: payload.license_id.clone(),
                 issuer_id: payload.issuer.issuer_id.clone(),
                 issuer_key_id: payload.issuer.key_id.clone(),
-                payload_digest: Self::digest(&canonical_payload),
+                payload_digest: sha256_digest(&canonical_payload),
                 audience: payload.audience.clone(),
                 subject_id: subject_id.clone(),
                 subject_key_fingerprint: fingerprint.to_owned(),
@@ -650,14 +595,6 @@ impl MajikLicenseRecipientV1Service {
             signer_descriptors_by_subject,
             accepted_subject_ids,
         })
-    }
-
-    fn same_algorithm_set(left: &[String], right: &[String]) -> bool {
-        let mut left = left.to_vec();
-        let mut right = right.to_vec();
-        left.sort();
-        right.sort();
-        left == right
     }
 
     fn currently_acceptable(payload: &LicensePayloadV1, now: &str) -> LifecycleResult<()> {
@@ -748,7 +685,7 @@ impl MajikLicenseRecipientPort for MajikLicenseRecipientV1Service {
             )
             .into());
         }
-        let now = Self::now();
+        let now = current_timestamp();
         Self::currently_acceptable(pending.payload(), &now)?;
         let envelope = Self::parse_envelope(&pending.document().proofs.signature_envelope)?;
         let verified = self.verify_pending_envelope(pending.payload(), &envelope, &now)?;
@@ -858,7 +795,7 @@ impl MajikLicenseRecipientPort for MajikLicenseRecipientV1Service {
             license_id: pending.payload().license_id.clone(),
             issuer_id: pending.payload().issuer.issuer_id.clone(),
             issuer_key_id: pending.payload().issuer.key_id.clone(),
-            payload_digest: Self::digest(&canonical_payload),
+            payload_digest: sha256_digest(&canonical_payload),
             audience: pending.payload().audience.clone(),
             subject_id: options.subject_id.clone(),
             subject_key_fingerprint: fingerprint.to_owned(),
@@ -933,7 +870,7 @@ impl MajikLicenseRecipientPort for MajikLicenseRecipientV1Service {
         if new_record.signer_id() != fingerprint
             || new_record.timestamp() != accepted_at
             || new_record.valid_until() != pending.payload().validity.expires_at.as_deref()
-            || !Self::same_algorithm_set(&new_record.algorithms(), &verified.algorithm_ids)
+            || !same_string_set(&new_record.algorithms(), &verified.algorithm_ids)
         {
             return Err(MajikLicenseAuthorizationError::new(
                 "Local signing adapter appended an acceptance record with incorrect identity, timestamp, expiry, or algorithms",

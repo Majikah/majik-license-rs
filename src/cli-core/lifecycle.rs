@@ -2,10 +2,10 @@
 
 use crate::activation::parse_activation_receipt_v1;
 use crate::adapters::majik_key::MajikKeyProvider;
-use crate::cli_core::io::{
-    ensure_output_available, read_bounded, read_utf8, write_binary_exclusive,
+use crate::cli_core::io::{ensure_output_available, read_bounded, write_binary_exclusive};
+use crate::cli_core::operations::{
+    decode_strict_json, decode_strict_json_with_error_code, verifier_not_configured,
 };
-use crate::cli_core::operations::{decode_strict_json, verifier_not_configured};
 use crate::cli_core::types::{
     AcceptCliOptions, CliError, CliResult, CollectCliOptions, DraftValidateCliOptions,
     EntitlementsCliOptions, FinalizeCliOptions, InspectCliOptions, IssueCliOptions,
@@ -19,7 +19,6 @@ use crate::core::types::result::{VerificationCheck, VerificationCheckStatus, Ver
 use crate::factory::MajikLicenseFactory;
 use crate::issuer::{IssueOptions, MajikLicenseIssuerPort, MajikLicenseLifecycleError};
 use crate::recipient::{MajikLicenseRecipientPort, RecipientAcceptOptions};
-use crate::serialization::json::{StrictJsonCodecV1, StrictJsonDecodeOptions};
 use crate::verifier::{LicenseVerificationInput, MajikLicenseVerifierV1Service};
 use serde_json::{json, Value};
 use std::path::Path;
@@ -150,10 +149,7 @@ fn read_draft(
 fn read_activation_receipt(
     path: &Path,
 ) -> Result<crate::core::types::activation::ActivationReceiptV1, CliError> {
-    let text = read_utf8(path)?;
-    let value = StrictJsonCodecV1::new()
-        .decode(&text, StrictJsonDecodeOptions::default())
-        .map_err(|error| CliError::from_display("ACTIVATION_RECEIPT_INVALID", error))?;
+    let value = decode_strict_json_with_error_code(path, "ACTIVATION_RECEIPT_INVALID")?;
     parse_activation_receipt_v1(&value)
         .map_err(|error| CliError::from_display("ACTIVATION_RECEIPT_INVALID", error))
 }

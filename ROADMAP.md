@@ -99,6 +99,15 @@ This harness is an executable CLI/wire-compatibility foundation, not proof of co
 
 Exit gate: every TypeScript source test is represented and passes; bidirectional document interoperability and canonical bytes match; observable CLI differences are resolved or explicitly documented; and locked Cargo checks, strict Clippy, tests, dependency/license, threat-model, and release reviews are complete.
 
+## Phase 11 — Rust architecture consolidation
+**Status: Implemented in PR #16; local Cargo and TypeScript compatibility verification pending.**
+
+Performs a source-wide DRY pass without changing public exports or protocol semantics. Shared internal helpers own the JavaScript safe-integer ceiling, stricter-limit intersection, JSON-to-CBOR adaptation, SHA-256 digest construction, collection comparison, stable subject-key binding comparison, canonical timestamp parsing/generation, and model-snapshot validation. The CLI reuses one strict JSON loading path while preserving command-specific error codes.
+
+Security-specific JSON and CBOR scanners, resource budgets, protocol error mappings, and lifecycle policy checks remain separate where their invariants differ. No dependencies, Cargo features, CI workflows, or public API contracts are changed.
+
+Exit gate: formatting, strict Clippy, the complete locked all-feature Rust suite, and the opt-in TypeScript/Rust CLI and byte-compatibility target pass; observable behavior and deterministic MJKLIC bytes remain unchanged.
+
 ## Release policy
 
 No phase is considered complete from documentation or code presence alone. Do not publish a crate, claim production readiness, or change MJKLIC protocol semantics until the relevant gates have passed. CI is intentionally not part of the initialization PR.

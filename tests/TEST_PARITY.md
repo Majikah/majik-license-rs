@@ -697,3 +697,8 @@ Run:
     cargo test --locked --features cli --test typescript_compat -- --ignored --nocapture
 
 Do not mark cross-language compatibility complete until this command has passed on the current TypeScript and Rust source revisions. Cryptographic signing, lifecycle operations with real host providers, verifier trust configuration, activation/revocation, and remaining source-suite assertions continue to require their own conformance tests.
+
+
+## Architecture consolidation review (PR #16)
+
+The refactor centralizes implementation primitives only where their semantics are identical. Caller-specific error messages and error categories remain at their original boundaries. Strict JSON and deterministic-CBOR parsing retain separate scanners, budgets, and format-specific rejection rules. The compatibility harness remains the behavioral guard for CLI output, process status, and deterministic cross-language MJKLIC bytes; local post-refactor execution is a merge requirement.

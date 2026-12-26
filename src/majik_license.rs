@@ -156,27 +156,40 @@ impl MajikLicense {
         Ok(Self::get_protocol_descriptor(input)?.protocol_version)
     }
 
-    /// Read a model's immutable descriptor and verify it against its document snapshot.
-    pub fn get_model_protocol_descriptor(
+    fn declared_model_descriptor(
         model: &dyn VersionedLicenseDocumentModel,
     ) -> Result<ProtocolVersionDescriptor, ProtocolError> {
         let descriptor = model.protocol_descriptor();
-        let declared = ProtocolVersionDescriptor {
+        ProtocolVersionDescriptor {
             protocol_version: descriptor.protocol_version,
             payload_schema_version: descriptor.payload_schema_version,
             container_version: descriptor.container_version,
         }
-        .validate()?;
+        .validate()
+    }
 
-        let document = model.to_json_value().map_err(|error| {
-            MajikLicenseInputError::new(format!("Unable to inspect versioned model: {error}"))
-        })?;
-        if Self::get_protocol_descriptor(&document)? != declared {
+    fn validate_model_snapshot(
+        descriptor: ProtocolVersionDescriptor,
+        document: Value,
+    ) -> Result<Value, ProtocolError> {
+        if Self::get_protocol_descriptor(&document)? != descriptor {
             return Err(MajikLicenseInputError::new(
                 "Document model contents do not match its protocol descriptor",
             )
             .into());
         }
+        Ok(document)
+    }
+
+    /// Read a model's immutable descriptor and verify it against its document snapshot.
+    pub fn get_model_protocol_descriptor(
+        model: &dyn VersionedLicenseDocumentModel,
+    ) -> Result<ProtocolVersionDescriptor, ProtocolError> {
+        let declared = Self::declared_model_descriptor(model)?;
+        let document = model.to_json_value().map_err(|error| {
+            MajikLicenseInputError::new(format!("Unable to inspect versioned model: {error}"))
+        })?;
+        Self::validate_model_snapshot(declared, document)?;
         Ok(declared)
     }
 
@@ -362,12 +375,7 @@ impl MajikLicense {
         let document = model.to_json_value().map_err(|error| {
             MajikLicenseInputError::new(format!("Unable to read versioned model document: {error}"))
         })?;
-        if Self::get_protocol_descriptor(&document)? != descriptor {
-            return Err(MajikLicenseInputError::new(
-                "Document model contents do not match its protocol descriptor",
-            )
-            .into());
-        }
+        let document = Self::validate_model_snapshot(descriptor, document)?;
         self.from_json(&document)
     }
 }
