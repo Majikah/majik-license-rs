@@ -281,23 +281,49 @@ fn external_to_cbor(
             budget.bytes(limits, value.len(), field)?;
             Ok(CborValue::Bytes(value.clone()))
         }
-        ExternalCborValue::Array(values) => values
-            .iter()
-            .enumerate()
-            .map(|(index, value)| {
-                external_to_cbor(
+        ExternalCborValue::Array(values) => {
+            if values.len() > limits.max_nodes().saturating_sub(budget.nodes) {
+                return Err(MajikLicenseLimitError::new(format!(
+                    "{field} exceeds the configured adapter node limit"
+                ))
+                .into());
+            }
+            let mut output = Vec::new();
+            output.try_reserve(values.len()).map_err(|_| {
+                MajikLicenseLimitError::new(format!(
+                    "{field} exceeds the available adapter allocation budget"
+                ))
+            })?;
+            for (index, value) in values.iter().enumerate() {
+                output.push(external_to_cbor(
                     value,
                     &format!("{field}[{index}]"),
                     depth + 1,
                     limits,
                     budget,
-                )
-            })
-            .collect::<Result<Vec<_>, _>>()
-            .map(CborValue::Array),
+                )?);
+            }
+            Ok(CborValue::Array(output))
+        }
         ExternalCborValue::Map(entries) => {
-            let mut output = Vec::with_capacity(entries.len());
-            let mut seen = HashSet::with_capacity(entries.len());
+            if entries.len() > limits.max_nodes().saturating_sub(budget.nodes) / 2 {
+                return Err(MajikLicenseLimitError::new(format!(
+                    "{field} exceeds the configured adapter node limit"
+                ))
+                .into());
+            }
+            let mut output = Vec::new();
+            output.try_reserve(entries.len()).map_err(|_| {
+                MajikLicenseLimitError::new(format!(
+                    "{field} exceeds the available adapter allocation budget"
+                ))
+            })?;
+            let mut seen = HashSet::new();
+            seen.try_reserve(entries.len()).map_err(|_| {
+                MajikLicenseLimitError::new(format!(
+                    "{field} exceeds the available adapter allocation budget"
+                ))
+            })?;
             for (index, (key, value)) in entries.iter().enumerate() {
                 let ExternalCborValue::Text(key) = key else {
                     return Err(MajikLicenseInputError::new(format!(
@@ -311,7 +337,14 @@ fn external_to_cbor(
                     ))
                     .into());
                 }
+                budget.node(limits, &format!("{field} map key"))?;
                 budget.bytes(limits, key.len(), &format!("{field} map key"))?;
+                if matches!(key.as_str(), "__proto__" | "prototype" | "constructor") {
+                    return Err(MajikLicenseInputError::new(format!(
+                        "{field} contains a prototype-sensitive map key"
+                    ))
+                    .into());
+                }
                 output.push((
                     CborValue::Text(key.clone()),
                     external_to_cbor(
@@ -433,4 +466,80 @@ pub fn to_majik_signature_record_json_object(
         &mut budget,
     )?;
     Ok(object.clone())
+}
+
+#[cfg(test)]
+mod json_cbor_security_tests {
+    use super::{json_to_external_cbor_value, JsonCborValueError};
+    use crate::core::limits::{resolve_license_limits, LicenseLimitsOverrides};
+    use serde_json::{json, Value};
+
+    fn convert(value: &Value, limits: crate::core::limits::LicenseLimits) -> Result<super::ExternalCborValue, JsonCborValueError> {
+        json_to_external_cbor_value(
+            value,
+            limits,
+            "integer outside signed range",
+            "JSON values must use safe integer numbers",
+        )
+    }
+
+    #[test]
+    fn rejects_deep_json_before_constructing_external_tree() {
+        let limits = resolve_license_limits(Some(&LicenseLimitsOverrides {
+            max_nesting_depth: Some(3),
+            ..LicenseLimitsOverrides::default()
+        }))
+        .unwrap();
+        let mut nested = Value::Null;
+        for _ in 0..8 {
+            nested = json!({ "nested": nested });
+        }
+        assert!(matches!(
+            convert(&nested, limits),
+            Err(JsonCborValueError::Limit(_))
+        ));
+    }
+
+    #[test]
+    fn rejects_oversized_and_aggregate_json_strings_before_copying() {
+        let limits = resolve_license_limits(Some(&LicenseLimitsOverrides {
+            max_metadata_string_bytes: Some(4),
+            max_document_bytes: Some(12),
+            ..LicenseLimitsOverrides::default()
+        }))
+        .unwrap();
+
+        assert!(matches!(
+            convert(&json!({ "value": "12345" }), limits),
+            Err(JsonCborValueError::Limit(_))
+        ));
+        assert!(matches!(
+            convert(&json!({ "a": "1234", "b": "5678" }), limits),
+            Err(JsonCborValueError::Limit(_))
+        ));
+    }
+
+    #[test]
+    fn rejects_oversized_collections_before_reserving_output_buffers() {
+        let limits = resolve_license_limits(Some(&LicenseLimitsOverrides {
+            max_nodes: Some(4),
+            ..LicenseLimitsOverrides::default()
+        }))
+        .unwrap();
+        assert!(matches!(
+            convert(&json!([1, 2, 3, 4, 5]), limits),
+            Err(JsonCborValueError::Limit(_))
+        ));
+    }
+
+    #[test]
+    fn preserves_input_errors_and_rejects_prototype_sensitive_map_keys() {
+        let limits = resolve_license_limits(None).unwrap();
+        let error = convert(&json!({ "__proto__": true }), limits).unwrap_err();
+        assert!(matches!(error, JsonCborValueError::Input(_)));
+        assert!(matches!(
+            convert(&json!({ "value": 1.25 }), limits),
+            Err(JsonCborValueError::Input(_))
+        ));
+    }
 }
