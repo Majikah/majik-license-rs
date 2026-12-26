@@ -433,6 +433,12 @@ fn validate_json(
         }
         serde_json::Value::Object(values) => {
             for (key, item) in values {
+                if matches!(key.as_str(), "__proto__" | "prototype" | "constructor") {
+                    return Err(MajikLicenseInputError::new(format!(
+                        "{field} contains a prototype-sensitive map key"
+                    ))
+                    .into());
+                }
                 budget.bytes(limits, key.len(), &format!("{field} key"))?;
                 validate_json(item, &format!("{field}.{key}"), depth + 1, limits, budget)?;
             }
@@ -495,7 +501,10 @@ pub fn to_majik_signature_record_json_object(
 
 #[cfg(test)]
 mod json_cbor_security_tests {
-    use super::{json_to_external_cbor_value, JsonCborValueError};
+    use super::{
+        json_to_external_cbor_value, to_majik_signature_envelope_v2_data,
+        to_majik_signature_record_json_object, JsonCborValueError,
+    };
     use crate::core::limits::{resolve_license_limits, LicenseLimitsOverrides};
     use serde_json::{json, Value};
 
@@ -555,6 +564,18 @@ mod json_cbor_security_tests {
             convert(&json!([1, 2, 3, 4, 5]), limits),
             Err(JsonCborValueError::Limit(_))
         ));
+    }
+
+    #[test]
+    fn rejects_prototype_sensitive_keys_in_preconstructed_signature_json() {
+        let record = json!({ "__proto__": true });
+        assert!(to_majik_signature_record_json_object(&record).is_err());
+
+        let envelope = json!({
+            "version": 2,
+            "metadata": { "constructor": "unsafe" }
+        });
+        assert!(to_majik_signature_envelope_v2_data(&envelope).is_err());
     }
 
     #[test]
