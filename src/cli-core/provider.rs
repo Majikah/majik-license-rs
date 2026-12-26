@@ -161,7 +161,7 @@ fn run_bounded_provider_command(
         .spawn(move || {
             let result = stdin
                 .write_all(&request_bytes)
-                .and_then(|()| stdin.write_all(b"\\n"));
+                .and_then(|()| stdin.write_all(b"\n"));
             let _ = request_sender.send(ProviderIoMessage::RequestWritten(result));
         }) {
         Ok(handle) => Some(handle),

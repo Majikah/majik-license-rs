@@ -28,7 +28,7 @@ pub use program::{command, main, run_program};
 pub use provider::{
     dispatch_provider_request, load_cli_handlers, serve_cli_provider_stdio,
     validate_provider_handshake, ProcessCliHandlers, ProviderHandshake, PROVIDER_ARGUMENT,
-    PROVIDER_PROTOCOL, PROVIDER_PROTOCOL_VERSION,
+    PROVIDER_PROTOCOL, PROVIDER_PROTOCOL_VERSION, PROVIDER_EXECUTION_TIMEOUT,
 };
 #[cfg(feature = "cli")]
 pub use types::*;
