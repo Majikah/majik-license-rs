@@ -20,22 +20,13 @@ pub enum LicenseConstraint {
         subject_id: Option<SubjectId>,
     },
     /// The `MinimumVersion` case of this protocol type.
-    MinimumVersion {
-        version: String,
-    },
+    MinimumVersion { version: String },
     /// The `MaximumVersion` case of this protocol type.
-    MaximumVersion {
-        version: String,
-    },
+    MaximumVersion { version: String },
     /// The `RegionAllowlist` case of this protocol type.
-    RegionAllowlist {
-        regions: Vec<String>,
-    },
+    RegionAllowlist { regions: Vec<String> },
     /// The `Custom` case of this protocol type.
-    Custom {
-        namespace: String,
-        value: JsonValue,
-    },
+    Custom { namespace: String, value: JsonValue },
 }
 
 /// Trusted host context used when evaluating signed license constraints.

@@ -153,13 +153,9 @@ pub struct SubjectEnrollmentChallengeConsumptionRequest {
 /// Available cases in this MJKLIC SDK type.
 pub enum SubjectEnrollmentChallengeConsumptionResult {
     /// The `Consumed` case of this protocol type.
-    Consumed {
-        consumed_at: IsoDateTime,
-    },
+    Consumed { consumed_at: IsoDateTime },
     /// The exact same proof digest/context was already consumed; retain original timestamp.
-    AlreadyConsumed {
-        consumed_at: IsoDateTime,
-    },
+    AlreadyConsumed { consumed_at: IsoDateTime },
     /// The `ChallengeNotFound` case of this protocol type.
     ChallengeNotFound,
     /// The `ChallengeExpired` case of this protocol type.
