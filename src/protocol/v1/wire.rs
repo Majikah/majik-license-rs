@@ -211,7 +211,10 @@ fn json_to_cbor(
                 // Domain models represent optional entitlement quantities as f64.
                 // Integral, JavaScript-safe values must still use CBOR integers,
                 // never floating-point wire values.
-                if !value.is_finite() || value.fract() != 0.0 || value.abs() > MAX_SAFE_INTEGER as f64 {
+                if !value.is_finite()
+                    || value.fract() != 0.0
+                    || value.abs() > MAX_SAFE_INTEGER as f64
+                {
                     return Err(codec_input(format!("{field} must be a safe integer")));
                 }
                 if value < 0.0 {

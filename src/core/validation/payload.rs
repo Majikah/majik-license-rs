@@ -19,7 +19,6 @@ use jiff::Timestamp;
 use serde_json::{Map, Value};
 use std::collections::HashSet;
 
-
 fn object<'a>(
     value: &'a Value,
     field: &str,

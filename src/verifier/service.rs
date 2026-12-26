@@ -2,8 +2,8 @@
 
 use crate::adapters::majik_signature::{
     json_to_external_cbor_value, to_cbor_value, MajikSignatureAdapter,
-    MajikSignatureDetachedVerifyRequest,
-    MajikSignatureVerifyRequest, ResolveSignatureAlgorithmsRequest,
+    MajikSignatureDetachedVerifyRequest, MajikSignatureVerifyRequest,
+    ResolveSignatureAlgorithmsRequest,
 };
 use crate::core::cbor::{DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
 use crate::core::model::MajikLicense;
@@ -32,8 +32,7 @@ use crate::core::types::revocation::{
     DEFAULT_REVOCATION_STATUS_MAX_AGE_SECONDS, MAX_REVOCATION_STATUS_MAX_AGE_SECONDS,
 };
 use crate::core::utils::{
-    bindings::same_subject_key_binding,
-    digests::sha256_digest,
+    bindings::same_subject_key_binding, digests::sha256_digest,
     timestamps::parse_canonical_timestamp,
 };
 use crate::core::validation::guards::require_canonical_timestamp;
@@ -1915,7 +1914,6 @@ fn signer_from_keys(
     })
 }
 
-
 fn encode_json_value(
     value: &Value,
     limits: crate::core::limits::LicenseLimits,
@@ -1938,7 +1936,6 @@ fn native_envelope_digest(value: &Value) -> Option<LicenseDigest> {
     let bytes = native.to_cbor().ok()?;
     Some(sha256_digest(&bytes))
 }
-
 
 fn compare_versions(left: &str, right: &str) -> Option<std::cmp::Ordering> {
     fn parse(value: &str) -> Option<Vec<u64>> {

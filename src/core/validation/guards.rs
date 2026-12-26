@@ -15,7 +15,6 @@ use serde_json::{Map, Value};
 use std::error::Error as StdError;
 use std::fmt;
 
-
 /// Error returned by shared validation guards.
 #[derive(Debug)]
 pub enum ValidationGuardError {

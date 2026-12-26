@@ -8,8 +8,8 @@ use super::types::{
 use crate::adapters::majik_key::SharedMajikKey;
 use crate::adapters::majik_signature::{
     json_to_external_cbor_value, to_cbor_value, to_majik_signature_envelope_v2_data,
-    ExternalCborValue, MajikSignatureAdapter,
-    MajikSignatureSignRequest, MajikSignatureVerifyRequest, ResolveSignatureAlgorithmsRequest,
+    ExternalCborValue, MajikSignatureAdapter, MajikSignatureSignRequest,
+    MajikSignatureVerifyRequest, ResolveSignatureAlgorithmsRequest,
 };
 use crate::core::cbor::{DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
 use crate::core::errors::{
@@ -130,8 +130,6 @@ impl MajikLicenseIssuerV1Service {
     fn json_error(message: &str, error: impl std::fmt::Display) -> MajikLicenseLifecycleError {
         MajikLicenseInputError::new(format!("{message}: {error}")).into()
     }
-
-
 
     fn encode_external(&self, value: &ExternalCborValue, field: &str) -> LifecycleResult<Vec<u8>> {
         let cbor = to_cbor_value(value, self.factory.limits())?;
@@ -660,7 +658,6 @@ impl MajikLicenseIssuerV1Service {
         }
         Ok((accepted_subjects, allowlist))
     }
-
 
     fn subject_key_set_digest(
         &self,

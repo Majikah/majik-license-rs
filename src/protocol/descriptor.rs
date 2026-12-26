@@ -6,7 +6,6 @@ use crate::protocol::error::ProtocolError;
 use ciborium::value::Value as CborValue;
 use serde_json::Value;
 
-
 /// Explicit protocol, payload-schema, and container version tuple.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ProtocolVersionDescriptor {

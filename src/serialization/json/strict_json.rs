@@ -13,7 +13,6 @@ use crate::core::limits::{
 };
 use serde_json::{Map, Number, Value};
 
-
 /// Required strict JSON options. Disabling either security check is rejected.
 #[derive(Debug, Clone, Copy)]
 pub struct StrictJsonDecodeOptions {
@@ -127,7 +126,6 @@ fn map_limits_error(error: crate::core::limits::LicenseLimitsError) -> MajikLice
         }
     }
 }
-
 
 #[derive(Default)]
 struct Budget {

@@ -190,7 +190,6 @@ impl DeterministicCborCodec for CborV1Codec {
     }
 }
 
-
 #[derive(Default)]
 struct Budget {
     nodes: usize,

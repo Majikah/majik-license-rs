@@ -4,8 +4,8 @@ use super::types::{MajikLicenseRecipientPort, RecipientAcceptOptions};
 use crate::adapters::majik_key::MajikKeyProvider;
 use crate::adapters::majik_signature::{
     json_to_external_cbor_value, to_cbor_value, to_majik_signature_envelope_v2_data,
-    MajikSignatureAdapter,
-    MajikSignatureSignRequest, MajikSignatureVerifyRequest, ResolveSignatureAlgorithmsRequest,
+    MajikSignatureAdapter, MajikSignatureSignRequest, MajikSignatureVerifyRequest,
+    ResolveSignatureAlgorithmsRequest,
 };
 use crate::core::cbor::{DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
 use crate::core::errors::{
@@ -84,8 +84,6 @@ impl MajikLicenseRecipientV1Service {
         parse_canonical_timestamp(value, field)
             .map_err(|error| MajikLicenseLifecycleError::Validation(error.into()))
     }
-
-
 
     fn encode_statement(
         &self,
@@ -600,7 +598,6 @@ impl MajikLicenseRecipientV1Service {
             accepted_subject_ids,
         })
     }
-
 
     fn currently_acceptable(payload: &LicensePayloadV1, now: &str) -> LifecycleResult<()> {
         let now = Self::validate_timestamp(now, "recipient.now")?;

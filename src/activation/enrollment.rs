@@ -1,8 +1,8 @@
 //! First-time recipient-key enrollment performed by a trusted activation host.
 
 use crate::adapters::majik_signature::{
-    json_to_external_cbor_value, to_cbor_value, MajikSignatureAdapter, MajikSignatureDetachedVerifyRequest,
-    ResolveSignatureAlgorithmsRequest,
+    json_to_external_cbor_value, to_cbor_value, MajikSignatureAdapter,
+    MajikSignatureDetachedVerifyRequest, ResolveSignatureAlgorithmsRequest,
 };
 use crate::core::cbor::{DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
 use crate::core::errors::{
@@ -42,8 +42,6 @@ fn time(value: &str, field: &str) -> LifecycleResult<Timestamp> {
     parse_canonical_timestamp(value, field)
         .map_err(|error| MajikLicenseLifecycleError::Validation(error.into()))
 }
-
-
 
 fn canonical_binding_keys(
     binding: &SubjectKeyBinding,

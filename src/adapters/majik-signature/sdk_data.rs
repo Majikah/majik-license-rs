@@ -48,7 +48,9 @@ pub(crate) fn json_to_external_cbor_value(
         }
         serde_json::Value::Array(values) => values
             .iter()
-            .map(|value| json_to_external_cbor_value(value, integer_range_message, unsafe_number_message))
+            .map(|value| {
+                json_to_external_cbor_value(value, integer_range_message, unsafe_number_message)
+            })
             .collect::<Result<Vec<_>, _>>()
             .map(ExternalCborValue::Array),
         serde_json::Value::Object(values) => values
@@ -56,7 +58,11 @@ pub(crate) fn json_to_external_cbor_value(
             .map(|(key, value)| {
                 Ok((
                     ExternalCborValue::Text(key.clone()),
-                    json_to_external_cbor_value(value, integer_range_message, unsafe_number_message)?,
+                    json_to_external_cbor_value(
+                        value,
+                        integer_range_message,
+                        unsafe_number_message,
+                    )?,
                 ))
             })
             .collect::<Result<Vec<_>, MajikLicenseInputError>>()

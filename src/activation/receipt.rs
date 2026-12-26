@@ -13,7 +13,9 @@ use crate::core::types::activation::{
     TrustedActivationAuthorityStatus,
 };
 use crate::core::types::key::{PublicKeyEncoding, SignerDescriptor, SubjectKeyBinding};
-use crate::core::utils::{bindings::same_subject_key_binding, timestamps::parse_canonical_timestamp};
+use crate::core::utils::{
+    bindings::same_subject_key_binding, timestamps::parse_canonical_timestamp,
+};
 use crate::core::validation::guards::require_canonical_timestamp;
 use crate::issuer::{LifecycleResult, MajikLicenseLifecycleError};
 use crate::protocol::v1::activation_receipt::encode_activation_receipt_statement_v1;
@@ -300,7 +302,6 @@ pub fn parse_activation_receipt_v1(input: &Value) -> LifecycleResult<ActivationR
 fn time(value: &str, field: &str) -> Result<Timestamp, &'static str> {
     parse_canonical_timestamp(value, field).map_err(|_| "ACTIVATION_TIMESTAMP_INVALID")
 }
-
 
 fn trusted_signer(
     trusted: &TrustedActivationAuthority,
