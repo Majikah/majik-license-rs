@@ -2,7 +2,7 @@
 
 use crate::adapters::MajikLicenseAdapterError;
 use crate::core::errors::{MajikLicenseInputError, MajikLicenseLimitError};
-use crate::core::limits::{LicenseLimits, DEFAULT_LICENSE_LIMITS};
+use crate::core::limits::{LicenseLimits, DEFAULT_LICENSE_LIMITS, MAX_SAFE_INTEGER};
 use crate::core::types::{common::JsonObject, proofs::MajikSignatureEnvelopeV2Data};
 use ciborium::value::Value as CborValue;
 use std::collections::HashSet;
@@ -22,6 +22,46 @@ pub enum ExternalCborValue {
     Bytes(Vec<u8>),
     Array(Vec<ExternalCborValue>),
     Map(Vec<(ExternalCborValue, ExternalCborValue)>),
+}
+
+/// Convert JSON data into the owned CBOR adapter representation while preserving
+/// caller-specific validation messages at the protocol boundary.
+pub(crate) fn json_to_external_cbor_value(
+    input: &serde_json::Value,
+    integer_range_message: &str,
+    unsafe_number_message: &str,
+) -> Result<ExternalCborValue, MajikLicenseInputError> {
+    match input {
+        serde_json::Value::Null => Ok(ExternalCborValue::Null),
+        serde_json::Value::Bool(value) => Ok(ExternalCborValue::Bool(*value)),
+        serde_json::Value::String(value) => Ok(ExternalCborValue::Text(value.clone())),
+        serde_json::Value::Number(number) => {
+            if let Some(value) = number.as_i64() {
+                Ok(ExternalCborValue::Integer(value))
+            } else if let Some(value) = number.as_u64() {
+                let value = i64::try_from(value)
+                    .map_err(|_| MajikLicenseInputError::new(integer_range_message))?;
+                Ok(ExternalCborValue::Integer(value))
+            } else {
+                Err(MajikLicenseInputError::new(unsafe_number_message))
+            }
+        }
+        serde_json::Value::Array(values) => values
+            .iter()
+            .map(|value| json_to_external_cbor_value(value, integer_range_message, unsafe_number_message))
+            .collect::<Result<Vec<_>, _>>()
+            .map(ExternalCborValue::Array),
+        serde_json::Value::Object(values) => values
+            .iter()
+            .map(|(key, value)| {
+                Ok((
+                    ExternalCborValue::Text(key.clone()),
+                    json_to_external_cbor_value(value, integer_range_message, unsafe_number_message)?,
+                ))
+            })
+            .collect::<Result<Vec<_>, MajikLicenseInputError>>()
+            .map(ExternalCborValue::Map),
+    }
 }
 
 #[derive(Default)]
@@ -92,8 +132,7 @@ fn external_to_cbor(
         ExternalCborValue::Null => Ok(CborValue::Null),
         ExternalCborValue::Bool(value) => Ok(CborValue::Bool(*value)),
         ExternalCborValue::Integer(value) => {
-            const MAX_SAFE: u64 = 9_007_199_254_740_991;
-            if value.unsigned_abs() > MAX_SAFE {
+            if value.unsigned_abs() > MAX_SAFE_INTEGER {
                 return Err(
                     MajikLicenseInputError::new(format!("{field} must be a safe integer")).into(),
                 );
@@ -101,8 +140,7 @@ fn external_to_cbor(
             Ok(CborValue::Integer((*value).into()))
         }
         ExternalCborValue::Number(value) => {
-            const MAX_SAFE: f64 = 9_007_199_254_740_991.0;
-            if !value.is_finite() || value.fract() != 0.0 || value.abs() > MAX_SAFE {
+            if !value.is_finite() || value.fract() != 0.0 || value.abs() > MAX_SAFE_INTEGER as f64 {
                 return Err(
                     MajikLicenseInputError::new(format!("{field} must be a safe integer")).into(),
                 );
@@ -184,10 +222,10 @@ fn validate_json(
         serde_json::Value::Number(number) => {
             let valid_integer = number
                 .as_i64()
-                .is_some_and(|value| value.unsigned_abs() <= 9_007_199_254_740_991)
+                .is_some_and(|value| value.unsigned_abs() <= MAX_SAFE_INTEGER)
                 || number
                     .as_u64()
-                    .is_some_and(|value| value <= 9_007_199_254_740_991);
+                    .is_some_and(|value| value <= MAX_SAFE_INTEGER);
             if valid_integer {
                 Ok(())
             } else {

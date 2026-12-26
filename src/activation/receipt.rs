@@ -13,6 +13,7 @@ use crate::core::types::activation::{
     TrustedActivationAuthorityStatus,
 };
 use crate::core::types::key::{PublicKeyEncoding, SignerDescriptor, SubjectKeyBinding};
+use crate::core::utils::{bindings::same_subject_key_binding, timestamps::parse_canonical_timestamp};
 use crate::core::validation::guards::require_canonical_timestamp;
 use crate::issuer::{LifecycleResult, MajikLicenseLifecycleError};
 use crate::protocol::v1::activation_receipt::encode_activation_receipt_statement_v1;
@@ -297,35 +298,9 @@ pub fn parse_activation_receipt_v1(input: &Value) -> LifecycleResult<ActivationR
 }
 
 fn time(value: &str, field: &str) -> Result<Timestamp, &'static str> {
-    let json = Value::String(value.to_owned());
-    require_canonical_timestamp(&json, field).map_err(|_| "ACTIVATION_TIMESTAMP_INVALID")?;
-    value
-        .parse::<Timestamp>()
-        .map_err(|_| "ACTIVATION_TIMESTAMP_INVALID")
+    parse_canonical_timestamp(value, field).map_err(|_| "ACTIVATION_TIMESTAMP_INVALID")
 }
 
-fn stable_binding_matches(left: &SubjectKeyBinding, right: &SubjectKeyBinding) -> bool {
-    if left.fingerprint != right.fingerprint
-        || left.enrolled_at != right.enrolled_at
-        || left.enrollment_proof_id != right.enrollment_proof_id
-        || left.keys.len() != right.keys.len()
-    {
-        return false;
-    }
-    let mut left_keys = left.keys.clone();
-    let mut right_keys = right.keys.clone();
-    left_keys.sort_by(|a, b| {
-        a.algorithm_id
-            .cmp(&b.algorithm_id)
-            .then(a.key_id.cmp(&b.key_id))
-    });
-    right_keys.sort_by(|a, b| {
-        a.algorithm_id
-            .cmp(&b.algorithm_id)
-            .then(a.key_id.cmp(&b.key_id))
-    });
-    left_keys == right_keys
-}
 
 fn trusted_signer(
     trusted: &TrustedActivationAuthority,
@@ -511,7 +486,7 @@ fn verify_inner(
                 .as_ref()
                 .ok_or("ACTIVATION_SUBJECT_KEY_BINDING_REQUIRED")?;
             if expected.fingerprint != context.recipient_key_fingerprint
-                || !stable_binding_matches(&statement.recipient_key_binding, expected)
+                || !same_subject_key_binding(&statement.recipient_key_binding, expected)
             {
                 return Err("ACTIVATION_RECIPIENT_KEY_BINDING_MISMATCH");
             }
