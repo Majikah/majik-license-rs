@@ -5,7 +5,7 @@
 
 use crate::core::cbor::CborValue;
 use crate::core::errors::{MajikLicenseCodecError, MajikLicenseInputError, MajikLicenseParseError};
-use crate::core::limits::LicenseLimits;
+use crate::core::limits::{LicenseLimits, MAX_SAFE_INTEGER};
 use crate::core::types::document::MjklicDocumentV1;
 use crate::core::types::proofs::{LicenseDigest, MajikLicenseFinalizationStatementV1};
 use crate::core::validation::document::validate_license_document_v1_with_limits;
@@ -211,8 +211,7 @@ fn json_to_cbor(
                 // Domain models represent optional entitlement quantities as f64.
                 // Integral, JavaScript-safe values must still use CBOR integers,
                 // never floating-point wire values.
-                const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
-                if !value.is_finite() || value.fract() != 0.0 || value.abs() > MAX_SAFE_INTEGER {
+                if !value.is_finite() || value.fract() != 0.0 || value.abs() > MAX_SAFE_INTEGER as f64 {
                     return Err(codec_input(format!("{field} must be a safe integer")));
                 }
                 if value < 0.0 {

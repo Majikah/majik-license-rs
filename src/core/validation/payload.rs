@@ -1,7 +1,7 @@
 //! Strict MJKLIC V1 payload validation and normalization.
 
 use crate::core::limits::{
-    resolve_license_limits, LicenseLimits, LicenseLimitsOverrides,
+    resolve_license_limits, LicenseLimits, LicenseLimitsOverrides, MAX_SAFE_INTEGER,
     MAX_SUBJECT_SESSION_PROOF_AGE_SECONDS,
 };
 use crate::core::types::acceptance::{RecipientAcceptancePolicy, SubjectProofPolicy};
@@ -19,7 +19,6 @@ use jiff::Timestamp;
 use serde_json::{Map, Value};
 use std::collections::HashSet;
 
-const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 
 fn object<'a>(
     value: &'a Value,

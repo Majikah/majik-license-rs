@@ -9,12 +9,12 @@ use crate::core::errors::{
     MajikLicenseErrorOptions, MajikLicenseInputError, MajikLicenseLimitError, SafeErrorContext,
     SafeErrorValue,
 };
+use crate::core::limits::MAX_SAFE_INTEGER;
 use jiff::Timestamp;
 use serde_json::{Map, Value};
 use std::error::Error as StdError;
 use std::fmt;
 
-const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 
 /// Error returned by shared validation guards.
 #[derive(Debug)]

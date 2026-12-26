@@ -9,10 +9,10 @@ use crate::core::errors::{
 };
 use crate::core::limits::{
     resolve_license_limits, LicenseLimits, LicenseLimitsOverrides, DEFAULT_LICENSE_LIMITS,
+    MAX_SAFE_INTEGER,
 };
 use serde_json::{Map, Number, Value};
 
-const MAX_SAFE_INTEGER: i64 = 9_007_199_254_740_991;
 
 /// Required strict JSON options. Disabling either security check is rejected.
 #[derive(Debug, Clone, Copy)]
@@ -82,7 +82,7 @@ impl StrictJsonCodecV1 {
             .into());
         }
 
-        let limits = stricter_limits(self.limits, options.limits)?;
+        let limits = self.limits.stricter_than(options.limits);
         if text.is_empty() {
             return Err(MajikLicenseParseError::new("JSON input must not be empty").into());
         }
@@ -128,47 +128,6 @@ fn map_limits_error(error: crate::core::limits::LicenseLimitsError) -> MajikLice
     }
 }
 
-fn stricter_limits(
-    configured: LicenseLimits,
-    requested: LicenseLimits,
-) -> Result<LicenseLimits, MajikLicenseCodecError> {
-    let overrides = LicenseLimitsOverrides {
-        max_document_bytes: Some(
-            configured
-                .max_document_bytes()
-                .min(requested.max_document_bytes()) as u64,
-        ),
-        max_payload_bytes: Some(
-            configured
-                .max_payload_bytes()
-                .min(requested.max_payload_bytes()) as u64,
-        ),
-        max_subjects: Some(configured.max_subjects().min(requested.max_subjects()) as u64),
-        max_signature_proofs: Some(
-            configured
-                .max_signature_proofs()
-                .min(requested.max_signature_proofs()) as u64,
-        ),
-        max_entitlements_per_collection: Some(
-            configured
-                .max_entitlements_per_collection()
-                .min(requested.max_entitlements_per_collection()) as u64,
-        ),
-        max_metadata_string_bytes: Some(
-            configured
-                .max_metadata_string_bytes()
-                .min(requested.max_metadata_string_bytes()) as u64,
-        ),
-        max_nesting_depth: Some(
-            configured
-                .max_nesting_depth()
-                .min(requested.max_nesting_depth()) as u64,
-        ),
-        max_extensions: Some(configured.max_extensions().min(requested.max_extensions()) as u64),
-        max_nodes: Some(configured.max_nodes().min(requested.max_nodes()) as u64),
-    };
-    resolve_license_limits(Some(&overrides)).map_err(map_limits_error)
-}
 
 #[derive(Default)]
 struct Budget {
@@ -230,7 +189,7 @@ fn check_key(key: &str, limits: LicenseLimits) -> Result<(), MajikLicenseCodecEr
 
 fn normalize_number(number: &Number, field: &str) -> Result<Value, MajikLicenseCodecError> {
     if let Some(value) = number.as_i64() {
-        if (-MAX_SAFE_INTEGER..=MAX_SAFE_INTEGER).contains(&value) {
+        if (-(MAX_SAFE_INTEGER as i64)..=(MAX_SAFE_INTEGER as i64)).contains(&value) {
             return Ok(Value::Number(Number::from(value)));
         }
     }

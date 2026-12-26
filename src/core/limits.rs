@@ -8,7 +8,7 @@ use serde_json::Value;
 use std::error::Error as StdError;
 use std::fmt;
 
-const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
+pub(crate) const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LicenseLimits {
@@ -50,6 +50,21 @@ impl LicenseLimits {
     }
     pub const fn max_nodes(&self) -> usize {
         self.max_nodes
+    }
+
+    /// Intersect two already-validated limit sets without re-entering dynamic configuration.
+    pub(crate) const fn stricter_than(self, requested: Self) -> Self {
+        Self {
+            max_document_bytes: self.max_document_bytes.min(requested.max_document_bytes),
+            max_payload_bytes: self.max_payload_bytes.min(requested.max_payload_bytes),
+            max_subjects: self.max_subjects.min(requested.max_subjects),
+            max_signature_proofs: self.max_signature_proofs.min(requested.max_signature_proofs),
+            max_entitlements_per_collection: self.max_entitlements_per_collection.min(requested.max_entitlements_per_collection),
+            max_metadata_string_bytes: self.max_metadata_string_bytes.min(requested.max_metadata_string_bytes),
+            max_nesting_depth: self.max_nesting_depth.min(requested.max_nesting_depth),
+            max_extensions: self.max_extensions.min(requested.max_extensions),
+            max_nodes: self.max_nodes.min(requested.max_nodes),
+        }
     }
 }
 

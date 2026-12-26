@@ -4,11 +4,10 @@ use crate::core::errors::{
     MajikLicenseCodecError, MajikLicenseConfigurationError, MajikLicenseInputError,
     MajikLicenseLimitError, MajikLicenseParseError,
 };
-use crate::core::limits::{LicenseLimits, DEFAULT_LICENSE_LIMITS};
+use crate::core::limits::{LicenseLimits, DEFAULT_LICENSE_LIMITS, MAX_SAFE_INTEGER};
 use ciborium::value::Value;
 use std::io::{self, Write};
 
-const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 const MAX_U32_CBOR_LENGTH: usize = u32::MAX as usize;
 
 /// Scalar and recursive values supported by the MJKLIC CBOR data model.
@@ -174,7 +173,7 @@ impl DeterministicCborCodec for CborV1Codec {
         options: CborDecodeOptions,
     ) -> Result<CborValue, MajikLicenseCodecError> {
         Self::validate_decode_options(options)?;
-        let limits = stricter_limits(self.limits, options.limits)?;
+        let limits = self.limits.stricter_than(options.limits);
         assert_deterministic_cbor(bytes, limits)?;
 
         let mut remaining = bytes;
@@ -191,54 +190,6 @@ impl DeterministicCborCodec for CborV1Codec {
     }
 }
 
-fn stricter_limits(
-    configured: LicenseLimits,
-    requested: LicenseLimits,
-) -> Result<LicenseLimits, MajikLicenseCodecError> {
-    let overrides = crate::core::limits::LicenseLimitsOverrides {
-        max_document_bytes: Some(
-            configured
-                .max_document_bytes()
-                .min(requested.max_document_bytes()) as u64,
-        ),
-        max_payload_bytes: Some(
-            configured
-                .max_payload_bytes()
-                .min(requested.max_payload_bytes()) as u64,
-        ),
-        max_subjects: Some(configured.max_subjects().min(requested.max_subjects()) as u64),
-        max_signature_proofs: Some(
-            configured
-                .max_signature_proofs()
-                .min(requested.max_signature_proofs()) as u64,
-        ),
-        max_entitlements_per_collection: Some(
-            configured
-                .max_entitlements_per_collection()
-                .min(requested.max_entitlements_per_collection()) as u64,
-        ),
-        max_metadata_string_bytes: Some(
-            configured
-                .max_metadata_string_bytes()
-                .min(requested.max_metadata_string_bytes()) as u64,
-        ),
-        max_nesting_depth: Some(
-            configured
-                .max_nesting_depth()
-                .min(requested.max_nesting_depth()) as u64,
-        ),
-        max_extensions: Some(configured.max_extensions().min(requested.max_extensions()) as u64),
-        max_nodes: Some(configured.max_nodes().min(requested.max_nodes()) as u64),
-    };
-    crate::core::limits::resolve_license_limits(Some(&overrides)).map_err(|error| match error {
-        crate::core::limits::LicenseLimitsError::Input(error) => {
-            MajikLicenseCodecError::Input(error)
-        }
-        crate::core::limits::LicenseLimitsError::Limit(error) => {
-            MajikLicenseCodecError::Limit(error)
-        }
-    })
-}
 
 #[derive(Default)]
 struct Budget {
