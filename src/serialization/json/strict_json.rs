@@ -347,6 +347,10 @@ impl<'a> Parser<'a> {
         }
         self.offset += 1;
         let mut closed = false;
+        let maximum_encoded_content_bytes = self
+            .limits
+            .max_metadata_string_bytes()
+            .saturating_mul(6);
         while let Some(byte) = self.bytes.get(self.offset).copied() {
             if byte == b'"' {
                 self.offset += 1;
@@ -377,6 +381,18 @@ impl<'a> Parser<'a> {
                 }
             } else {
                 self.offset += 1;
+            }
+
+            // Even the longest valid JSON escape ( ) uses at most six
+            // source bytes per decoded UTF-8 byte. Reject impossible-to-fit
+            // strings before asking serde_json to allocate their decoded copy.
+            if self.offset.saturating_sub(start.saturating_add(1))
+                > maximum_encoded_content_bytes
+            {
+                return Err(MajikLicenseLimitError::new(format!(
+                    "{field} exceeds the maximum encoded string byte limit"
+                ))
+                .into());
             }
         }
         if !closed {

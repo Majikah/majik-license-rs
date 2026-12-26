@@ -45,7 +45,7 @@ Assume arbitrary JSON, CBOR, MJKLIC files, receipts, proof bundles, provider req
 ## Rust-specific defensive controls
 
 - Crate root forbids unsafe Rust.
-- JSON and CBOR keep independent bounded scanners and materialization budgets.
+- JSON and CBOR keep independent bounded scanners and materialization budgets. The JSON scanner bounds encoded string length before decoding, using the maximum six-to-one expansion ratio of Unicode escapes.
 - `clone_bounded_json` now counts aggregate nodes and UTF-8 bytes, including object keys, even for caller-built in-memory JSON.
 - CLI file input is bounded; outputs use exclusive creation and request Unix mode `0600`.
 - Provider paths must be absolute, canonical, regular files and executable on Unix. No shell is invoked.

@@ -5,7 +5,7 @@ This records the consolidated hardening work in PR #17. Code presence is not evi
 ## Implemented controls
 
 ### Parsers and in-memory values
-- Strict JSON keeps duplicate-key detection, prototype-sensitive key rejection, safe-integer policy, bounded strings/depth/nodes, and strict trailing-data handling.
+- Strict JSON keeps duplicate-key detection, prototype-sensitive key rejection, safe-integer policy, bounded strings/depth/nodes, and strict trailing-data handling. Its scanner also bounds encoded string length before allocating a decoded string, using the maximum six-to-one expansion of JSON Unicode escapes.
 - Deterministic CBOR retains preflight checks for deterministic encodings, tags/indefinite items, map keys, duplicates, trailing bytes, and resource bounds.
 - Caller-built `serde_json::Value` trees are cloned under aggregate node and UTF-8 byte budgets, including key strings.
 - `tests/fuzz.rs` exercises truncated and bit-mutated CBOR, trailing items, deterministic random bytes/text, malformed JSON, duplicate/prototype keys, round trips, and protocol-size overflow.
