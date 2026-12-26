@@ -178,12 +178,16 @@ impl<'license, 'service, 'dependencies> MajikLicenseRuntime<'license, 'service, 
         per_call: &VerificationOptions,
     ) -> bool {
         let subject_id = per_call.subject_id.as_deref();
-        if let Some(requested_subject) = requirement.subject_id.as_deref() {
-            if subject_id != Some(requested_subject)
-                || !self.license.payload().subjects.iter().any(|subject| subject.subject_id == requested_subject)
-            {
-                return false;
-            }
+        if requirement.subject_id.as_deref().is_some_and(|requested_subject| {
+            subject_id != Some(requested_subject)
+                || !self
+                    .license
+                    .payload()
+                    .subjects
+                    .iter()
+                    .any(|subject| subject.subject_id == requested_subject)
+        }) {
+            return false;
         }
         let minimum = requirement.minimum_quantity.unwrap_or(0.0);
         self.license.entitlements(subject_id).iter().any(|grant| {
@@ -211,23 +215,22 @@ fn validate_requirement(
             "Entitlement requirement name must be a non-empty bounded string",
         ));
     }
-    if let Some(subject_id) = requirement.subject_id.as_deref() {
-        if subject_id.trim().is_empty() || subject_id.len() > 256 {
-            return Err(MajikLicenseInputError::new(
-                "Entitlement requirement subjectId must be a non-empty bounded string",
-            ));
-        }
+    if requirement.subject_id.as_deref().is_some_and(|subject_id| {
+        subject_id.trim().is_empty() || subject_id.len() > 256
+    }) {
+        return Err(MajikLicenseInputError::new(
+            "Entitlement requirement subjectId must be a non-empty bounded string",
+        ));
     }
-    if let Some(quantity) = requirement.minimum_quantity {
-        if !quantity.is_finite()
+    if requirement.minimum_quantity.is_some_and(|quantity| {
+        !quantity.is_finite()
             || quantity.fract() != 0.0
             || quantity < 0.0
             || quantity > 9_007_199_254_740_991.0
-        {
-            return Err(MajikLicenseInputError::new(
-                "minimumQuantity must be a non-negative safe integer",
-            ));
-        }
+    }) {
+        return Err(MajikLicenseInputError::new(
+            "minimumQuantity must be a non-negative safe integer",
+        ));
     }
     Ok(())
 }
