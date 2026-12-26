@@ -1,7 +1,7 @@
 //! First-time recipient-key enrollment performed by a trusted activation host.
 
 use crate::adapters::majik_signature::{
-    json_to_external_cbor_value, to_cbor_value, ExternalCborValue, MajikSignatureAdapter, MajikSignatureDetachedVerifyRequest,
+    json_to_external_cbor_value, to_cbor_value, MajikSignatureAdapter, MajikSignatureDetachedVerifyRequest,
     ResolveSignatureAlgorithmsRequest,
 };
 use crate::core::cbor::{DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};

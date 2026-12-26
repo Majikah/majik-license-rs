@@ -17,6 +17,22 @@ This file is the live acceptance ledger for the Rust port. Do not mark an item c
 - [ ] Run the compatibility target locally against a freshly built TypeScript CLI and record the result.
 - [ ] Resolve any field, byte, error-code, or exit-code divergence found during execution.
 
+## Architecture consolidation (PR #16)
+
+- [x] Centralize the JavaScript safe-integer ceiling across validation, protocol, codec, and adapter boundaries.
+- [x] Replace duplicate CBOR/JSON configured-limit intersection functions with one immutable limit operation.
+- [x] Consolidate JSON-to-external-CBOR conversion while preserving caller-specific validation messages.
+- [x] Reuse the shared SHA-256 digest, algorithm-set, subject-key-binding, and canonical timestamp helpers.
+- [x] Extract shared model snapshot descriptor validation while preserving the separate snapshots in get_model_protocol_descriptor and from_model.
+- [x] Reuse the strict CLI JSON reader for draft and activation-receipt inputs while preserving error codes.
+- [x] Preserve security-specific JSON/CBOR scanners and resource budgets where their invariants differ.
+- [x] Avoid public API, dependency, feature, and CI changes.
+- [ ] Run cargo fmt --all -- --check.
+- [ ] Run cargo clippy --locked --workspace --all-targets --all-features -- -D warnings.
+- [ ] Run cargo test --locked --workspace --all-features.
+- [ ] Rerun the TypeScript/Rust compatibility target after the refactor.
+- [ ] Review observable JSON errors, CLI results, and deterministic MJKLIC bytes.
+
 ## Repository initialization
 
 - [x] Create the Rust repository bootstrap commit.

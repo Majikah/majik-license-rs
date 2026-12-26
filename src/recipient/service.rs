@@ -4,7 +4,7 @@ use super::types::{MajikLicenseRecipientPort, RecipientAcceptOptions};
 use crate::adapters::majik_key::MajikKeyProvider;
 use crate::adapters::majik_signature::{
     json_to_external_cbor_value, to_cbor_value, to_majik_signature_envelope_v2_data,
-    ExternalCborValue, MajikSignatureAdapter,
+    MajikSignatureAdapter,
     MajikSignatureSignRequest, MajikSignatureVerifyRequest, ResolveSignatureAlgorithmsRequest,
 };
 use crate::core::cbor::{DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};

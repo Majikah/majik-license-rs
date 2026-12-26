@@ -53,7 +53,7 @@ impl LicenseLimits {
     }
 
     /// Intersect two already-validated limit sets without re-entering dynamic configuration.
-    pub(crate) const fn stricter_than(self, requested: Self) -> Self {
+    pub(crate) fn stricter_than(self, requested: Self) -> Self {
         Self {
             max_document_bytes: self.max_document_bytes.min(requested.max_document_bytes),
             max_payload_bytes: self.max_payload_bytes.min(requested.max_payload_bytes),

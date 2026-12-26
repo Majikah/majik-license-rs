@@ -13,7 +13,9 @@ pub(crate) fn parse_canonical_timestamp(
     let json = Value::String(value.to_owned());
     let canonical = require_canonical_timestamp(&json, field)?;
     canonical.parse::<Timestamp>().map_err(|error| {
-        MajikLicenseInputError::new(format!("{field} is invalid: {error}")).into()
+        ValidationGuardError::Input(MajikLicenseInputError::new(format!(
+            "{field} is invalid: {error}"
+        )))
     })
 }
 
