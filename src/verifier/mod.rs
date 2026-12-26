@@ -30,30 +30,46 @@ use crate::subject_proof::{
 
 /// Host-owned dependencies needed to prepare all challenges required by one license.
 pub struct RequiredProofChallengeServiceOptions<'a> {
+    /// Validated document factory used for parsing.
     pub factory: &'a MajikLicenseFactory,
+    /// Deterministic CBOR codec used for canonical statements.
     pub cbor: &'a dyn DeterministicCborCodec,
+    /// Signature adapter used for signing and verification.
     pub signature: &'a dyn MajikSignatureAdapter,
+    /// Optional durable state provider for subject-session challenges.
     pub subject_session_state: Option<&'a dyn SubjectSessionProofStateProvider>,
+    /// Value for `device_registry` as defined by the MJKLIC V1 type.
     pub device_registry: Option<&'a dyn DeviceKeyRegistryProvider>,
+    /// Value for `device_state` as defined by the MJKLIC V1 type.
     pub device_state: Option<&'a dyn DeviceProofStateProvider>,
+    /// Whether experimental signature algorithms are permitted.
     pub allow_experimental: bool,
 }
 
 /// Evidence supplied during required-proof verification.
 #[derive(Default)]
 pub struct RequiredProofEvidenceV1<'a> {
+    /// Value for `subject_session_proof` as defined by the MJKLIC V1 type.
     pub subject_session_proof: Option<&'a SubjectSessionProofV1>,
+    /// Value for `device_proof` as defined by the MJKLIC V1 type.
     pub device_proof: Option<&'a DeviceProofV1>,
 }
 
 /// Host-owned dependencies needed to verify all proof classes required by a license.
 pub struct RequiredProofVerificationServiceOptions<'a> {
+    /// Validated document factory used for parsing.
     pub factory: &'a MajikLicenseFactory,
+    /// Deterministic CBOR codec used for canonical statements.
     pub cbor: &'a dyn DeterministicCborCodec,
+    /// Signature adapter used for signing and verification.
     pub signature: &'a dyn MajikSignatureAdapter,
+    /// Optional durable state provider for subject-session challenges.
     pub subject_session_state: Option<&'a dyn SubjectSessionProofStateProvider>,
+    /// Value for `device_registry` as defined by the MJKLIC V1 type.
     pub device_registry: Option<&'a dyn DeviceKeyRegistryProvider>,
+    /// Value for `device_state` as defined by the MJKLIC V1 type.
     pub device_state: Option<&'a dyn DeviceProofStateProvider>,
+    /// Whether experimental signature algorithms are permitted.
     pub allow_experimental: bool,
 }
 
@@ -263,6 +279,7 @@ pub fn verify_required_proofs_v1(
     Ok(())
 }
 
+/// Perform proof verification error code and return a typed result or error.
 pub fn proof_verification_error_code(error: &MajikLicenseLifecycleError) -> &'static str {
     match error {
         MajikLicenseLifecycleError::Authorization(_) => "PROOF_AUTHORIZATION_FAILED",

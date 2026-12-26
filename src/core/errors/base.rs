@@ -8,26 +8,44 @@ use std::error::Error as StdError;
 use std::fmt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// Available cases in this MJKLIC SDK type.
 pub enum MajikLicenseErrorCategory {
+    /// The `Input` case of this protocol type.
     Input,
+    /// The `Parse` case of this protocol type.
     Parse,
+    /// The `Limit` case of this protocol type.
     Limit,
+    /// The `Schema` case of this protocol type.
     Schema,
+    /// The `Configuration` case of this protocol type.
     Configuration,
+    /// The `Crypto` case of this protocol type.
     Crypto,
+    /// The `Trust` case of this protocol type.
     Trust,
+    /// The `Signature` case of this protocol type.
     Signature,
+    /// The `Policy` case of this protocol type.
     Policy,
+    /// The `Validity` case of this protocol type.
     Validity,
+    /// The `Device` case of this protocol type.
     Device,
+    /// The `Revocation` case of this protocol type.
     Revocation,
+    /// The `Authorization` case of this protocol type.
     Authorization,
+    /// The `Verification` case of this protocol type.
     Verification,
+    /// The `UnsupportedVersion` case of this protocol type.
     UnsupportedVersion,
+    /// The `NotImplemented` case of this protocol type.
     NotImplemented,
 }
 
 impl MajikLicenseErrorCategory {
+    /// Perform this operation and return a typed result or error.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Input => "INPUT",
@@ -99,12 +117,15 @@ impl TryFrom<f64> for SafeErrorValue {
     }
 }
 
+/// Data and configuration for safe error context.
 pub type SafeErrorContext = BTreeMap<String, SafeErrorValue>;
 
 /// Optional cause and safe context supplied when constructing an SDK error.
 #[derive(Default)]
 pub struct MajikLicenseErrorOptions {
+    /// Value for `cause` in this MJKLIC SDK type.
     pub cause: Option<Box<dyn StdError + Send + Sync + 'static>>,
+    /// Value for `context` in this MJKLIC SDK type.
     pub context: Option<SafeErrorContext>,
 }
 
@@ -118,6 +139,7 @@ pub struct MajikLicenseError {
 }
 
 impl MajikLicenseError {
+    /// Create or configure this codec, error, or provider value.
     pub fn new(
         message: impl Into<String>,
         code: impl Into<String>,
@@ -133,15 +155,19 @@ impl MajikLicenseError {
         }
     }
 
+    /// Perform this operation and return a typed result or error.
     pub fn message(&self) -> &str {
         &self.message
     }
+    /// Perform this operation and return a typed result or error.
     pub fn code(&self) -> &str {
         &self.code
     }
+    /// Perform this operation and return a typed result or error.
     pub const fn category(&self) -> MajikLicenseErrorCategory {
         self.category
     }
+    /// Perform this operation and return a typed result or error.
     pub fn context(&self) -> Option<&SafeErrorContext> {
         self.context.as_ref()
     }

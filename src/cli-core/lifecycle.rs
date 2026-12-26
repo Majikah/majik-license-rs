@@ -28,7 +28,9 @@ use std::sync::Arc;
 /// The resolver must independently enforce the claimed issuer identity.
 #[derive(Debug, Clone)]
 pub struct CliIssuerResolverRequest {
+    /// Non-secret reference to the publisher's local signing key.
     pub issuer_key_path: String,
+    /// Value for `issuer` in this public SDK contract.
     pub issuer: IssuerDescriptor,
 }
 
@@ -36,25 +38,36 @@ pub struct CliIssuerResolverRequest {
 /// bind subjectId to an authenticated local account; the CLI argument is only a claim.
 #[derive(Debug, Clone)]
 pub struct CliRecipientResolverRequest {
+    /// Non-secret reference to the recipient's local key.
     pub key_path: String,
+    /// Reference to the independent issuer trust store.
     pub trust_store_path: String,
+    /// Value for `issuer` in this public SDK contract.
     pub issuer: IssuerDescriptor,
+    /// Authenticated recipient subject ID; host provider must verify the binding.
     pub subject_id: String,
+    /// Exact application audience selected by trusted configuration.
     pub audience: String,
 }
 
+/// Data or configuration for cli recipient context.
 pub struct CliRecipientContext {
+    /// Value for `recipient` in this public SDK contract.
     pub recipient: Box<dyn MajikLicenseRecipientPort>,
+    /// Value for `key_provider` in this public SDK contract.
     pub key_provider: Box<dyn MajikKeyProvider>,
 }
 
 #[derive(Debug, Clone)]
+/// Data or configuration for cli verifier resolver request.
 pub struct CliVerifierResolverRequest {
+    /// Reference to the independent issuer trust store.
     pub trust_store_path: String,
 }
 
 /// Minimal adapter contract implemented by a host-configured full V1 verifier.
 pub trait CliVerifier {
+    /// Implement this operation using authenticated host identity and local key custody.
     fn verify_detailed(
         &self,
         license: &MajikLicense,
@@ -80,27 +93,32 @@ impl CliVerifier for MajikLicenseVerifierV1Service<'_> {
 /// Implementations should resolve references from secure storage and must not
 /// accept passphrases or private-key bytes as CLI arguments.
 pub trait LifecycleCliDependencies: Send + Sync {
+    /// Implement this operation using authenticated host identity and local key custody.
     fn resolve_issuer(
         &self,
         request: &CliIssuerResolverRequest,
     ) -> Result<Box<dyn MajikLicenseIssuerPort>, CliError>;
 
+    /// Implement this operation using authenticated host identity and local key custody.
     fn resolve_recipient(
         &self,
         request: &CliRecipientResolverRequest,
     ) -> Result<CliRecipientContext, CliError>;
 
+    /// Implement this operation using authenticated host identity and local key custody.
     fn resolve_verifier(
         &self,
         request: &CliVerifierResolverRequest,
     ) -> Result<Box<dyn CliVerifier + '_>, CliError>;
 }
 
+/// Data or configuration for lifecycle cli handlers.
 pub struct LifecycleCliHandlers {
     factory: MajikLicenseFactory,
     dependencies: Arc<dyn LifecycleCliDependencies>,
 }
 
+/// Perform this operation using validated input and the host's established trust boundary.
 pub fn create_lifecycle_cli_handlers(
     factory: MajikLicenseFactory,
     dependencies: Arc<dyn LifecycleCliDependencies>,

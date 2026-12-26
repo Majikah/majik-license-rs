@@ -1,30 +1,37 @@
 # Security policy
 
-MajikLicense Rust processes attacker-controlled license documents and integrates with cryptographic key providers. Hardening controls and tests are necessary, but they do not certify the SDK or a host deployment.
+MajikLicense processes untrusted license documents and coordinates cryptographic providers. This project takes parser safety, key custody, trust configuration, and authorization boundaries seriously. Security controls in the SDK do not certify the SDK or a host application.
 
 ## Reporting a vulnerability
 
-Do not publish an unpatched vulnerability in a public issue. Use GitHub private vulnerability reporting or a private security advisory when available. Include the affected commit, impact, and a minimal reproduction. Never include real private keys, recovery phrases, customer records, or production license documents.
+Please do not publish an unpatched vulnerability in a public issue. Use GitHub's private vulnerability reporting or a private security advisory for this repository when available.
+
+Include the affected version or commit, the impact, relevant configuration, and a minimal reproduction. Do not include real private keys, seeds, mnemonics, passphrases, recovery phrases, customer records, or production license documents.
 
 ## Scope
 
-Reports are relevant to strict JSON/CBOR parsing, MJKLIC canonicalization and wire mapping, signer/trust policy, secret handling, issuer/recipient lifecycle, activation/session/device proofs, revocation freshness, replay prevention, CLI file I/O, and provider subprocess execution.
+Reports are relevant to JSON/CBOR parsing and resource limits; MJKLIC canonicalization and wire mapping; signature, signer, and algorithm policy; issuer trust; subject enrollment and acceptance; activation, device/session proofs, replay and seat handling; revocation freshness; runtime entitlement checks; secret handling; and CLI file I/O or provider subprocess execution.
 
 ## Security boundaries
 
-- Embedded issuer names, public keys, fingerprints, or metadata never establish issuer trust.
-- Parsing, inspection, and finalization do not independently establish validity, activation, or runtime usability.
-- Metadata is unsigned display information and cannot influence authorization.
-- Private keys, seeds, mnemonics, passphrases, recovery phrases, and derived secrets must remain outside license files, logs, and CLI arguments.
-- The crate forbids unsafe Rust and uses bounded parsers, aggregate JSON clone limits, zeroizing secret wrappers, exclusive CLI outputs, and bounded provider framing/execution.
-- A provider executable is trusted host code. The SDK does not sandbox it or impose a portable OS CPU/memory quota.
+- A license-embedded issuer name, public key, fingerprint, or metadata field does not establish trust. Configure issuer keys independently.
+- A structurally valid document is not necessarily authentic, finalized, activated, or usable.
+- The host application must bind the license subject to an authenticated account and provide the requested audience and trusted current time.
+- The SDK does not manage publisher account authentication, production key recovery, activation or revocation servers, device registration, platform attestation, or durable shared state.
+- Keep private keys, seeds, mnemonics, passphrases, recovery material, and derived secrets outside license documents, logs, errors, CLI arguments, and provider frames.
+- Use atomic shared persistence for challenges, replay prevention, and seat inventory. Process-local memory is not sufficient for a multi-instance deployment.
+- Enforce valuable operations on a trusted backend. A local client can be patched, debugged, or modified; `protect()` is a convenience authorization guard, not DRM.
 
-## Host requirements
+## Implemented defensive controls
 
-Use independently configured issuer trust; bind subject IDs to authenticated accounts; protect private-key custody and recovery delivery; use atomic shared storage for challenges/replay/seats; supply trusted time and independent activation/revocation/device/extension evidence; reverify before entitlements; and enforce high-value actions on a trusted backend.
+The Rust crate forbids unsafe Rust. Its JSON and CBOR paths apply protocol limits and reject malformed or non-deterministic input, duplicate keys, unsupported encodings, and trailing data. In-memory JSON processing is also bounded. Secret wrappers are non-cloneable, non-serializable, redact debug output, and zeroize on drop or explicit clearing.
 
-## Assurance
+The optional CLI bounds file input and provider messages, creates outputs exclusively, launches a configured provider without a shell, and applies a 30-second provider operation deadline. On Unix, newly created license output files request owner-only permissions (0600). Provider programs remain trusted host code; they are not sandboxed by the SDK.
 
-The deterministic mutation corpus is repeatable regression coverage, not a sustained coverage-guided fuzz campaign. Unit tests do not replace independent cryptographic review, an independent parser/verifier, production-host penetration testing, or multi-process state-provider testing.
+See the [threat model](docs/THREAT_MODEL.md) for the detailed attack-surface map and residual risks, and the [CLI provider protocol](docs/CLI_PROVIDER_PROTOCOL.md) for subprocess requirements.
 
-See [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) and [docs/SECURITY_HARDENING.md](docs/SECURITY_HARDENING.md).
+## Assurance and deployment
+
+The repository's tests are regression coverage, not an independent cryptographic audit, security certification, sustained coverage-guided fuzz campaign, or proof of production multi-process correctness.
+
+Before a production deployment, perform an independent protocol and cryptographic review, run sustained fuzzing and differential interoperability tests, test the actual host providers under concurrency and failure, and document trusted-time and offline-use policy. Review the exact crate release and deployment configuration rather than relying only on a passing local test suite.

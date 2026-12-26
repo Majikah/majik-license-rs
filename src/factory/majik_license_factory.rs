@@ -16,15 +16,18 @@ use crate::serialization::json::StrictJsonDecodeOptions;
 use serde_json::Value;
 
 #[derive(Clone)]
+/// Data and configuration for majik license factory.
 pub struct MajikLicenseFactory {
     codecs: LicenseDocumentCodecs,
     limits: LicenseLimits,
     wire_mapper: MajikLicenseV1WireMapper,
 }
 impl MajikLicenseFactory {
+    /// Create or configure new using the supplied inputs.
     pub fn new(codecs: LicenseDocumentCodecs) -> Result<Self, ProtocolError> {
         Self::with_options(codecs, FactoryOptions::default())
     }
+    /// Create or configure with options using the supplied inputs.
     pub fn with_options(
         codecs: LicenseDocumentCodecs,
         options: FactoryOptions,
@@ -36,12 +39,15 @@ impl MajikLicenseFactory {
             wire_mapper: MajikLicenseV1WireMapper::new(),
         })
     }
+    /// Perform limits and return a typed result or error.
     pub const fn limits(&self) -> LicenseLimits {
         self.limits
     }
+    /// Perform create draft using validated input and host providers.
     pub fn create_draft(&self, input: &Value) -> Result<MajikLicenseDraft, CoreValidationError> {
         MajikLicenseDraft::create_with_resolved_limits(input, self.limits)
     }
+    /// Perform create single user license draft using validated input and host providers.
     pub fn create_single_user_license_draft(
         &self,
         input: &Value,
@@ -57,6 +63,7 @@ impl MajikLicenseFactory {
         claims.insert("subjects".into(), Value::Array(vec![subject]));
         self.create_draft(&Value::Object(claims))
     }
+    /// Perform create multi user license draft using validated input and host providers.
     pub fn create_multi_user_license_draft(
         &self,
         input: &Value,
@@ -82,6 +89,7 @@ impl MajikLicenseFactory {
         claims.insert("subjects".into(), Value::Array(subjects));
         self.create_draft(&Value::Object(claims))
     }
+    /// Perform create perpetual license draft using validated input and host providers.
     pub fn create_perpetual_license_draft(
         &self,
         input: &Value,
@@ -106,9 +114,11 @@ impl MajikLicenseFactory {
         claims.insert("schemaVersion".into(), Value::from(1));
         self.create_draft(&Value::Object(claims))
     }
+    /// Perform from json and return a typed result or error.
     pub fn from_json(&self, input: &Value) -> Result<MajikLicense, CoreValidationError> {
         MajikLicense::from_document_with_resolved_limits(input, self.limits)
     }
+    /// Read and validate parse json, rejecting malformed or unsupported input.
     pub fn parse_json(&self, input: &str) -> Result<MajikLicense, ProtocolError> {
         if input.is_empty() {
             return Err(MajikLicenseParseError::new("JSON input must not be empty").into());
@@ -126,6 +136,7 @@ impl MajikLicenseFactory {
         require_v1(ProtocolVersionDescriptor::from_document(&decoded)?)?;
         self.from_json(&decoded).map_err(ProtocolError::from)
     }
+    /// Read and validate parse cbor, rejecting malformed or unsupported input.
     pub fn parse_cbor(&self, input: &[u8]) -> Result<MajikLicense, ProtocolError> {
         if input.is_empty() {
             return Err(MajikLicenseParseError::new("CBOR document must not be empty").into());
@@ -158,6 +169,7 @@ impl MajikLicenseFactory {
         })?;
         self.from_json(&value).map_err(ProtocolError::from)
     }
+    /// Read and validate parse, rejecting malformed or unsupported input.
     pub fn parse(
         &self,
         input: &[u8],
@@ -167,6 +179,7 @@ impl MajikLicenseFactory {
             SerializationFormat::Cbor | SerializationFormat::Mjklic => self.parse_cbor(input),
         }
     }
+    /// Perform to cbor and return a typed result or error.
     pub fn to_cbor(&self, license: &MajikLicense) -> Result<Vec<u8>, ProtocolError> {
         let wire = self.wire_mapper.document_to_wire(&license.to_json())?;
         let bytes = self.codecs.cbor.encode(&wire, MJKLIC_V1_CBOR_OPTIONS)?;
@@ -178,6 +191,7 @@ impl MajikLicenseFactory {
         }
         Ok(bytes)
     }
+    /// Perform stringify json and return a typed result or error.
     pub fn stringify_json(&self, license: &MajikLicense) -> Result<String, ProtocolError> {
         let document = serde_json::to_value(license.to_json()).map_err(|e| {
             MajikLicenseInputError::new(format!("Document serialization failed: {e}"))
@@ -191,6 +205,7 @@ impl MajikLicenseFactory {
         }
         Ok(text)
     }
+    /// Perform to document and return a typed result or error.
     pub fn to_document(&self, input: &Value) -> Result<MjklicDocumentV1, CoreValidationError> {
         Ok(self.from_json(input)?.to_json())
     }

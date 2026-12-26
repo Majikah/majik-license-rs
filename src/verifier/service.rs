@@ -65,16 +65,27 @@ pub enum LicenseVerificationInput<'a> {
 
 /// All host-owned dependencies used by the full verifier.
 pub struct MajikLicenseVerifierV1ServiceOptions<'a> {
+    /// Validated document factory used for parsing.
     pub factory: &'a MajikLicenseFactory,
+    /// Deterministic CBOR codec used for canonical statements.
     pub cbor: &'a dyn DeterministicCborCodec,
+    /// Signature adapter used for signing and verification.
     pub signature: &'a dyn MajikSignatureAdapter,
+    /// Mandatory independent lookup of trusted issuer keys.
     pub issuer_trust: &'a dyn IssuerTrustProvider,
+    /// Optional verifier for detached activation receipts.
     pub activation_receipt_verifier: Option<&'a dyn ActivationReceiptVerifier>,
+    /// Optional independent source of fresh revocation status.
     pub revocation_provider: Option<&'a dyn RevocationProvider>,
+    /// Optional evaluator for critical signed extensions.
     pub critical_extension_evaluator: Option<&'a dyn CriticalExtensionEvaluator>,
+    /// Optional durable state provider for subject-session challenges.
     pub subject_session_state: Option<&'a dyn SubjectSessionProofStateProvider>,
+    /// Optional registry for active device public keys.
     pub device_key_registry: Option<&'a dyn DeviceKeyRegistryProvider>,
+    /// Optional durable state for device proof challenges.
     pub device_proof_state: Option<&'a dyn DeviceProofStateProvider>,
+    /// Whether experimental signature algorithms are permitted.
     pub allow_experimental: bool,
 }
 
@@ -85,6 +96,7 @@ pub struct MajikLicenseVerifierV1Service<'a> {
 }
 
 impl<'a> MajikLicenseVerifierV1Service<'a> {
+    /// Create or configure new using the supplied inputs.
     pub fn new(options: MajikLicenseVerifierV1ServiceOptions<'a>) -> Self {
         Self { options }
     }
@@ -948,6 +960,7 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
         finish(checks, issues, true, activation_status)
     }
 
+    /// Check verify against the configured protocol rules and trust context.
     pub fn verify(
         &self,
         input: LicenseVerificationInput<'_>,
@@ -1652,10 +1665,12 @@ pub struct MajikLicenseVerifier<'a> {
 }
 
 impl<'a> MajikLicenseVerifier<'a> {
+    /// Create or configure new using the supplied inputs.
     pub fn new(service: &'a MajikLicenseVerifierV1Service<'a>) -> Self {
         Self { service }
     }
 
+    /// Check verify detailed against the configured protocol rules and trust context.
     pub fn verify_detailed(
         &self,
         input: LicenseVerificationInput<'_>,
@@ -1664,6 +1679,7 @@ impl<'a> MajikLicenseVerifier<'a> {
         self.service.verify_detailed(input, options)
     }
 
+    /// Check verify against the configured protocol rules and trust context.
     pub fn verify(
         &self,
         input: LicenseVerificationInput<'_>,
@@ -1672,6 +1688,7 @@ impl<'a> MajikLicenseVerifier<'a> {
         self.service.verify(input, options)
     }
 
+    /// Check verify or throw against the configured protocol rules and trust context.
     pub fn verify_or_throw(
         &self,
         input: LicenseVerificationInput<'_>,

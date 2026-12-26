@@ -21,6 +21,7 @@ pub struct SignatureAlgorithmPolicy {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SignaturePolicyMode {
     #[serde(rename = "issuer")]
+    /// The `Issuer` case of this protocol type.
     Issuer,
 }
 
@@ -28,6 +29,7 @@ pub enum SignaturePolicyMode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SignaturePolicySemantics {
     #[serde(rename = "all-required")]
+    /// The `AllRequired` case of this protocol type.
     AllRequired,
 }
 
@@ -35,7 +37,10 @@ pub enum SignaturePolicySemantics {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ResolvedSignatureAlgorithmPolicy {
+    /// Exact signature algorithm identifiers required by the resolved policy.
     pub algorithms: Vec<AlgorithmId>,
+    /// Value for `mode` as defined by this protocol type.
     pub mode: SignaturePolicyMode,
+    /// Value for `semantics` as defined by this protocol type.
     pub semantics: SignaturePolicySemantics,
 }
