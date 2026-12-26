@@ -461,7 +461,7 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
             return finish(checks, issues, true, pending_activation_status);
         }
         let issuer_record = issuer_records[0];
-        let supplied_algorithms = match string_array(issuer_record.get("algorithms")) {
+        let supplied_algorithms = match signature_record_algorithms(issuer_record) {
             Some(value) if !value.is_empty() => value,
             _ => {
                 add_issue(
@@ -1782,12 +1782,36 @@ fn parse_timestamp(value: &str, field: &str) -> Result<Timestamp, String> {
         .map_err(|error| error.to_string())
 }
 
-fn string_array(value: Option<&Value>) -> Option<Vec<String>> {
-    value?
-        .as_array()?
+/// Extract the canonical algorithm set from one Majik Signature V2 record.
+///
+/// V2 records encode algorithms as sorted `signatures[].alg` entries. There
+/// is no top-level `algorithms` property on a record.
+fn signature_record_algorithms(record: &Value) -> Option<Vec<String>> {
+    let entries = record.get("signatures")?.as_array()?;
+    if entries.is_empty() {
+        return None;
+    }
+
+    let algorithms = entries
         .iter()
-        .map(|item| item.as_str().map(str::to_owned))
-        .collect()
+        .map(|entry| {
+            entry
+                .get("alg")
+                .and_then(Value::as_str)
+                .filter(|algorithm| !algorithm.is_empty())
+                .map(str::to_owned)
+        })
+        .collect::<Option<Vec<_>>>()?;
+
+    // The V2 record schema requires a strictly sorted, duplicate-free set.
+    if algorithms
+        .windows(2)
+        .any(|pair| pair[0].as_str() >= pair[1].as_str())
+    {
+        return None;
+    }
+
+    Some(algorithms)
 }
 
 fn signer_allowlist_matches(value: Option<&Value>, expected: &[SignerDescriptor]) -> bool {
