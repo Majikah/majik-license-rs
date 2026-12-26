@@ -143,6 +143,7 @@ impl MajikLicenseIssuerV1Service {
     fn encode_json_statement(&self, value: &Value, field: &str) -> LifecycleResult<Vec<u8>> {
         let external = json_to_external_cbor_value(
             value,
+            self.factory.limits(),
             "CBOR integer exceeds the supported signed range",
             "Lifecycle protocol statements permit safe integers only",
         )?;

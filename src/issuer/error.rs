@@ -86,6 +86,17 @@ from_error!(MajikLicenseValidityError, Validity);
 from_error!(MajikLicenseCryptoError, Crypto);
 from_error!(CoreValidationError, Validation);
 from_error!(ProtocolError, Protocol);
+impl From<crate::adapters::majik_signature::JsonCborValueError>
+    for MajikLicenseLifecycleError
+{
+    fn from(error: crate::adapters::majik_signature::JsonCborValueError) -> Self {
+        match error {
+            crate::adapters::majik_signature::JsonCborValueError::Input(error) => Self::Input(error),
+            crate::adapters::majik_signature::JsonCborValueError::Limit(error) => Self::Limit(error),
+        }
+    }
+}
+
 from_error!(MajikLicenseAdapterError, Adapter);
 from_error!(MajikLicenseCodecError, Codec);
 

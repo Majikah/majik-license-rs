@@ -94,6 +94,7 @@ impl MajikLicenseRecipientV1Service {
         })?;
         let external = json_to_external_cbor_value(
             &value,
+            self.factory.limits(),
             "CBOR integer exceeds the supported signed range",
             "Recipient acceptance statements permit safe integers only",
         )?;

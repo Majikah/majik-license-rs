@@ -1921,6 +1921,7 @@ fn encode_json_value(
 ) -> Result<Vec<u8>, String> {
     let external = json_to_external_cbor_value(
         value,
+        limits,
         "integer outside signed range",
         "JSON values must use safe integer numbers",
     )

@@ -103,6 +103,7 @@ pub fn compute_activation_recipient_key_binding_digest_v1(
     })?;
     let external = json_to_external_cbor_value(
         &json,
+        limits,
         "Activation key-set integer is outside the supported range",
         "Activation key-set values must be safe integers",
     )?;
