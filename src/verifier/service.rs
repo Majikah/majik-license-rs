@@ -311,29 +311,35 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
             );
             return finish(checks, issues, true, pending_activation_status);
         }
-        if let Some(value) = trusted.not_before.as_deref() {
-            if parse_timestamp(value, "trustedIssuer.notBefore").map_or(true, |bound| issued_at < bound) {
-                add_issue(
-                    &mut checks,
-                    &mut issues,
-                    VerificationCheck::IssuerTrust,
-                    "ISSUER_KEY_VALIDITY",
-                    "Issuer key was not valid at the license issuance time.",
-                );
-                return finish(checks, issues, true, pending_activation_status);
+        if trusted.not_before.as_deref().is_some_and(|value| {
+            match parse_timestamp(value, "trustedIssuer.notBefore") {
+                Ok(bound) => issued_at < bound,
+                Err(_) => true,
             }
+        }) {
+            add_issue(
+                &mut checks,
+                &mut issues,
+                VerificationCheck::IssuerTrust,
+                "ISSUER_KEY_VALIDITY",
+                "Issuer key was not valid at the license issuance time.",
+            );
+            return finish(checks, issues, true, pending_activation_status);
         }
-        if let Some(value) = trusted.expires_at.as_deref() {
-            if parse_timestamp(value, "trustedIssuer.expiresAt").map_or(true, |bound| issued_at >= bound) {
-                add_issue(
-                    &mut checks,
-                    &mut issues,
-                    VerificationCheck::IssuerTrust,
-                    "ISSUER_KEY_VALIDITY",
-                    "Issuer key had expired at the license issuance time.",
-                );
-                return finish(checks, issues, true, pending_activation_status);
+        if trusted.expires_at.as_deref().is_some_and(|value| {
+            match parse_timestamp(value, "trustedIssuer.expiresAt") {
+                Ok(bound) => issued_at >= bound,
+                Err(_) => true,
             }
+        }) {
+            add_issue(
+                &mut checks,
+                &mut issues,
+                VerificationCheck::IssuerTrust,
+                "ISSUER_KEY_VALIDITY",
+                "Issuer key had expired at the license issuance time.",
+            );
+            return finish(checks, issues, true, pending_activation_status);
         }
         checks.issuer_trust = VerificationCheckStatus::Passed;
 
