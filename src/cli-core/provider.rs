@@ -6,7 +6,6 @@
 
 use crate::cli_core::operations::DefaultCliHandlers;
 use crate::cli_core::types::*;
-use crate::cli_core::MajikLicenseCliHandlers;
 use crate::serialization::json::{StrictJsonCodec, StrictJsonCodecV1, StrictJsonDecodeOptions};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};

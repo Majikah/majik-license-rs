@@ -3,7 +3,6 @@
 use crate::cli_core::provider::{load_cli_handlers, serve_cli_provider_stdio, PROVIDER_ARGUMENT};
 use crate::cli_core::operations::DefaultCliHandlers;
 use crate::cli_core::types::*;
-use crate::cli_core::MajikLicenseCliHandlers;
 use clap::{Arg, ArgAction, Command};
 use std::ffi::OsString;
 use std::path::PathBuf;
