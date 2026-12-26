@@ -16,13 +16,16 @@ use std::ops::Deref;
 
 macro_rules! define_error {
     ($name:ident, $code:literal, $category:ident) => {
+        /// Public API item.
         pub struct $name(MajikLicenseError);
 
         impl $name {
+            /// Create or configure this codec, error, or provider value.
             pub fn new(message: impl Into<String>) -> Self {
                 Self::with_options(message, MajikLicenseErrorOptions::default())
             }
 
+            /// Create or configure this codec, error, or provider value.
             pub fn with_options(
                 message: impl Into<String>,
                 options: MajikLicenseErrorOptions,
@@ -113,10 +116,12 @@ pub struct MajikLicenseVerificationError {
 }
 
 impl MajikLicenseVerificationError {
+    /// Create or configure this codec, error, or provider value.
     pub fn new(result: VerificationResult) -> Self {
         Self::with_options(result, MajikLicenseErrorOptions::default())
     }
 
+    /// Create or configure this codec, error, or provider value.
     pub fn with_options(result: VerificationResult, options: MajikLicenseErrorOptions) -> Self {
         Self {
             inner: MajikLicenseError::new(
@@ -129,6 +134,7 @@ impl MajikLicenseVerificationError {
         }
     }
 
+    /// Perform this operation and return a typed result or error.
     pub fn result(&self) -> &VerificationResult {
         self.result.as_ref()
     }

@@ -35,6 +35,7 @@ impl<'license, 'service, 'dependencies> MajikLicenseRuntime<'license, 'service, 
         }
     }
 
+    /// Perform license and return a typed result or error.
     pub fn license(&self) -> &'license MajikLicense {
         self.license
     }
@@ -51,10 +52,12 @@ impl<'license, 'service, 'dependencies> MajikLicenseRuntime<'license, 'service, 
             .verify_detailed(LicenseVerificationInput::License(self.license), &options)
     }
 
+    /// Check verify against the configured protocol rules and trust context.
     pub fn verify(&self) -> bool {
         self.verify_detailed().valid
     }
 
+    /// Check verify or throw against the configured protocol rules and trust context.
     pub fn verify_or_throw(&self) -> Result<(), MajikLicenseVerificationError> {
         let result = self.verify_detailed();
         if result.valid {
@@ -70,6 +73,7 @@ impl<'license, 'service, 'dependencies> MajikLicenseRuntime<'license, 'service, 
         self.has_entitlement_with(requirement, &VerificationOptions::default())
     }
 
+    /// Perform has entitlement with and return a typed result or error.
     pub fn has_entitlement_with(
         &self,
         requirement: &EntitlementRequirement,
@@ -96,6 +100,7 @@ impl<'license, 'service, 'dependencies> MajikLicenseRuntime<'license, 'service, 
         self.assert_entitlement_with(requirement, &VerificationOptions::default())
     }
 
+    /// Check assert entitlement with against the configured protocol rules and trust context.
     pub fn assert_entitlement_with(
         &self,
         requirement: &EntitlementRequirement,
@@ -145,6 +150,7 @@ impl<'license, 'service, 'dependencies> MajikLicenseRuntime<'license, 'service, 
         self.protect_with(requirement, &VerificationOptions::default(), operation)
     }
 
+    /// Perform protect with and return a typed result or error.
     pub fn protect_with<T, F>(
         &self,
         requirement: &EntitlementRequirement,

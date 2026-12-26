@@ -11,25 +11,22 @@ use crate::core::types::common::{JsonValue, SubjectId};
     rename_all = "kebab-case",
     rename_all_fields = "camelCase"
 )]
+/// Available cases in this MJKLIC protocol type.
 pub enum LicenseConstraint {
+    /// The `MaxDevices` case of this protocol type.
     MaxDevices {
         maximum: u64,
         #[serde(skip_serializing_if = "Option::is_none")]
         subject_id: Option<SubjectId>,
     },
-    MinimumVersion {
-        version: String,
-    },
-    MaximumVersion {
-        version: String,
-    },
-    RegionAllowlist {
-        regions: Vec<String>,
-    },
-    Custom {
-        namespace: String,
-        value: JsonValue,
-    },
+    /// The `MinimumVersion` case of this protocol type.
+    MinimumVersion { version: String },
+    /// The `MaximumVersion` case of this protocol type.
+    MaximumVersion { version: String },
+    /// The `RegionAllowlist` case of this protocol type.
+    RegionAllowlist { regions: Vec<String> },
+    /// The `Custom` case of this protocol type.
+    Custom { namespace: String, value: JsonValue },
 }
 
 /// Trusted host context used when evaluating signed license constraints.
@@ -37,11 +34,15 @@ pub enum LicenseConstraint {
 #[serde(rename_all = "camelCase")]
 pub struct ConstraintContext {
     #[serde(skip_serializing_if = "Option::is_none")]
+    /// Application version supplied by the trusted installation or update system.
     pub application_version: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    /// Region value supplied by trusted host configuration.
     pub region: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    /// Current device count from the publisher's trusted registry.
     pub device_count: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    /// Subject identifier resolved from authenticated account context.
     pub subject_id: Option<SubjectId>,
 }

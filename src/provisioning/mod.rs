@@ -10,28 +10,39 @@ use std::fmt;
 /// Request for a generated recipient key containing only the public issuance context.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RecipientKeyProvisioningRequest {
+    /// Unique license identifier.
     pub license_id: LicenseId,
+    /// Authenticated recipient subject ID; host provider must verify the binding.
     pub subject_id: SubjectId,
+    /// Exact signature algorithm set required by the protocol policy.
     pub required_algorithms: Vec<AlgorithmId>,
 }
 
 /// Provider-owned, one-time recovery source. Implementations must keep recovery
 /// bytes out of Debug, serialization, logs, and license documents.
 pub trait RecipientRecoveryMaterial: Send {
+    /// Implement this operation using authenticated host identity and local key custody.
     fn key_fingerprint(&self) -> &str;
+    /// Implement this operation using authenticated host identity and local key custody.
     fn take_recovery_material(&mut self) -> Result<SecretString, String>;
+    /// Implement this operation using authenticated host identity and local key custody.
     fn dispose(&mut self);
 }
 
 /// Result of host-side key creation. Secret material remains behind a dedicated
 /// recovery handle and is never returned by the ordinary MajikKey provider.
 pub struct RecipientKeyProvisioningOutput {
+    /// Public key binding returned by the key provider; it contains no private key material.
     pub public_key_binding: SubjectKeyBinding,
+    /// Host provider that can sign using the local key without exporting it.
     pub signing_provider: Box<dyn SubjectEnrollmentSigningProvider>,
+    /// Guarded one-time recovery material, never embedded in a license document.
     pub recovery_material: Box<dyn RecipientRecoveryMaterial>,
 }
 
+/// Host provider contract implemented by the integrating application.
 pub trait RecipientKeyProvisioningProvider: Send + Sync {
+    /// Implement this operation using authenticated host identity and local key custody.
     fn generate_recipient_key(
         &self,
         request: &RecipientKeyProvisioningRequest,
@@ -61,10 +72,12 @@ impl OneTimeRecipientProvisioningMaterial {
         })
     }
 
+    /// Perform this operation using validated input and the host's established trust boundary.
     pub fn key_fingerprint(&self) -> &str {
         &self.fingerprint
     }
 
+    /// Perform this operation using validated input and the host's established trust boundary.
     pub fn take_recovery_material(&mut self) -> Result<SecretString, String> {
         if self.disposed {
             return Err("Recipient recovery material has already been disposed".to_owned());
@@ -92,6 +105,7 @@ impl OneTimeRecipientProvisioningMaterial {
         }
     }
 
+    /// Perform this operation using validated input and the host's established trust boundary.
     pub fn dispose(&mut self) {
         if self.disposed {
             return;
@@ -123,7 +137,10 @@ impl fmt::Debug for OneTimeRecipientProvisioningMaterial {
 
 /// Dedicated response keeps recovery material separate from the finalized license.
 pub struct GeneratedRecipientKeyIssueResult {
+    /// Value for `license` in this public SDK contract.
     pub license: crate::core::model::MajikLicense,
+    /// Public key binding returned by the key provider; it contains no private key material.
     pub public_key_binding: SubjectKeyBinding,
+    /// Value for `recipient_provisioning` in this public SDK contract.
     pub recipient_provisioning: OneTimeRecipientProvisioningMaterial,
 }

@@ -27,8 +27,11 @@ use std::sync::Arc;
 /// Configuration for the root SDK, including codecs, limits, and protocol handlers.
 #[derive(Default)]
 pub struct MajikLicenseOptions {
+    /// Value for `codecs` as defined by the MJKLIC V1 type.
     pub codecs: LicenseDocumentCodecs,
+    /// Value for `limits` as defined by the MJKLIC V1 type.
     pub limits: Option<LicenseLimitsOverrides>,
+    /// Value for `additional_protocol_handlers` as defined by the MJKLIC V1 type.
     pub additional_protocol_handlers: Vec<Arc<dyn ProtocolHandler>>,
     /// Optional replacement for the default V1 payload canonicalizer.
     pub v1_canonicalizer: Option<Arc<dyn V1PayloadCanonicalizer>>,
@@ -37,16 +40,21 @@ pub struct MajikLicenseOptions {
 /// Explicit V1 construction and parsing facade.
 #[derive(Clone)]
 pub struct MajikLicenseV1Api {
+    /// Value for `version` as defined by the MJKLIC V1 type.
     pub version: u64,
+    /// Validated document factory used for parsing and serialization.
     pub factory: Arc<MajikLicenseFactory>,
+    /// Value for `handler` as defined by the MJKLIC V1 type.
     pub handler: Arc<MajikLicenseV1Handler>,
 }
 
 impl MajikLicenseV1Api {
+    /// Perform create draft using validated input and host providers.
     pub fn create_draft(&self, input: &Value) -> Result<MajikLicenseDraft, CoreValidationError> {
         self.factory.create_draft(input)
     }
 
+    /// Perform create single user license draft using validated input and host providers.
     pub fn create_single_user_license_draft(
         &self,
         input: &Value,
@@ -54,6 +62,7 @@ impl MajikLicenseV1Api {
         self.factory.create_single_user_license_draft(input)
     }
 
+    /// Perform create multi user license draft using validated input and host providers.
     pub fn create_multi_user_license_draft(
         &self,
         input: &Value,
@@ -61,6 +70,7 @@ impl MajikLicenseV1Api {
         self.factory.create_multi_user_license_draft(input)
     }
 
+    /// Perform create perpetual license draft using validated input and host providers.
     pub fn create_perpetual_license_draft(
         &self,
         input: &Value,
@@ -68,6 +78,7 @@ impl MajikLicenseV1Api {
         self.factory.create_perpetual_license_draft(input)
     }
 
+    /// Perform from json and return a typed result or error.
     pub fn from_json(
         &self,
         input: &Value,
@@ -75,6 +86,7 @@ impl MajikLicenseV1Api {
         self.factory.from_json(input)
     }
 
+    /// Read and validate parse json, rejecting malformed or unsupported input.
     pub fn parse_json(
         &self,
         input: &str,
@@ -82,6 +94,7 @@ impl MajikLicenseV1Api {
         self.factory.parse_json(input)
     }
 
+    /// Read and validate parse cbor, rejecting malformed or unsupported input.
     pub fn parse_cbor(
         &self,
         input: &[u8],
@@ -96,12 +109,15 @@ pub struct MajikLicense {
     codecs: LicenseDocumentCodecs,
     dispatcher: MajikLicenseProtocolDispatcher,
     factory: Arc<MajikLicenseFactory>,
+    /// Value for `v1` as defined by the MJKLIC V1 type.
     pub v1: MajikLicenseV1Api,
 }
 
 impl MajikLicense {
+    /// Data and configuration for current protocol version.
     pub const CURRENT_PROTOCOL_VERSION: u64 = 1;
 
+    /// Create or configure new using the supplied inputs.
     pub fn new(options: MajikLicenseOptions) -> Result<Self, ProtocolError> {
         let limits = resolve_license_limits(options.limits.as_ref())?;
         let factory = Arc::new(MajikLicenseFactory::with_options(
@@ -137,10 +153,12 @@ impl MajikLicense {
         })
     }
 
+    /// Create or configure with default codecs using the supplied inputs.
     pub fn with_default_codecs() -> Result<Self, ProtocolError> {
         Self::new(MajikLicenseOptions::default())
     }
 
+    /// Perform current protocol version and return a typed result or error.
     pub const fn current_protocol_version(&self) -> u64 {
         Self::CURRENT_PROTOCOL_VERSION
     }
@@ -152,6 +170,7 @@ impl MajikLicense {
         ProtocolVersionDescriptor::from_document(input)
     }
 
+    /// Resolve get protocol version from the independently configured context.
     pub fn get_protocol_version(input: &Value) -> Result<u64, ProtocolError> {
         Ok(Self::get_protocol_descriptor(input)?.protocol_version)
     }
@@ -193,20 +212,24 @@ impl MajikLicense {
         Ok(declared)
     }
 
+    /// Resolve get model protocol version from the independently configured context.
     pub fn get_model_protocol_version(
         model: &dyn VersionedLicenseDocumentModel,
     ) -> Result<u64, ProtocolError> {
         Ok(Self::get_model_protocol_descriptor(model)?.protocol_version)
     }
 
+    /// Perform protocols and return a typed result or error.
     pub fn protocols(&self) -> &MajikLicenseProtocolDispatcher {
         &self.dispatcher
     }
 
+    /// Perform factory and return a typed result or error.
     pub fn factory(&self) -> &Arc<MajikLicenseFactory> {
         &self.factory
     }
 
+    /// Resolve resolve protocol from the independently configured context.
     pub fn resolve_protocol(
         &self,
         input: &Value,
@@ -215,10 +238,12 @@ impl MajikLicense {
             .require(Self::get_protocol_descriptor(input)?)
     }
 
+    /// Perform create draft using validated input and host providers.
     pub fn create_draft(&self, input: &Value) -> Result<MajikLicenseDraft, CoreValidationError> {
         self.v1.create_draft(input)
     }
 
+    /// Perform create single user license draft using validated input and host providers.
     pub fn create_single_user_license_draft(
         &self,
         input: &Value,
@@ -226,6 +251,7 @@ impl MajikLicense {
         self.v1.create_single_user_license_draft(input)
     }
 
+    /// Perform create multi user license draft using validated input and host providers.
     pub fn create_multi_user_license_draft(
         &self,
         input: &Value,
@@ -233,6 +259,7 @@ impl MajikLicense {
         self.v1.create_multi_user_license_draft(input)
     }
 
+    /// Perform create perpetual license draft using validated input and host providers.
     pub fn create_perpetual_license_draft(
         &self,
         input: &Value,

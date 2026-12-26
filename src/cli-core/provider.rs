@@ -19,9 +19,13 @@ use std::sync::mpsc::{self, TryRecvError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+/// Data or configuration for provider_protocol.
 pub const PROVIDER_PROTOCOL: &str = "MJKLIC-CLI-PROVIDER";
+/// Data or configuration for provider_protocol_version.
 pub const PROVIDER_PROTOCOL_VERSION: u8 = 1;
+/// Data or configuration for provider_argument.
 pub const PROVIDER_ARGUMENT: &str = "--mjklic-cli-provider";
+/// Data or configuration for max_provider_frame_bytes.
 pub const MAX_PROVIDER_FRAME_BYTES: usize = 1024 * 1024;
 /// Maximum time allowed for one host-provider handshake or operation.
 pub const PROVIDER_EXECUTION_TIMEOUT: Duration = Duration::from_secs(30);
@@ -42,9 +46,13 @@ const REQUIRED_HANDLERS: &[&str] = &[
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+/// Data or configuration for provider handshake.
 pub struct ProviderHandshake {
+    /// Provider protocol identifier.
     pub protocol: String,
+    /// Provider protocol version.
     pub version: u8,
+    /// Operations the provider advertises that it can handle.
     pub handlers: Vec<String>,
 }
 
@@ -290,6 +298,7 @@ fn run_bounded_provider_command(
         thread::sleep(Duration::from_millis(5));
     }
 }
+/// Validate this value against the protocol contract and trusted host context.
 pub fn validate_provider_handshake(value: &Value) -> Result<ProviderHandshake, CliError> {
     validate_provider_value(value)?;
     let response: ProviderHandshakeResponse = serde_json::from_value(value.clone())
@@ -396,11 +405,13 @@ fn encode_options<T: Serialize>(options: &T) -> Result<Value, CliError> {
 }
 
 #[derive(Debug, Clone)]
+/// Data or configuration for process cli handlers.
 pub struct ProcessCliHandlers {
     executable: OsString,
 }
 
 impl ProcessCliHandlers {
+    /// Load and validate the bounded input.
     pub fn load(executable: impl Into<OsString>) -> Result<Self, CliError> {
         let executable: OsString = executable.into();
         if executable.is_empty() {

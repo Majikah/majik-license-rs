@@ -67,13 +67,21 @@ const FINALIZATION_VERSION: (u8, u8, u8) = (1, 1, 1);
 
 /// Dependencies and issuer identity for the concrete MJKLIC V1 issuer service.
 pub struct MajikLicenseIssuerV1ServiceOptions {
+    /// Publisher identity resolved against independent trust.
     pub issuer_id: String,
+    /// Publisher signing-key identifier.
     pub issuer_key_id: String,
+    /// Value for `signing_key` as defined by the MJKLIC V1 type.
     pub signing_key: SharedMajikKey,
+    /// Validated document factory used for parsing and serialization.
     pub factory: MajikLicenseFactory,
+    /// Deterministic CBOR codec used for canonical statements.
     pub cbor: Arc<dyn DeterministicCborCodec>,
+    /// Signature adapter used for signing, sealing, and verification.
     pub signature_adapter: Arc<dyn MajikSignatureAdapter>,
+    /// Whether experimental signature algorithms are permitted.
     pub allow_experimental: bool,
+    /// Value for `subject_enrollment_state_provider` as defined by the MJKLIC V1 type.
     pub subject_enrollment_state_provider: Option<Arc<dyn SubjectEnrollmentStateProvider>>,
 }
 
@@ -92,6 +100,7 @@ pub struct MajikLicenseIssuerV1Service {
 }
 
 impl MajikLicenseIssuerV1Service {
+    /// Create or configure new using the supplied inputs.
     pub fn new(options: MajikLicenseIssuerV1ServiceOptions) -> LifecycleResult<Self> {
         if options.issuer_id.trim().is_empty()
             || options.issuer_id.len() > 256
@@ -1588,10 +1597,12 @@ pub struct MajikLicenseIssuer {
 }
 
 impl MajikLicenseIssuer {
+    /// Create or configure new using the supplied inputs.
     pub fn new(port: Arc<dyn MajikLicenseIssuerPort>) -> Self {
         Self { port }
     }
 
+    /// Perform issue using validated input and host providers.
     pub fn issue(
         &self,
         draft: &MajikLicenseDraft,
@@ -1600,6 +1611,7 @@ impl MajikLicenseIssuer {
         self.port.issue(draft, options)
     }
 
+    /// Perform create subject enrollment challenge using validated input and host providers.
     pub fn create_subject_enrollment_challenge(
         &self,
         draft: &MajikLicenseDraft,
@@ -1609,6 +1621,7 @@ impl MajikLicenseIssuer {
             .create_subject_enrollment_challenge(draft, options)
     }
 
+    /// Perform issue with generated recipient key using validated input and host providers.
     pub fn issue_with_generated_recipient_key(
         &self,
         draft: &MajikLicenseDraft,
@@ -1617,6 +1630,7 @@ impl MajikLicenseIssuer {
         self.port.issue_with_generated_recipient_key(draft, options)
     }
 
+    /// Perform collect acceptance using validated input and host providers.
     pub fn collect_acceptance(
         &self,
         current_pending: &MajikLicense,
@@ -1626,6 +1640,7 @@ impl MajikLicenseIssuer {
             .collect_acceptance(current_pending, recipient_response)
     }
 
+    /// Perform finalize using validated input and host providers.
     pub fn finalize(&self, pending: &MajikLicense) -> LifecycleResult<MajikLicense> {
         self.port.finalize(pending)
     }

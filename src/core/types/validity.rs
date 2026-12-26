@@ -8,10 +8,13 @@ use crate::core::types::common::IsoDateTime;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LicenseValidity {
+    /// Canonical timestamp at which the issuer created this record.
     pub issued_at: IsoDateTime,
     #[serde(skip_serializing_if = "Option::is_none")]
+    /// Earliest time at which this record may be accepted.
     pub not_before: Option<IsoDateTime>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    /// Optional time after which this record must no longer be accepted.
     pub expires_at: Option<IsoDateTime>,
 }
 
@@ -19,6 +22,8 @@ pub struct LicenseValidity {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TimeContext {
+    /// Trusted current UTC time supplied by the host.
     pub now: IsoDateTime,
+    /// Whether the host time value came from a trusted time source.
     pub trusted: bool,
 }

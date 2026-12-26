@@ -41,10 +41,15 @@ use std::sync::Arc;
 /// Recipient lifecycle dependencies. Issuer trust is always resolved outside
 /// the untrusted license document.
 pub struct MajikLicenseRecipientV1ServiceOptions {
+    /// Validated document factory used for parsing.
     pub factory: MajikLicenseFactory,
+    /// Deterministic CBOR codec used for canonical statements.
     pub cbor: Arc<dyn DeterministicCborCodec>,
+    /// Value for `signature_adapter` as defined by the MJKLIC V1 type.
     pub signature_adapter: Arc<dyn MajikSignatureAdapter>,
+    /// Value for `issuer_trust_provider` as defined by the MJKLIC V1 type.
     pub issuer_trust_provider: Arc<dyn IssuerTrustProvider>,
+    /// Whether experimental signature algorithms are permitted.
     pub allow_experimental: bool,
 }
 
@@ -67,6 +72,7 @@ struct VerifiedPendingEnvelope {
 }
 
 impl MajikLicenseRecipientV1Service {
+    /// Create or configure new using the supplied inputs.
     pub fn new(options: MajikLicenseRecipientV1ServiceOptions) -> LifecycleResult<Self> {
         Ok(Self {
             canonicalizer: DeterministicCborV1PayloadCanonicalizer::new(options.cbor.clone()),
@@ -904,10 +910,12 @@ pub struct MajikLicenseRecipient {
 }
 
 impl MajikLicenseRecipient {
+    /// Create or configure new using the supplied inputs.
     pub fn new(port: Arc<dyn MajikLicenseRecipientPort>) -> Self {
         Self { port }
     }
 
+    /// Perform accept using validated input and host providers.
     pub fn accept(
         &self,
         pending: &MajikLicense,

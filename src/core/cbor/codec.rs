@@ -16,38 +16,57 @@ pub type CborValue = Value;
 /// Required MJKLIC V1 CBOR encoding profile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CborEncodeOptions {
+    /// Value for `profile` in this MJKLIC SDK type.
     pub profile: CborProfile,
+    /// Value for `allow_tags` in this MJKLIC SDK type.
     pub allow_tags: bool,
+    /// Value for `allow_indefinite_lengths` in this MJKLIC SDK type.
     pub allow_indefinite_lengths: bool,
+    /// Value for `map_keys` in this MJKLIC SDK type.
     pub map_keys: CborMapKeys,
+    /// Value for `map_key_order` in this MJKLIC SDK type.
     pub map_key_order: CborMapKeyOrder,
 }
 
 /// Required MJKLIC V1 CBOR decoding profile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CborDecodeOptions {
+    /// Value for `limits` in this MJKLIC SDK type.
     pub limits: LicenseLimits,
+    /// Value for `profile` in this MJKLIC SDK type.
     pub profile: CborProfile,
+    /// Value for `require_deterministic` in this MJKLIC SDK type.
     pub require_deterministic: bool,
+    /// Value for `allow_tags` in this MJKLIC SDK type.
     pub allow_tags: bool,
+    /// Value for `allow_indefinite_lengths` in this MJKLIC SDK type.
     pub allow_indefinite_lengths: bool,
+    /// Value for `map_keys` in this MJKLIC SDK type.
     pub map_keys: CborMapKeys,
+    /// Value for `reject_duplicate_map_keys` in this MJKLIC SDK type.
     pub reject_duplicate_map_keys: bool,
+    /// Value for `reject_trailing_data` in this MJKLIC SDK type.
     pub reject_trailing_data: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Available cases in this MJKLIC SDK type.
 pub enum CborProfile {
+    /// The `Rfc8949CoreDeterministic` case of this protocol type.
     Rfc8949CoreDeterministic,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Available cases in this MJKLIC SDK type.
 pub enum CborMapKeys {
+    /// The `TextOnly` case of this protocol type.
     TextOnly,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Available cases in this MJKLIC SDK type.
 pub enum CborMapKeyOrder {
+    /// The `BytewiseLexicographic` case of this protocol type.
     BytewiseLexicographic,
 }
 
@@ -62,12 +81,14 @@ pub const MJKLIC_V1_CBOR_OPTIONS: CborEncodeOptions = CborEncodeOptions {
 
 /// Port for a deterministic-CBOR implementation.
 pub trait DeterministicCborCodec: Send + Sync {
+    /// Implement this operation using authenticated subject context and the provider's established trust boundary.
     fn encode(
         &self,
         value: &CborValue,
         options: CborEncodeOptions,
     ) -> Result<Vec<u8>, MajikLicenseCodecError>;
 
+    /// Implement this operation using authenticated subject context and the provider's established trust boundary.
     fn decode(
         &self,
         bytes: &[u8],
@@ -90,16 +111,19 @@ impl Default for CborV1Codec {
 }
 
 impl CborV1Codec {
+    /// Create or configure this codec, error, or provider value.
     pub const fn new() -> Self {
         Self {
             limits: DEFAULT_LICENSE_LIMITS,
         }
     }
 
+    /// Create or configure this codec, error, or provider value.
     pub const fn with_limits(limits: LicenseLimits) -> Self {
         Self { limits }
     }
 
+    /// Perform this operation and return a typed result or error.
     pub const fn limits(&self) -> LicenseLimits {
         self.limits
     }

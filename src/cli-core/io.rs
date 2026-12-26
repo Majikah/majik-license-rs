@@ -6,8 +6,10 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::Path;
 
+/// Data or configuration for max_cli_file_bytes.
 pub const MAX_CLI_FILE_BYTES: usize = DEFAULT_LICENSE_LIMITS.max_document_bytes();
 
+/// Load and validate the bounded input.
 pub fn read_bounded(path: &Path) -> Result<Vec<u8>, CliError> {
     let file =
         File::open(path).map_err(|error| CliError::from_display("CLI_FILE_READ_FAILED", error))?;
@@ -24,6 +26,7 @@ pub fn read_bounded(path: &Path) -> Result<Vec<u8>, CliError> {
     Ok(bytes)
 }
 
+/// Load and validate the bounded input.
 pub fn read_utf8(path: &Path) -> Result<String, CliError> {
     String::from_utf8(read_bounded(path)?).map_err(|_| {
         CliError::new(
