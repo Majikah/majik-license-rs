@@ -8,20 +8,20 @@ use crate::core::cbor::{DeterministicCborCodec, MJKLIC_V1_CBOR_OPTIONS};
 use crate::core::model::MajikLicense;
 use crate::core::types::acceptance::{RecipientAcceptancePolicy, SubjectProofPolicy};
 use crate::core::types::activation::{
-    ActivationReceiptVerificationContext, ActivationReceiptVerifier, ActivationRecipientKeyEnrollment,
-    ActivationStatus, LicenseActivationPolicyV1,
+    ActivationReceiptVerificationContext, ActivationReceiptVerifier,
+    ActivationRecipientKeyEnrollment, ActivationStatus, LicenseActivationPolicyV1,
 };
 use crate::core::types::constraints::LicenseConstraint;
 use crate::core::types::extensions::{
     CriticalExtensionEvaluationContext, CriticalExtensionEvaluator,
 };
 use crate::core::types::issuer::{IssuerTrustProvider, TrustedIssuerKey, TrustedIssuerKeyStatus};
-use crate::core::types::key::{PublicKeyDescriptor, PublicKeyEncoding, SignerDescriptor, SubjectKeyBinding};
+use crate::core::types::key::{
+    PublicKeyDescriptor, PublicKeyEncoding, SignerDescriptor, SubjectKeyBinding,
+};
 use crate::core::types::options::VerificationOptions;
 use crate::core::types::payload::LicensePayloadV1;
-use crate::core::types::proofs::{
-    LicenseDigest, RecipientAcceptanceStatementV1,
-};
+use crate::core::types::proofs::{LicenseDigest, RecipientAcceptanceStatementV1};
 use crate::core::types::result::{
     VerificationCheck, VerificationCheckStatus, VerificationChecks, VerificationIssue,
     VerificationResult,
@@ -35,8 +35,7 @@ use crate::core::validation::guards::require_canonical_timestamp;
 use crate::device::{DeviceKeyRegistryProvider, DeviceProofStateProvider};
 use crate::factory::MajikLicenseFactory;
 use crate::protocol::v1::canonical::{
-    MJKLIC_V1_ACCEPTANCE_DOMAIN, MJKLIC_V1_FINALIZATION_DOMAIN,
-    MJKLIC_V1_LICENSE_PAYLOAD_DOMAIN,
+    MJKLIC_V1_ACCEPTANCE_DOMAIN, MJKLIC_V1_FINALIZATION_DOMAIN, MJKLIC_V1_LICENSE_PAYLOAD_DOMAIN,
 };
 use crate::protocol::v1::wire::MajikLicenseV1WireMapper;
 use crate::subject_proof::SubjectSessionProofStateProvider;
@@ -133,7 +132,10 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
             return finish(checks, issues, false, pending_activation_status);
         }
 
-        let now = options.now.clone().unwrap_or_else(|| format!("{:.3}", Timestamp::now()));
+        let now = options
+            .now
+            .clone()
+            .unwrap_or_else(|| format!("{:.3}", Timestamp::now()));
         let now_value = Value::String(now.clone());
         if require_canonical_timestamp(&now_value, "verification.now").is_err() {
             add_issue(
@@ -159,20 +161,25 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
             }
         };
 
-        let issued_at = match parse_timestamp(&payload.validity.issued_at, "payload.validity.issuedAt") {
-            Ok(value) => value,
-            Err(_) => {
-                add_issue(
-                    &mut checks,
-                    &mut issues,
-                    VerificationCheck::Validity,
-                    "LICENSE_VALIDITY_INVALID",
-                    "License validity timestamps are malformed.",
-                );
-                return finish(checks, issues, true, pending_activation_status);
-            }
-        };
-        let not_before_value = payload.validity.not_before.as_deref().unwrap_or(&payload.validity.issued_at);
+        let issued_at =
+            match parse_timestamp(&payload.validity.issued_at, "payload.validity.issuedAt") {
+                Ok(value) => value,
+                Err(_) => {
+                    add_issue(
+                        &mut checks,
+                        &mut issues,
+                        VerificationCheck::Validity,
+                        "LICENSE_VALIDITY_INVALID",
+                        "License validity timestamps are malformed.",
+                    );
+                    return finish(checks, issues, true, pending_activation_status);
+                }
+            };
+        let not_before_value = payload
+            .validity
+            .not_before
+            .as_deref()
+            .unwrap_or(&payload.validity.issued_at);
         let not_before = match parse_timestamp(not_before_value, "payload.validity.notBefore") {
             Ok(value) => value,
             Err(_) => {
@@ -247,7 +254,11 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
             }
         }
         if let Some(subject_id) = options.subject_id.as_deref() {
-            if payload.subjects.iter().any(|subject| subject.subject_id == subject_id) {
+            if payload
+                .subjects
+                .iter()
+                .any(|subject| subject.subject_id == subject_id)
+            {
                 checks.subject = VerificationCheckStatus::Passed;
             } else {
                 add_issue(
@@ -262,10 +273,11 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
 
         // Resolve issuer identity from an independent trust source before using any
         // public keys or signer IDs embedded in the license.
-        let trusted = match self.options.issuer_trust.resolve(
-            &payload.issuer.issuer_id,
-            &payload.issuer.key_id,
-        ) {
+        let trusted = match self
+            .options
+            .issuer_trust
+            .resolve(&payload.issuer.issuer_id, &payload.issuer.key_id)
+        {
             Ok(Some(value)) => value,
             Ok(None) => {
                 add_issue(
@@ -357,22 +369,23 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
                 return finish(checks, issues, true, pending_activation_status);
             }
         };
-        let native_envelope = match serde_json::from_value::<MultiSigEnvelopeV2JSON>(envelope_json.clone())
-            .ok()
-            .and_then(|json| MajikSignatureEnvelopeV2::from_json(json).ok())
-        {
-            Some(value) => value,
-            None => {
-                add_issue(
-                    &mut checks,
-                    &mut issues,
-                    VerificationCheck::AlgorithmPolicy,
-                    "SIGNATURE_ENVELOPE_INVALID",
-                    "Majik Signature V2 envelope could not be decoded by the native verifier.",
-                );
-                return finish(checks, issues, true, pending_activation_status);
-            }
-        };
+        let native_envelope =
+            match serde_json::from_value::<MultiSigEnvelopeV2JSON>(envelope_json.clone())
+                .ok()
+                .and_then(|json| MajikSignatureEnvelopeV2::from_json(json).ok())
+            {
+                Some(value) => value,
+                None => {
+                    add_issue(
+                        &mut checks,
+                        &mut issues,
+                        VerificationCheck::AlgorithmPolicy,
+                        "SIGNATURE_ENVELOPE_INVALID",
+                        "Majik Signature V2 envelope could not be decoded by the native verifier.",
+                    );
+                    return finish(checks, issues, true, pending_activation_status);
+                }
+            };
         if !native_envelope.verify_policy_integrity().valid {
             add_issue(
                 &mut checks,
@@ -397,9 +410,16 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
         let signers_rule = policy.get("signers").and_then(Value::as_object);
         let algorithms_rule = policy.get("algorithms").and_then(Value::as_object);
         if policy.get("version").and_then(Value::as_u64) != Some(1)
-            || signers_rule.and_then(|value| value.get("mode")).and_then(Value::as_str) != Some("allowlist")
-            || algorithms_rule.and_then(|value| value.get("mode")).and_then(Value::as_str) != Some("issuer")
-            || policy.get("issuerSignerId").and_then(Value::as_str) != Some(trusted.signer_id.as_str())
+            || signers_rule
+                .and_then(|value| value.get("mode"))
+                .and_then(Value::as_str)
+                != Some("allowlist")
+            || algorithms_rule
+                .and_then(|value| value.get("mode"))
+                .and_then(Value::as_str)
+                != Some("issuer")
+            || policy.get("issuerSignerId").and_then(Value::as_str)
+                != Some(trusted.signer_id.as_str())
         {
             add_issue(
                 &mut checks,
@@ -426,7 +446,9 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
         };
         let issuer_records: Vec<&Value> = signatures
             .iter()
-            .filter(|record| record.get("signerId").and_then(Value::as_str) == Some(trusted.signer_id.as_str()))
+            .filter(|record| {
+                record.get("signerId").and_then(Value::as_str) == Some(trusted.signer_id.as_str())
+            })
             .collect();
         if issuer_records.len() != 1 {
             add_issue(
@@ -452,24 +474,29 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
                 return finish(checks, issues, true, pending_activation_status);
             }
         };
-        let resolved = match self.options.signature.resolve_algorithms(ResolveSignatureAlgorithmsRequest {
-            requested: Some(supplied_algorithms.clone()),
-            allow_experimental: self.options.allow_experimental,
-        }) {
-            Ok(value) => value.algorithm_ids,
-            Err(_) => {
-                add_issue(
-                    &mut checks,
-                    &mut issues,
-                    VerificationCheck::AlgorithmPolicy,
-                    "ISSUER_ALGORITHM_POLICY",
-                    "Issuer algorithm policy contains an unsupported or invalid algorithm.",
-                );
-                return finish(checks, issues, true, pending_activation_status);
-            }
-        };
+        let resolved =
+            match self
+                .options
+                .signature
+                .resolve_algorithms(ResolveSignatureAlgorithmsRequest {
+                    requested: Some(supplied_algorithms.clone()),
+                    allow_experimental: self.options.allow_experimental,
+                }) {
+                Ok(value) => value.algorithm_ids,
+                Err(_) => {
+                    add_issue(
+                        &mut checks,
+                        &mut issues,
+                        VerificationCheck::AlgorithmPolicy,
+                        "ISSUER_ALGORITHM_POLICY",
+                        "Issuer algorithm policy contains an unsupported or invalid algorithm.",
+                    );
+                    return finish(checks, issues, true, pending_activation_status);
+                }
+            };
         if supplied_algorithms != resolved
-            || issuer_record.get("validUntil").and_then(Value::as_str) != payload.validity.expires_at.as_deref()
+            || issuer_record.get("validUntil").and_then(Value::as_str)
+                != payload.validity.expires_at.as_deref()
         {
             add_issue(
                 &mut checks,
@@ -496,10 +523,12 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
             }
         };
 
-        let mut subject_signers: HashMap<String, (String, SignerDescriptor, SubjectKeyBinding)> = HashMap::new();
+        let mut subject_signers: HashMap<String, (String, SignerDescriptor, SubjectKeyBinding)> =
+            HashMap::new();
         if !matches!(&payload.acceptance_policy, RecipientAcceptancePolicy::None) {
             for subject in &payload.subjects {
-                let Some(fingerprint) = subject.acceptance_key_binding_fingerprint.as_deref() else {
+                let Some(fingerprint) = subject.acceptance_key_binding_fingerprint.as_deref()
+                else {
                     add_issue(
                         &mut checks,
                         &mut issues,
@@ -540,7 +569,13 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
                         return finish(checks, issues, true, pending_activation_status);
                     }
                 };
-                if subject_signers.insert(fingerprint.to_owned(), (subject.subject_id.clone(), descriptor, binding)).is_some() {
+                if subject_signers
+                    .insert(
+                        fingerprint.to_owned(),
+                        (subject.subject_id.clone(), descriptor, binding),
+                    )
+                    .is_some()
+                {
                     add_issue(
                         &mut checks,
                         &mut issues,
@@ -554,7 +589,9 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
         }
         let mut signer_ids = HashSet::new();
         if !signer_ids.insert(issuer_signer.signer_id.clone())
-            || subject_signers.values().any(|(_, signer, _)| !signer_ids.insert(signer.signer_id.clone()))
+            || subject_signers
+                .values()
+                .any(|(_, signer, _)| !signer_ids.insert(signer.signer_id.clone()))
         {
             add_issue(
                 &mut checks,
@@ -625,7 +662,10 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
         let payload_digest = sha256_digest(&canonical_payload);
         let mut accepted_subject_ids = HashSet::new();
         for record in signatures {
-            let signer_id = record.get("signerId").and_then(Value::as_str).unwrap_or_default();
+            let signer_id = record
+                .get("signerId")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
             if signer_id == trusted.signer_id {
                 continue;
             }
@@ -675,7 +715,8 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
             if accepted_at > now_time
                 || accepted_at < std::cmp::max(issued_at, not_before)
                 || expires_at.is_some_and(|expiry| accepted_at >= expiry)
-                || record.get("validUntil").and_then(Value::as_str) != payload.validity.expires_at.as_deref()
+                || record.get("validUntil").and_then(Value::as_str)
+                    != payload.validity.expires_at.as_deref()
             {
                 add_issue(
                     &mut checks,
@@ -752,7 +793,9 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
         let acceptance_passed = match &payload.acceptance_policy {
             RecipientAcceptancePolicy::None => accepted_subject_ids.is_empty(),
             RecipientAcceptancePolicy::All => accepted_subject_ids.len() == payload.subjects.len(),
-            RecipientAcceptancePolicy::Threshold { threshold } => accepted_subject_ids.len() >= *threshold as usize,
+            RecipientAcceptancePolicy::Threshold { threshold } => {
+                accepted_subject_ids.len() >= *threshold as usize
+            }
         };
         if !acceptance_passed {
             add_issue(
@@ -789,9 +832,19 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
 
         // Phase 7 proof verification is only reached after issuer trust,
         // authenticity, seal, and finalization have succeeded.
-        let needs_session = matches!(payload.subject_proof_policy.as_ref(), Some(SubjectProofPolicy::Session { .. }));
-        let needs_device = matches!(payload.device_binding_policy.as_ref(), Some(crate::core::types::device::DeviceBindingPolicy::RegisteredKey { .. }));
-        if needs_session || needs_device || options.subject_session_proof.is_some() || options.device_proof.is_some() {
+        let needs_session = matches!(
+            payload.subject_proof_policy.as_ref(),
+            Some(SubjectProofPolicy::Session { .. })
+        );
+        let needs_device = matches!(
+            payload.device_binding_policy.as_ref(),
+            Some(crate::core::types::device::DeviceBindingPolicy::RegisteredKey { .. })
+        );
+        if needs_session
+            || needs_device
+            || options.subject_session_proof.is_some()
+            || options.device_proof.is_some()
+        {
             let subject_id = options.subject_id.as_deref().unwrap_or_default();
             let audience = options.audience.as_deref().unwrap_or_default();
             let proof_options = RequiredProofVerificationServiceOptions {
@@ -891,7 +944,11 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
         finish(checks, issues, true, activation_status)
     }
 
-    pub fn verify(&self, input: LicenseVerificationInput<'_>, options: &VerificationOptions) -> bool {
+    pub fn verify(
+        &self,
+        input: LicenseVerificationInput<'_>,
+        options: &VerificationOptions,
+    ) -> bool {
         self.verify_detailed(input, options).valid
     }
 
@@ -900,14 +957,21 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
             LicenseVerificationInput::License(license) => Ok(license.clone()),
             LicenseVerificationInput::Document(document) => {
                 let value = serde_json::to_value(document).map_err(|error| error.to_string())?;
-                self.options.factory.from_json(&value).map_err(|error| error.to_string())
+                self.options
+                    .factory
+                    .from_json(&value)
+                    .map_err(|error| error.to_string())
             }
-            LicenseVerificationInput::Json(value) => {
-                self.options.factory.from_json(value).map_err(|error| error.to_string())
-            }
-            LicenseVerificationInput::Cbor(bytes) => {
-                self.options.factory.parse_cbor(bytes).map_err(|error| error.to_string())
-            }
+            LicenseVerificationInput::Json(value) => self
+                .options
+                .factory
+                .from_json(value)
+                .map_err(|error| error.to_string()),
+            LicenseVerificationInput::Cbor(bytes) => self
+                .options
+                .factory
+                .parse_cbor(bytes)
+                .map_err(|error| error.to_string()),
         }
     }
 
@@ -915,7 +979,10 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
         let wire = MajikLicenseV1WireMapper::new()
             .payload_to_wire(payload)
             .map_err(|error| error.to_string())?;
-        self.options.cbor.encode(&wire, MJKLIC_V1_CBOR_OPTIONS).map_err(|error| error.to_string())
+        self.options
+            .cbor
+            .encode(&wire, MJKLIC_V1_CBOR_OPTIONS)
+            .map_err(|error| error.to_string())
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -937,54 +1004,110 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
         let seal = match envelope_json.get("seal").and_then(Value::as_object) {
             Some(value) => value,
             None => {
-                add_issue(checks, issues, VerificationCheck::Seal, "ENVELOPE_SEAL_INVALID", "Finalized license must have an envelope seal.");
+                add_issue(
+                    checks,
+                    issues,
+                    VerificationCheck::Seal,
+                    "ENVELOPE_SEAL_INVALID",
+                    "Finalized license must have an envelope seal.",
+                );
                 return false;
             }
         };
         let hash = seal.get("hash").and_then(Value::as_object);
         let (Some(hash_algorithm), Some(hash_value), Some(seal_time), Some(sealed_by)) = (
-            hash.and_then(|value| value.get("alg")).and_then(Value::as_str),
-            hash.and_then(|value| value.get("hash")).and_then(Value::as_str),
+            hash.and_then(|value| value.get("alg"))
+                .and_then(Value::as_str),
+            hash.and_then(|value| value.get("hash"))
+                .and_then(Value::as_str),
             seal.get("timestamp").and_then(Value::as_str),
             seal.get("sealedBy").and_then(Value::as_str),
         ) else {
-            add_issue(checks, issues, VerificationCheck::Seal, "ENVELOPE_SEAL_INVALID", "Finalized license seal metadata is malformed.");
+            add_issue(
+                checks,
+                issues,
+                VerificationCheck::Seal,
+                "ENVELOPE_SEAL_INVALID",
+                "Finalized license seal metadata is malformed.",
+            );
             return false;
         };
         if sealed_by != issuer_signer.signer_id {
-            add_issue(checks, issues, VerificationCheck::Seal, "ENVELOPE_SEAL_INVALID", "Finalized license seal is not attributed to its independently trusted issuer.");
+            add_issue(
+                checks,
+                issues,
+                VerificationCheck::Seal,
+                "ENVELOPE_SEAL_INVALID",
+                "Finalized license seal is not attributed to its independently trusted issuer.",
+            );
             return false;
         }
         let seal_timestamp = match parse_timestamp(seal_time, "envelope.seal.timestamp") {
             Ok(value) => value,
             Err(_) => {
-                add_issue(checks, issues, VerificationCheck::Seal, "ENVELOPE_SEAL_TIMESTAMP_INVALID", "Envelope seal timestamp is malformed.");
+                add_issue(
+                    checks,
+                    issues,
+                    VerificationCheck::Seal,
+                    "ENVELOPE_SEAL_TIMESTAMP_INVALID",
+                    "Envelope seal timestamp is malformed.",
+                );
                 return false;
             }
         };
-        if seal_timestamp > now_time || seal_timestamp < valid_from || expires_at.is_some_and(|expiry| seal_timestamp >= expiry) {
-            add_issue(checks, issues, VerificationCheck::Seal, "ENVELOPE_SEAL_TIME_INVALID", "Envelope seal timestamp is outside the license validity window.");
+        if seal_timestamp > now_time
+            || seal_timestamp < valid_from
+            || expires_at.is_some_and(|expiry| seal_timestamp >= expiry)
+        {
+            add_issue(
+                checks,
+                issues,
+                VerificationCheck::Seal,
+                "ENVELOPE_SEAL_TIME_INVALID",
+                "Envelope seal timestamp is outside the license validity window.",
+            );
             return false;
         }
         if !self.options.signature.verify_seal(envelope) {
-            add_issue(checks, issues, VerificationCheck::Seal, "ENVELOPE_SEAL_INVALID", "Majik Signature V2 envelope seal verification failed.");
+            add_issue(
+                checks,
+                issues,
+                VerificationCheck::Seal,
+                "ENVELOPE_SEAL_INVALID",
+                "Majik Signature V2 envelope seal verification failed.",
+            );
             return false;
         }
         checks.seal = VerificationCheckStatus::Passed;
 
         let Some(attestation) = license.document().proofs.finalization_attestation.as_ref() else {
-            add_issue(checks, issues, VerificationCheck::FinalizationAttestation, "FINALIZATION_ATTESTATION_MISSING", "Finalized license is missing its issuer finalization attestation.");
+            add_issue(
+                checks,
+                issues,
+                VerificationCheck::FinalizationAttestation,
+                "FINALIZATION_ATTESTATION_MISSING",
+                "Finalized license is missing its issuer finalization attestation.",
+            );
             return false;
         };
         let statement = &attestation.statement;
-        let finalized_at = match parse_timestamp(&statement.finalized_at, "finalization.finalizedAt") {
-            Ok(value) => value,
-            Err(_) => {
-                add_issue(checks, issues, VerificationCheck::FinalizationAttestation, "FINALIZATION_ATTESTATION_INVALID", "Finalization statement timestamp is malformed.");
-                return false;
-            }
-        };
-        let seal_hash_algorithm = hash_algorithm.strip_prefix("hash:").unwrap_or(hash_algorithm);
+        let finalized_at =
+            match parse_timestamp(&statement.finalized_at, "finalization.finalizedAt") {
+                Ok(value) => value,
+                Err(_) => {
+                    add_issue(
+                        checks,
+                        issues,
+                        VerificationCheck::FinalizationAttestation,
+                        "FINALIZATION_ATTESTATION_INVALID",
+                        "Finalization statement timestamp is malformed.",
+                    );
+                    return false;
+                }
+            };
+        let seal_hash_algorithm = hash_algorithm
+            .strip_prefix("hash:")
+            .unwrap_or(hash_algorithm);
         let expected_seal_hash = LicenseDigest {
             algorithm: seal_hash_algorithm.to_owned(),
             value: hash_value.to_owned(),
@@ -995,7 +1118,11 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
             && statement.license_id == license.payload().license_id
             && statement.issuer_id == license.payload().issuer.issuer_id
             && statement.payload_digest == sha256_digest(canonical_payload)
-            && statement.sealed_envelope_digest == native_envelope_digest(envelope_json).unwrap_or_else(|| LicenseDigest { algorithm: String::new(), value: String::new() })
+            && statement.sealed_envelope_digest
+                == native_envelope_digest(envelope_json).unwrap_or_else(|| LicenseDigest {
+                    algorithm: String::new(),
+                    value: String::new(),
+                })
             && statement.seal_hash == expected_seal_hash
             && statement.seal_timestamp == seal_time
             && statement.sealed_by == issuer_signer.signer_id
@@ -1008,31 +1135,51 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
             add_issue(checks, issues, VerificationCheck::FinalizationAttestation, "FINALIZATION_ATTESTATION_INVALID", "Finalization attestation does not bind the exact payload, sealed envelope, seal, and algorithm policy.");
             return false;
         }
-        let statement_wire = match MajikLicenseV1WireMapper::new().finalization_statement_to_wire(statement) {
+        let statement_wire =
+            match MajikLicenseV1WireMapper::new().finalization_statement_to_wire(statement) {
+                Ok(value) => value,
+                Err(_) => {
+                    add_issue(
+                        checks,
+                        issues,
+                        VerificationCheck::FinalizationAttestation,
+                        "FINALIZATION_ATTESTATION_INVALID",
+                        "Finalization statement could not be encoded.",
+                    );
+                    return false;
+                }
+            };
+        let statement_bytes = match self
+            .options
+            .cbor
+            .encode(&statement_wire, MJKLIC_V1_CBOR_OPTIONS)
+        {
             Ok(value) => value,
             Err(_) => {
-                add_issue(checks, issues, VerificationCheck::FinalizationAttestation, "FINALIZATION_ATTESTATION_INVALID", "Finalization statement could not be encoded.");
+                add_issue(
+                    checks,
+                    issues,
+                    VerificationCheck::FinalizationAttestation,
+                    "FINALIZATION_ATTESTATION_INVALID",
+                    "Finalization statement could not be encoded.",
+                );
                 return false;
             }
         };
-        let statement_bytes = match self.options.cbor.encode(&statement_wire, MJKLIC_V1_CBOR_OPTIONS) {
-            Ok(value) => value,
-            Err(_) => {
-                add_issue(checks, issues, VerificationCheck::FinalizationAttestation, "FINALIZATION_ATTESTATION_INVALID", "Finalization statement could not be encoded.");
-                return false;
-            }
-        };
-        let valid = self.options.signature.verify_detached(&MajikSignatureDetachedVerifyRequest {
-            record: attestation.issuer_signature.clone(),
-            payload: statement_bytes,
-            domain: MJKLIC_V1_FINALIZATION_DOMAIN.to_owned(),
-            required_algorithms: algorithms.to_vec(),
-            expected_signer: issuer_signer.clone(),
-            allow_experimental: self.options.allow_experimental,
-            expected_timestamp: statement.finalized_at.clone(),
-            expected_valid_until: license.payload().validity.expires_at.clone(),
-            now: Some(now.to_owned()),
-        });
+        let valid = self
+            .options
+            .signature
+            .verify_detached(&MajikSignatureDetachedVerifyRequest {
+                record: attestation.issuer_signature.clone(),
+                payload: statement_bytes,
+                domain: MJKLIC_V1_FINALIZATION_DOMAIN.to_owned(),
+                required_algorithms: algorithms.to_vec(),
+                expected_signer: issuer_signer.clone(),
+                allow_experimental: self.options.allow_experimental,
+                expected_timestamp: statement.finalized_at.clone(),
+                expected_valid_until: license.payload().validity.expires_at.clone(),
+                now: Some(now.to_owned()),
+            });
         if !valid {
             add_issue(checks, issues, VerificationCheck::FinalizationAttestation, "FINALIZATION_ATTESTATION_INVALID", "Issuer finalization signature does not authenticate the exact finalization statement.");
             return false;
@@ -1055,39 +1202,125 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
         }
         for constraint in constraints {
             match constraint {
-                LicenseConstraint::MaxDevices { maximum, subject_id } => {
-                    if subject_id.as_deref().is_some_and(|scope| options.subject_id.as_deref().is_some_and(|selected| selected != scope)) {
+                LicenseConstraint::MaxDevices {
+                    maximum,
+                    subject_id,
+                } => {
+                    if subject_id.as_deref().is_some_and(|scope| {
+                        options
+                            .subject_id
+                            .as_deref()
+                            .is_some_and(|selected| selected != scope)
+                    }) {
                         continue;
                     }
                     match options.device_count {
-                        None => add_issue(checks, issues, VerificationCheck::Constraints, "DEVICE_COUNT_REQUIRED", "The max-devices constraint requires a trusted device count."),
-                        Some(count) if count > 9_007_199_254_740_991 => add_issue(checks, issues, VerificationCheck::Constraints, "DEVICE_COUNT_INVALID", "Device count must be a non-negative safe integer."),
-                        Some(count) if count > *maximum => add_issue(checks, issues, VerificationCheck::Constraints, "MAX_DEVICES_EXCEEDED", "The license device-count constraint has been exceeded."),
+                        None => add_issue(
+                            checks,
+                            issues,
+                            VerificationCheck::Constraints,
+                            "DEVICE_COUNT_REQUIRED",
+                            "The max-devices constraint requires a trusted device count.",
+                        ),
+                        Some(count) if count > 9_007_199_254_740_991 => add_issue(
+                            checks,
+                            issues,
+                            VerificationCheck::Constraints,
+                            "DEVICE_COUNT_INVALID",
+                            "Device count must be a non-negative safe integer.",
+                        ),
+                        Some(count) if count > *maximum => add_issue(
+                            checks,
+                            issues,
+                            VerificationCheck::Constraints,
+                            "MAX_DEVICES_EXCEEDED",
+                            "The license device-count constraint has been exceeded.",
+                        ),
                         Some(_) => {}
                     }
                 }
-                LicenseConstraint::MinimumVersion { version } => match options.application_version.as_deref() {
-                    None => add_issue(checks, issues, VerificationCheck::Constraints, "APPLICATION_VERSION_REQUIRED", "The minimum-version constraint requires the running application version."),
+                LicenseConstraint::MinimumVersion { version } => match options
+                    .application_version
+                    .as_deref()
+                {
+                    None => add_issue(
+                        checks,
+                        issues,
+                        VerificationCheck::Constraints,
+                        "APPLICATION_VERSION_REQUIRED",
+                        "The minimum-version constraint requires the running application version.",
+                    ),
                     Some(actual) => match compare_versions(actual, version) {
-                        Some(ordering) if ordering.is_lt() => add_issue(checks, issues, VerificationCheck::Constraints, "MINIMUM_VERSION_NOT_MET", "The running application version is below the license minimum."),
-                        None => add_issue(checks, issues, VerificationCheck::Constraints, "APPLICATION_VERSION_INVALID", "Application versions must use numeric dotted components."),
+                        Some(ordering) if ordering.is_lt() => add_issue(
+                            checks,
+                            issues,
+                            VerificationCheck::Constraints,
+                            "MINIMUM_VERSION_NOT_MET",
+                            "The running application version is below the license minimum.",
+                        ),
+                        None => add_issue(
+                            checks,
+                            issues,
+                            VerificationCheck::Constraints,
+                            "APPLICATION_VERSION_INVALID",
+                            "Application versions must use numeric dotted components.",
+                        ),
                         _ => {}
-                    }
+                    },
                 },
-                LicenseConstraint::MaximumVersion { version } => match options.application_version.as_deref() {
-                    None => add_issue(checks, issues, VerificationCheck::Constraints, "APPLICATION_VERSION_REQUIRED", "The maximum-version constraint requires the running application version."),
+                LicenseConstraint::MaximumVersion { version } => match options
+                    .application_version
+                    .as_deref()
+                {
+                    None => add_issue(
+                        checks,
+                        issues,
+                        VerificationCheck::Constraints,
+                        "APPLICATION_VERSION_REQUIRED",
+                        "The maximum-version constraint requires the running application version.",
+                    ),
                     Some(actual) => match compare_versions(actual, version) {
-                        Some(ordering) if ordering.is_gt() => add_issue(checks, issues, VerificationCheck::Constraints, "MAXIMUM_VERSION_EXCEEDED", "The running application version exceeds the license maximum."),
-                        None => add_issue(checks, issues, VerificationCheck::Constraints, "APPLICATION_VERSION_INVALID", "Application versions must use numeric dotted components."),
+                        Some(ordering) if ordering.is_gt() => add_issue(
+                            checks,
+                            issues,
+                            VerificationCheck::Constraints,
+                            "MAXIMUM_VERSION_EXCEEDED",
+                            "The running application version exceeds the license maximum.",
+                        ),
+                        None => add_issue(
+                            checks,
+                            issues,
+                            VerificationCheck::Constraints,
+                            "APPLICATION_VERSION_INVALID",
+                            "Application versions must use numeric dotted components.",
+                        ),
                         _ => {}
-                    }
+                    },
                 },
                 LicenseConstraint::RegionAllowlist { regions } => match options.region.as_deref() {
-                    None => add_issue(checks, issues, VerificationCheck::Constraints, "REGION_REQUIRED", "The region-allowlist constraint requires a trusted region."),
-                    Some(region) if !regions.iter().any(|value| value == region) => add_issue(checks, issues, VerificationCheck::Constraints, "REGION_NOT_ALLOWED", "The current region is not permitted by the license."),
+                    None => add_issue(
+                        checks,
+                        issues,
+                        VerificationCheck::Constraints,
+                        "REGION_REQUIRED",
+                        "The region-allowlist constraint requires a trusted region.",
+                    ),
+                    Some(region) if !regions.iter().any(|value| value == region) => add_issue(
+                        checks,
+                        issues,
+                        VerificationCheck::Constraints,
+                        "REGION_NOT_ALLOWED",
+                        "The current region is not permitted by the license.",
+                    ),
                     _ => {}
                 },
-                LicenseConstraint::Custom { .. } => add_issue(checks, issues, VerificationCheck::Constraints, "CUSTOM_CONSTRAINT_UNSUPPORTED", "Custom constraints require an application-specific policy evaluator."),
+                LicenseConstraint::Custom { .. } => add_issue(
+                    checks,
+                    issues,
+                    VerificationCheck::Constraints,
+                    "CUSTOM_CONSTRAINT_UNSUPPORTED",
+                    "Custom constraints require an application-specific policy evaluator.",
+                ),
             }
         }
         if checks.constraints != VerificationCheckStatus::Failed {
@@ -1114,7 +1347,13 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
             return;
         }
         let Some(evaluator) = self.options.critical_extension_evaluator else {
-            add_issue(checks, issues, VerificationCheck::Extensions, "CRITICAL_EXTENSION_EVALUATOR_UNAVAILABLE", "Critical extensions require a trusted evaluator; verification fails closed.");
+            add_issue(
+                checks,
+                issues,
+                VerificationCheck::Extensions,
+                "CRITICAL_EXTENSION_EVALUATOR_UNAVAILABLE",
+                "Critical extensions require a trusted evaluator; verification fails closed.",
+            );
             return;
         };
         let context = CriticalExtensionEvaluationContext {
@@ -1139,7 +1378,13 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
             let result = match evaluator.evaluate(extension, &context) {
                 Ok(value) => value,
                 Err(_) => {
-                    add_issue(checks, issues, VerificationCheck::Extensions, "CRITICAL_EXTENSION_EVALUATION_FAILED", "A critical extension policy could not be evaluated.");
+                    add_issue(
+                        checks,
+                        issues,
+                        VerificationCheck::Extensions,
+                        "CRITICAL_EXTENSION_EVALUATION_FAILED",
+                        "A critical extension policy could not be evaluated.",
+                    );
                     return;
                 }
             };
@@ -1152,7 +1397,13 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
                             || matches!(byte, b'_' | b'-' | b'.')
                     })
             }) {
-                add_issue(checks, issues, VerificationCheck::Extensions, "CRITICAL_EXTENSION_EVALUATION_RESULT_INVALID", "Critical extension evaluator returned a malformed result.");
+                add_issue(
+                    checks,
+                    issues,
+                    VerificationCheck::Extensions,
+                    "CRITICAL_EXTENSION_EVALUATION_RESULT_INVALID",
+                    "Critical extension evaluator returned a malformed result.",
+                );
                 return;
             }
             if !result.valid {
@@ -1160,7 +1411,10 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
                     checks,
                     issues,
                     VerificationCheck::Extensions,
-                    result.reason_code.as_deref().unwrap_or("CRITICAL_EXTENSION_POLICY_FAILED"),
+                    result
+                        .reason_code
+                        .as_deref()
+                        .unwrap_or("CRITICAL_EXTENSION_POLICY_FAILED"),
                     "A configured critical extension policy was not satisfied.",
                 );
                 return;
@@ -1190,35 +1444,66 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
             add_issue(checks, issues, VerificationCheck::Revocation, "REVOCATION_PROVIDER_UNAVAILABLE", "A license with a revocation reference requires a configured trusted revocation provider.");
             return;
         };
-        let maximum_age = options.maximum_revocation_status_age_seconds.unwrap_or(DEFAULT_REVOCATION_STATUS_MAX_AGE_SECONDS);
+        let maximum_age = options
+            .maximum_revocation_status_age_seconds
+            .unwrap_or(DEFAULT_REVOCATION_STATUS_MAX_AGE_SECONDS);
         if maximum_age == 0 || maximum_age > MAX_REVOCATION_STATUS_MAX_AGE_SECONDS {
-            add_issue(checks, issues, VerificationCheck::Revocation, "REVOCATION_MAX_AGE_INVALID", "maximumRevocationStatusAgeSeconds must be between 1 and 86400 seconds.");
+            add_issue(
+                checks,
+                issues,
+                VerificationCheck::Revocation,
+                "REVOCATION_MAX_AGE_INVALID",
+                "maximumRevocationStatusAgeSeconds must be between 1 and 86400 seconds.",
+            );
             return;
         }
-        let status = match provider.check(reference, &RevocationCheckContext {
-            license_id: payload.license_id.clone(),
-            issuer_id: payload.issuer.issuer_id.clone(),
-            now: now.to_owned(),
-            maximum_status_age_seconds: maximum_age,
-        }) {
+        let status = match provider.check(
+            reference,
+            &RevocationCheckContext {
+                license_id: payload.license_id.clone(),
+                issuer_id: payload.issuer.issuer_id.clone(),
+                now: now.to_owned(),
+                maximum_status_age_seconds: maximum_age,
+            },
+        ) {
             Ok(value) => value,
             Err(_) => {
-                add_issue(checks, issues, VerificationCheck::Revocation, "REVOCATION_CHECK_FAILED", "Unable to obtain fresh revocation status from the configured provider.");
+                add_issue(
+                    checks,
+                    issues,
+                    VerificationCheck::Revocation,
+                    "REVOCATION_CHECK_FAILED",
+                    "Unable to obtain fresh revocation status from the configured provider.",
+                );
                 return;
             }
         };
         let checked_at = parse_timestamp(&status.checked_at, "revocation.checkedAt");
         let expires_at = parse_timestamp(&status.expires_at, "revocation.expiresAt");
         let (Ok(checked_at), Ok(expires_at)) = (checked_at, expires_at) else {
-            add_issue(checks, issues, VerificationCheck::Revocation, "REVOCATION_STATUS_STALE_OR_INVALID", "Revocation status timestamps are malformed.");
+            add_issue(
+                checks,
+                issues,
+                VerificationCheck::Revocation,
+                "REVOCATION_STATUS_STALE_OR_INVALID",
+                "Revocation status timestamps are malformed.",
+            );
             return;
         };
-        let age = now_time.as_millisecond().saturating_sub(checked_at.as_millisecond());
+        let age = now_time
+            .as_millisecond()
+            .saturating_sub(checked_at.as_millisecond());
         if status.revocation_id != reference.revocation_id
             || status.license_id != payload.license_id
             || status.issuer_id != payload.issuer.issuer_id
         {
-            add_issue(checks, issues, VerificationCheck::Revocation, "REVOCATION_STATUS_CONTEXT_MISMATCH", "Revocation status is bound to a different reference, license, or issuer.");
+            add_issue(
+                checks,
+                issues,
+                VerificationCheck::Revocation,
+                "REVOCATION_STATUS_CONTEXT_MISMATCH",
+                "Revocation status is bound to a different reference, license, or issuer.",
+            );
         } else if checked_at > now_time
             || age > (maximum_age as i64) * 1_000
             || expires_at <= now_time
@@ -1228,8 +1513,20 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
         } else {
             match status.status {
                 RevocationStatusValue::Good => checks.revocation = VerificationCheckStatus::Passed,
-                RevocationStatusValue::Revoked => add_issue(checks, issues, VerificationCheck::Revocation, "LICENSE_REVOKED", "The trusted revocation provider reports that this license is revoked."),
-                RevocationStatusValue::Unknown => add_issue(checks, issues, VerificationCheck::Revocation, "REVOCATION_STATUS_UNKNOWN", "The trusted provider could not establish a good revocation status."),
+                RevocationStatusValue::Revoked => add_issue(
+                    checks,
+                    issues,
+                    VerificationCheck::Revocation,
+                    "LICENSE_REVOKED",
+                    "The trusted revocation provider reports that this license is revoked.",
+                ),
+                RevocationStatusValue::Unknown => add_issue(
+                    checks,
+                    issues,
+                    VerificationCheck::Revocation,
+                    "REVOCATION_STATUS_UNKNOWN",
+                    "The trusted provider could not establish a good revocation status.",
+                ),
             }
         }
     }
@@ -1251,22 +1548,41 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
             return false;
         };
         let statement = &receipt.statement;
-        let Some(subject) = license.payload().subjects.iter().find(|item| item.subject_id == subject_id) else {
+        let Some(subject) = license
+            .payload()
+            .subjects
+            .iter()
+            .find(|item| item.subject_id == subject_id)
+        else {
             *activation_status = ActivationStatus::Invalid;
             return false;
         };
         let bindings = subject.key_bindings.as_deref().unwrap_or_default();
         let first_time = bindings.is_empty();
         let selected_binding: Option<SubjectKeyBinding> = if first_time {
-            let allowed = matches!(&license.payload().acceptance_policy, RecipientAcceptancePolicy::None)
-                && matches!(license.payload().subject_proof_policy.as_ref(), None | Some(SubjectProofPolicy::None));
-            if !allowed || statement.recipient_key_binding.enrolled_at.is_some() || statement.recipient_key_binding.enrollment_proof_id.is_some() {
+            let allowed = matches!(
+                &license.payload().acceptance_policy,
+                RecipientAcceptancePolicy::None
+            ) && matches!(
+                license.payload().subject_proof_policy.as_ref(),
+                None | Some(SubjectProofPolicy::None)
+            );
+            if !allowed
+                || statement.recipient_key_binding.enrolled_at.is_some()
+                || statement
+                    .recipient_key_binding
+                    .enrollment_proof_id
+                    .is_some()
+            {
                 *activation_status = ActivationStatus::Invalid;
                 return false;
             }
             Some(statement.recipient_key_binding.clone())
         } else {
-            let matches: Vec<_> = bindings.iter().filter(|binding| binding.fingerprint == statement.recipient_key_fingerprint).collect();
+            let matches: Vec<_> = bindings
+                .iter()
+                .filter(|binding| binding.fingerprint == statement.recipient_key_fingerprint)
+                .collect();
             if matches.len() != 1 {
                 *activation_status = ActivationStatus::Invalid;
                 return false;
@@ -1307,7 +1623,11 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
             subject_id: subject_id.to_owned(),
             recipient_key_fingerprint: statement.recipient_key_fingerprint.clone(),
             expected_subject_key_binding: if first_time { None } else { selected_binding },
-            recipient_key_enrollment: if first_time { ActivationRecipientKeyEnrollment::FirstTime } else { ActivationRecipientKeyEnrollment::PreEnrolled },
+            recipient_key_enrollment: if first_time {
+                ActivationRecipientKeyEnrollment::FirstTime
+            } else {
+                ActivationRecipientKeyEnrollment::PreEnrolled
+            },
             device_key_fingerprint: options.device_key_fingerprint.clone(),
             now: now.to_owned(),
         };
@@ -1340,7 +1660,11 @@ impl<'a> MajikLicenseVerifier<'a> {
         self.service.verify_detailed(input, options)
     }
 
-    pub fn verify(&self, input: LicenseVerificationInput<'_>, options: &VerificationOptions) -> bool {
+    pub fn verify(
+        &self,
+        input: LicenseVerificationInput<'_>,
+        options: &VerificationOptions,
+    ) -> bool {
         self.service.verify(input, options)
     }
 
@@ -1353,7 +1677,9 @@ impl<'a> MajikLicenseVerifier<'a> {
         if result.valid {
             Ok(())
         } else {
-            Err(crate::core::errors::MajikLicenseVerificationError::new(result))
+            Err(crate::core::errors::MajikLicenseVerificationError::new(
+                result,
+            ))
         }
     }
 }
@@ -1385,8 +1711,13 @@ fn finish(
     finalized: bool,
     activation_status: ActivationStatus,
 ) -> VerificationResult {
-    let valid = issues.iter().all(|issue| issue.check == VerificationCheck::Activation);
-    let activation_passes = matches!(activation_status, ActivationStatus::NotRequired | ActivationStatus::Activated);
+    let valid = issues
+        .iter()
+        .all(|issue| issue.check == VerificationCheck::Activation);
+    let activation_passes = matches!(
+        activation_status,
+        ActivationStatus::NotRequired | ActivationStatus::Activated
+    );
     let usable = valid
         && finalized
         && activation_passes
@@ -1418,7 +1749,11 @@ fn add_issue(
     });
 }
 
-fn set_check(checks: &mut VerificationChecks, check: VerificationCheck, status: VerificationCheckStatus) {
+fn set_check(
+    checks: &mut VerificationChecks,
+    check: VerificationCheck,
+    status: VerificationCheckStatus,
+) {
     match check {
         VerificationCheck::Structure => checks.structure = status,
         VerificationCheck::Version => checks.version = status,
@@ -1442,11 +1777,17 @@ fn set_check(checks: &mut VerificationChecks, check: VerificationCheck, status: 
 fn parse_timestamp(value: &str, field: &str) -> Result<Timestamp, String> {
     let json = Value::String(value.to_owned());
     require_canonical_timestamp(&json, field).map_err(|error| error.to_string())?;
-    value.parse::<Timestamp>().map_err(|error| error.to_string())
+    value
+        .parse::<Timestamp>()
+        .map_err(|error| error.to_string())
 }
 
 fn string_array(value: Option<&Value>) -> Option<Vec<String>> {
-    value?.as_array()?.iter().map(|item| item.as_str().map(str::to_owned)).collect()
+    value?
+        .as_array()?
+        .iter()
+        .map(|item| item.as_str().map(str::to_owned))
+        .collect()
 }
 
 fn signer_allowlist_matches(value: Option<&Value>, expected: &[SignerDescriptor]) -> bool {
@@ -1509,7 +1850,11 @@ fn signer_from_keys(
     descriptors: &[PublicKeyDescriptor],
     algorithms: &[String],
 ) -> Result<SignerDescriptor, String> {
-    if signer_id.trim().is_empty() || signer_id.len() > 256 || descriptors.is_empty() || descriptors.len() > 32 {
+    if signer_id.trim().is_empty()
+        || signer_id.len() > 256
+        || descriptors.is_empty()
+        || descriptors.len() > 32
+    {
         return Err("invalid signer descriptor".to_owned());
     }
     let mut requested = algorithms.to_vec();
@@ -1519,21 +1864,30 @@ fn signer_from_keys(
     }
     let mut keys = Vec::with_capacity(requested.len());
     for algorithm in requested {
-        let mut matches = descriptors.iter().filter(|key| key.algorithm_id == algorithm);
-        let key = matches.next().ok_or_else(|| "missing required public key".to_owned())?;
+        let mut matches = descriptors
+            .iter()
+            .filter(|key| key.algorithm_id == algorithm);
+        let key = matches
+            .next()
+            .ok_or_else(|| "missing required public key".to_owned())?;
         if matches.next().is_some()
             || key.key_id != key.algorithm_id
             || key.encoding != PublicKeyEncoding::Base64Url
         {
             return Err("non-canonical public-key descriptor".to_owned());
         }
-        let bytes = URL_SAFE_NO_PAD.decode(key.public_key.as_bytes()).map_err(|_| "invalid base64url public key".to_owned())?;
+        let bytes = URL_SAFE_NO_PAD
+            .decode(key.public_key.as_bytes())
+            .map_err(|_| "invalid base64url public key".to_owned())?;
         if URL_SAFE_NO_PAD.encode(&bytes) != key.public_key {
             return Err("non-canonical base64url public key".to_owned());
         }
         keys.push(key.clone());
     }
-    Ok(SignerDescriptor { signer_id: signer_id.to_owned(), keys })
+    Ok(SignerDescriptor {
+        signer_id: signer_id.to_owned(),
+        keys,
+    })
 }
 
 fn json_to_external(value: &Value) -> Result<ExternalCborValue, String> {
@@ -1545,15 +1899,28 @@ fn json_to_external(value: &Value) -> Result<ExternalCborValue, String> {
             if let Some(value) = value.as_i64() {
                 Ok(ExternalCborValue::Integer(value))
             } else if let Some(value) = value.as_u64() {
-                Ok(ExternalCborValue::Integer(i64::try_from(value).map_err(|_| "integer outside signed range".to_owned())?))
+                Ok(ExternalCborValue::Integer(
+                    i64::try_from(value).map_err(|_| "integer outside signed range".to_owned())?,
+                ))
             } else {
                 Err("JSON values must use safe integer numbers".to_owned())
             }
         }
-        Value::Array(values) => values.iter().map(json_to_external).collect::<Result<Vec<_>, _>>().map(ExternalCborValue::Array),
-        Value::Object(values) => values.iter().map(|(key, value)| {
-            Ok((ExternalCborValue::Text(key.clone()), json_to_external(value)?))
-        }).collect::<Result<Vec<_>, String>>().map(ExternalCborValue::Map),
+        Value::Array(values) => values
+            .iter()
+            .map(json_to_external)
+            .collect::<Result<Vec<_>, _>>()
+            .map(ExternalCborValue::Array),
+        Value::Object(values) => values
+            .iter()
+            .map(|(key, value)| {
+                Ok((
+                    ExternalCborValue::Text(key.clone()),
+                    json_to_external(value)?,
+                ))
+            })
+            .collect::<Result<Vec<_>, String>>()
+            .map(ExternalCborValue::Map),
     }
 }
 
@@ -1564,7 +1931,8 @@ fn encode_json_value(
 ) -> Result<Vec<u8>, String> {
     let external = json_to_external(value)?;
     let wire = to_cbor_value(&external, limits).map_err(|error| error.to_string())?;
-    cbor.encode(&wire, MJKLIC_V1_CBOR_OPTIONS).map_err(|error| error.to_string())
+    cbor.encode(&wire, MJKLIC_V1_CBOR_OPTIONS)
+        .map_err(|error| error.to_string())
 }
 
 fn native_envelope_digest(value: &Value) -> Option<LicenseDigest> {
@@ -1584,8 +1952,16 @@ fn stable_binding_matches(left: &SubjectKeyBinding, right: &SubjectKeyBinding) -
     }
     let mut left_keys = left.keys.clone();
     let mut right_keys = right.keys.clone();
-    left_keys.sort_by(|a, b| a.algorithm_id.cmp(&b.algorithm_id).then(a.key_id.cmp(&b.key_id)));
-    right_keys.sort_by(|a, b| a.algorithm_id.cmp(&b.algorithm_id).then(a.key_id.cmp(&b.key_id)));
+    left_keys.sort_by(|a, b| {
+        a.algorithm_id
+            .cmp(&b.algorithm_id)
+            .then(a.key_id.cmp(&b.key_id))
+    });
+    right_keys.sort_by(|a, b| {
+        a.algorithm_id
+            .cmp(&b.algorithm_id)
+            .then(a.key_id.cmp(&b.key_id))
+    });
     left_keys == right_keys
 }
 
@@ -1594,15 +1970,18 @@ fn compare_versions(left: &str, right: &str) -> Option<std::cmp::Ordering> {
         if value.is_empty() {
             return None;
         }
-        value.split('.').map(|part| {
-            if part.is_empty() || !part.bytes().all(|byte| byte.is_ascii_digit()) {
-                None
-            } else {
-                part.parse::<u64>()
-                    .ok()
-                    .filter(|number| *number <= 9_007_199_254_740_991)
-            }
-        }).collect()
+        value
+            .split('.')
+            .map(|part| {
+                if part.is_empty() || !part.bytes().all(|byte| byte.is_ascii_digit()) {
+                    None
+                } else {
+                    part.parse::<u64>()
+                        .ok()
+                        .filter(|number| *number <= 9_007_199_254_740_991)
+                }
+            })
+            .collect()
     }
     let mut left = parse(left)?;
     let mut right = parse(right)?;

@@ -274,7 +274,6 @@ pub fn proof_verification_error_code(error: &MajikLicenseLifecycleError) -> &'st
     }
 }
 
-
 mod service;
 
 pub use service::{

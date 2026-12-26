@@ -23,8 +23,7 @@ use majik_license::issuer::{
 };
 use majik_license::runtime::MajikLicenseRuntime;
 use majik_license::verifier::{
-    LicenseVerificationInput, MajikLicenseVerifierV1Service,
-    MajikLicenseVerifierV1ServiceOptions,
+    LicenseVerificationInput, MajikLicenseVerifierV1Service, MajikLicenseVerifierV1ServiceOptions,
 };
 use serde_json::json;
 use std::error::Error;
@@ -183,10 +182,7 @@ impl RevocationProvider for StaticRevocationStatus {
 struct AcceptCriticalExtension;
 
 impl CriticalExtensionEvaluator for AcceptCriticalExtension {
-    fn supports(
-        &self,
-        namespace: &str,
-    ) -> Result<bool, Box<dyn Error + Send + Sync + 'static>> {
+    fn supports(&self, namespace: &str) -> Result<bool, Box<dyn Error + Send + Sync + 'static>> {
         Ok(namespace == "com.example.policy")
     }
 
@@ -205,11 +201,10 @@ impl CriticalExtensionEvaluator for AcceptCriticalExtension {
 struct RejectingCriticalExtensionSupport;
 
 impl CriticalExtensionEvaluator for RejectingCriticalExtensionSupport {
-    fn supports(
-        &self,
-        _namespace: &str,
-    ) -> Result<bool, Box<dyn Error + Send + Sync + 'static>> {
-        Err(Box::new(std::io::Error::other("extension lookup unavailable")))
+    fn supports(&self, _namespace: &str) -> Result<bool, Box<dyn Error + Send + Sync + 'static>> {
+        Err(Box::new(std::io::Error::other(
+            "extension lookup unavailable",
+        )))
     }
 
     fn evaluate(
@@ -299,7 +294,10 @@ fn full_verifier_rejects_revoked_issuer_keys_even_when_the_document_contains_key
     );
 
     assert!(!result.valid);
-    assert!(result.issues.iter().any(|issue| issue.code == "ISSUER_KEY_REVOKED"));
+    assert!(result
+        .issues
+        .iter()
+        .any(|issue| issue.code == "ISSUER_KEY_REVOKED"));
     assert_eq!(
         result.checks.issuer_signature,
         majik_license::core::types::result::VerificationCheckStatus::NotApplicable
@@ -312,9 +310,21 @@ fn revocation_check_requires_fresh_identity_bound_good_evidence() {
         make_license("phase8-revocation-good", true, false, false);
     let now = Timestamp::now();
     let now_text = format!("{now:.3}");
-    let checked_at = format!("{:.3}", Timestamp::from_second(now.as_second() - 30).unwrap());
-    let expires_at = format!("{:.3}", Timestamp::from_second(now.as_second() + 120).unwrap());
-    let reference_id = license.payload().revocation.as_ref().unwrap().revocation_id.clone();
+    let checked_at = format!(
+        "{:.3}",
+        Timestamp::from_second(now.as_second() - 30).unwrap()
+    );
+    let expires_at = format!(
+        "{:.3}",
+        Timestamp::from_second(now.as_second() + 120).unwrap()
+    );
+    let reference_id = license
+        .payload()
+        .revocation
+        .as_ref()
+        .unwrap()
+        .revocation_id
+        .clone();
     let provider = StaticRevocationStatus(RevocationStatus {
         revocation_id: reference_id,
         license_id: license.payload().license_id.clone(),
@@ -356,10 +366,22 @@ fn stale_revocation_evidence_fails_closed() {
         make_license("phase8-revocation-stale", true, false, false);
     let now = Timestamp::now();
     let now_text = format!("{now:.3}");
-    let checked_at = format!("{:.3}", Timestamp::from_second(now.as_second() - 600).unwrap());
-    let expires_at = format!("{:.3}", Timestamp::from_second(now.as_second() + 120).unwrap());
+    let checked_at = format!(
+        "{:.3}",
+        Timestamp::from_second(now.as_second() - 600).unwrap()
+    );
+    let expires_at = format!(
+        "{:.3}",
+        Timestamp::from_second(now.as_second() + 120).unwrap()
+    );
     let provider = StaticRevocationStatus(RevocationStatus {
-        revocation_id: license.payload().revocation.as_ref().unwrap().revocation_id.clone(),
+        revocation_id: license
+            .payload()
+            .revocation
+            .as_ref()
+            .unwrap()
+            .revocation_id
+            .clone(),
         license_id: license.payload().license_id.clone(),
         issuer_id: license.payload().issuer.issuer_id.clone(),
         status: RevocationStatusValue::Good,
@@ -387,7 +409,10 @@ fn stale_revocation_evidence_fails_closed() {
     );
 
     assert!(!result.valid);
-    assert!(result.issues.iter().any(|issue| issue.code == "REVOCATION_STATUS_STALE_OR_INVALID"));
+    assert!(result
+        .issues
+        .iter()
+        .any(|issue| issue.code == "REVOCATION_STATUS_STALE_OR_INVALID"));
     assert!(!result.usable);
 }
 
@@ -416,9 +441,10 @@ fn critical_extensions_fail_closed_without_a_trusted_evaluator() {
     );
 
     assert!(!result.valid);
-    assert!(result.issues.iter().any(|issue| {
-        issue.code == "CRITICAL_EXTENSION_EVALUATOR_UNAVAILABLE"
-    }));
+    assert!(result
+        .issues
+        .iter()
+        .any(|issue| { issue.code == "CRITICAL_EXTENSION_EVALUATOR_UNAVAILABLE" }));
 }
 
 #[test]
@@ -500,8 +526,12 @@ fn activation_is_a_separate_usability_gate_and_runtime_never_grants_early() {
 
 #[test]
 fn critical_extension_support_lookup_errors_fail_closed() {
-    let (factory, cbor, license, trusted) =
-        make_license("phase8-critical-extension-support-error", false, true, false);
+    let (factory, cbor, license, trusted) = make_license(
+        "phase8-critical-extension-support-error",
+        false,
+        true,
+        false,
+    );
     let trust = StaticIssuerTrust(trusted);
     let signature = MajikSignatureV2Adapter::new(cbor.clone());
     let evaluator = RejectingCriticalExtensionSupport;
@@ -530,7 +560,6 @@ fn critical_extension_support_lookup_errors_fail_closed() {
         .any(|issue| issue.code == "CRITICAL_EXTENSION_EVALUATION_FAILED"));
 }
 
-
 #[test]
 fn exact_expiry_boundary_is_rejected() {
     let (factory, cbor, license, trusted) =
@@ -557,7 +586,10 @@ fn exact_expiry_boundary_is_rejected() {
     );
 
     assert!(!result.valid);
-    assert!(result.issues.iter().any(|issue| issue.code == "LICENSE_EXPIRED"));
+    assert!(result
+        .issues
+        .iter()
+        .any(|issue| issue.code == "LICENSE_EXPIRED"));
 }
 
 #[test]
@@ -581,13 +613,13 @@ fn requested_audience_must_match_the_signed_audience() {
     });
     let mut options = verification_options(format!("{:.3}", Timestamp::now()));
     options.audience = Some("com.other.application".to_owned());
-    let result = verifier.verify_detailed(
-        LicenseVerificationInput::License(&license),
-        &options,
-    );
+    let result = verifier.verify_detailed(LicenseVerificationInput::License(&license), &options);
 
     assert!(!result.valid);
-    assert!(result.issues.iter().any(|issue| issue.code == "AUDIENCE_MISMATCH"));
+    assert!(result
+        .issues
+        .iter()
+        .any(|issue| issue.code == "AUDIENCE_MISMATCH"));
 }
 
 #[test]
@@ -596,10 +628,22 @@ fn unknown_revocation_status_fails_closed() {
         make_license("phase8-revocation-unknown", true, false, false);
     let now = Timestamp::now();
     let now_text = format!("{now:.3}");
-    let checked_at = format!("{:.3}", Timestamp::from_second(now.as_second() - 5).unwrap());
-    let expires_at = format!("{:.3}", Timestamp::from_second(now.as_second() + 120).unwrap());
+    let checked_at = format!(
+        "{:.3}",
+        Timestamp::from_second(now.as_second() - 5).unwrap()
+    );
+    let expires_at = format!(
+        "{:.3}",
+        Timestamp::from_second(now.as_second() + 120).unwrap()
+    );
     let provider = StaticRevocationStatus(RevocationStatus {
-        revocation_id: license.payload().revocation.as_ref().unwrap().revocation_id.clone(),
+        revocation_id: license
+            .payload()
+            .revocation
+            .as_ref()
+            .unwrap()
+            .revocation_id
+            .clone(),
         license_id: license.payload().license_id.clone(),
         issuer_id: license.payload().issuer.issuer_id.clone(),
         status: RevocationStatusValue::Unknown,
@@ -627,6 +671,9 @@ fn unknown_revocation_status_fails_closed() {
     );
 
     assert!(!result.valid);
-    assert!(result.issues.iter().any(|issue| issue.code == "REVOCATION_STATUS_UNKNOWN"));
+    assert!(result
+        .issues
+        .iter()
+        .any(|issue| issue.code == "REVOCATION_STATUS_UNKNOWN"));
     assert!(!result.usable);
 }
