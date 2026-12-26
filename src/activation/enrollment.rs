@@ -28,7 +28,6 @@ use crate::protocol::v1::canonical::MJKLIC_V1_ACTIVATION_ENROLLMENT_DOMAIN;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine as _;
 use jiff::Timestamp;
-use serde_json::Value;
 use std::collections::HashSet;
 
 /// Result of requesting a new activation challenge; seat-limit failures are explicit.

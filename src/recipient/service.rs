@@ -17,9 +17,7 @@ use crate::core::types::acceptance::RecipientAcceptancePolicy;
 use crate::core::types::issuer::{IssuerTrustProvider, TrustedIssuerKey, TrustedIssuerKeyStatus};
 use crate::core::types::key::{PublicKeyEncoding, SignerDescriptor, SubjectKeyBinding};
 use crate::core::types::payload::LicensePayloadV1;
-use crate::core::types::proofs::{
-    LicenseDigest, MajikSignatureEnvelopeV2Data, RecipientAcceptanceStatementV1,
-};
+use crate::core::types::proofs::{MajikSignatureEnvelopeV2Data, RecipientAcceptanceStatementV1};
 use crate::core::utils::{
     collections::same_string_set,
     digests::sha256_digest,

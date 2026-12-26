@@ -192,7 +192,7 @@ fn normalize_number(number: &Number, field: &str) -> Result<Value, MajikLicenseC
         }
     }
     if let Some(value) = number.as_u64() {
-        if value <= MAX_SAFE_INTEGER as u64 {
+        if value <= MAX_SAFE_INTEGER {
             return Ok(Value::Number(Number::from(value)));
         }
     }

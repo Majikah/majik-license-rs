@@ -12,7 +12,7 @@ use crate::core::types::activation::{
     ActivationStateConsumptionResult, ActivationStateProvider, TrustedActivationAuthority,
     TrustedActivationAuthorityStatus,
 };
-use crate::core::types::key::{PublicKeyEncoding, SignerDescriptor, SubjectKeyBinding};
+use crate::core::types::key::{PublicKeyEncoding, SignerDescriptor};
 use crate::core::utils::{
     bindings::same_subject_key_binding, timestamps::parse_canonical_timestamp,
 };
