@@ -364,7 +364,7 @@ where
 pub fn main() -> i32 {
     if std::env::args_os()
         .skip(1)
-        .any(|argument| argument == OsString::from(PROVIDER_ARGUMENT))
+        .any(|argument| argument == PROVIDER_ARGUMENT)
     {
         return match serve_cli_provider_stdio(&DefaultCliHandlers) {
             Ok(()) => 0,
