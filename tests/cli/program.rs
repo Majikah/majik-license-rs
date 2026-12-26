@@ -1,7 +1,7 @@
 use majik_license::cli::{
-    run_program, AcceptCliOptions, CliError, CliResult, CollectCliOptions,
-    DefaultCliHandlers, DraftValidateCliOptions, EntitlementsCliOptions, FinalizeCliOptions,
-    InspectCliOptions, IssueCliOptions, MajikLicenseCliHandlers, VerifyCliOptions,
+    run_program, AcceptCliOptions, CliError, CliResult, CollectCliOptions, DefaultCliHandlers,
+    DraftValidateCliOptions, EntitlementsCliOptions, FinalizeCliOptions, InspectCliOptions,
+    IssueCliOptions, MajikLicenseCliHandlers, VerifyCliOptions,
 };
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -76,9 +76,13 @@ fn exposes_the_full_issuer_recipient_lifecycle_command_surface() {
     assert_eq!(
         run_program(
             [
-                "mjklic", "issue", "./draft.json",
-                "--issuer-key", "./issuer.mjkkey",
-                "--output", "./pending.mjklic"
+                "mjklic",
+                "issue",
+                "./draft.json",
+                "--issuer-key",
+                "./issuer.mjkkey",
+                "--output",
+                "./pending.mjklic"
             ],
             &handlers
         ),
@@ -87,12 +91,19 @@ fn exposes_the_full_issuer_recipient_lifecycle_command_surface() {
     assert_eq!(
         run_program(
             [
-                "mjklic", "accept", "./pending.mjklic",
-                "--subject", "subject-1",
-                "--audience", "com.publisher.desktop",
-                "--key", "./recipient.mjkkey",
-                "--trust-store", "./publisher-trust.json",
-                "--output", "./accepted.mjklic"
+                "mjklic",
+                "accept",
+                "./pending.mjklic",
+                "--subject",
+                "subject-1",
+                "--audience",
+                "com.publisher.desktop",
+                "--key",
+                "./recipient.mjkkey",
+                "--trust-store",
+                "./publisher-trust.json",
+                "--output",
+                "./accepted.mjklic"
             ],
             &handlers
         ),
@@ -101,9 +112,14 @@ fn exposes_the_full_issuer_recipient_lifecycle_command_surface() {
     assert_eq!(
         run_program(
             [
-                "mjklic", "collect", "./pending.mjklic", "./accepted.mjklic",
-                "--issuer-key", "./issuer.mjkkey",
-                "--output", "./collected.mjklic"
+                "mjklic",
+                "collect",
+                "./pending.mjklic",
+                "./accepted.mjklic",
+                "--issuer-key",
+                "./issuer.mjkkey",
+                "--output",
+                "./collected.mjklic"
             ],
             &handlers
         ),
@@ -112,9 +128,13 @@ fn exposes_the_full_issuer_recipient_lifecycle_command_surface() {
     assert_eq!(
         run_program(
             [
-                "mjklic", "finalize", "./collected.mjklic",
-                "--issuer-key", "./issuer.mjkkey",
-                "--output", "./final.mjklic"
+                "mjklic",
+                "finalize",
+                "./collected.mjklic",
+                "--issuer-key",
+                "./issuer.mjkkey",
+                "--output",
+                "./final.mjklic"
             ],
             &handlers
         ),
@@ -168,11 +188,17 @@ fn requires_audience_and_independent_trust_for_acceptance_and_issuer_context_for
     assert_eq!(
         run_program(
             [
-                "mjklic", "accept", "pending.mjklic",
-                "--subject", "subject-1",
-                "--key", "recipient.mjkkey",
-                "--trust-store", "publishers.json",
-                "--output", "accepted.mjklic"
+                "mjklic",
+                "accept",
+                "pending.mjklic",
+                "--subject",
+                "subject-1",
+                "--key",
+                "recipient.mjkkey",
+                "--trust-store",
+                "publishers.json",
+                "--output",
+                "accepted.mjklic"
             ],
             &handlers
         ),
@@ -181,8 +207,12 @@ fn requires_audience_and_independent_trust_for_acceptance_and_issuer_context_for
     assert_eq!(
         run_program(
             [
-                "mjklic", "collect", "pending.mjklic", "accepted.mjklic",
-                "--output", "collected.mjklic"
+                "mjklic",
+                "collect",
+                "pending.mjklic",
+                "accepted.mjklic",
+                "--output",
+                "collected.mjklic"
             ],
             &handlers
         ),
@@ -194,14 +224,22 @@ fn requires_audience_and_independent_trust_for_acceptance_and_issuer_context_for
 #[test]
 fn dispatches_inspect_verify_and_entitlement_commands() {
     let handlers = Recorder::default();
-    assert_eq!(run_program(["mjklic", "inspect", "license.mjklic"], &handlers), 0);
+    assert_eq!(
+        run_program(["mjklic", "inspect", "license.mjklic"], &handlers),
+        0
+    );
     assert_eq!(
         run_program(
             [
-                "mjklic", "verify", "license.mjklic",
-                "--trust-store", "./trusted-issuers.json",
-                "--audience", "com.publisher.desktop",
-                "--activation-receipt", "./receipt.json",
+                "mjklic",
+                "verify",
+                "license.mjklic",
+                "--trust-store",
+                "./trusted-issuers.json",
+                "--audience",
+                "com.publisher.desktop",
+                "--activation-receipt",
+                "./receipt.json",
                 "--json"
             ],
             &handlers
@@ -211,10 +249,15 @@ fn dispatches_inspect_verify_and_entitlement_commands() {
     assert_eq!(
         run_program(
             [
-                "mjklic", "entitlements", "license.mjklic",
-                "--trust-store", "./trusted-issuers.json",
-                "--subject", "subject-1",
-                "--activation-receipt", "./receipt.json"
+                "mjklic",
+                "entitlements",
+                "license.mjklic",
+                "--trust-store",
+                "./trusted-issuers.json",
+                "--subject",
+                "subject-1",
+                "--activation-receipt",
+                "./receipt.json"
             ],
             &handlers
         ),
@@ -222,7 +265,10 @@ fn dispatches_inspect_verify_and_entitlement_commands() {
     );
 
     let calls = handlers.calls();
-    assert_eq!(calls[0], ("inspect".to_owned(), json!({"inputPath":"license.mjklic"})));
+    assert_eq!(
+        calls[0],
+        ("inspect".to_owned(), json!({"inputPath":"license.mjklic"}))
+    );
     assert_eq!(
         calls[1].1,
         json!({
@@ -253,7 +299,6 @@ fn exposes_help_and_version_without_executing_license_operations() {
     assert!(handlers.calls().is_empty());
 }
 
-
 #[test]
 fn default_handlers_validate_drafts_and_inspect_without_claiming_authenticity() {
     let directory = tempfile::tempdir().unwrap();
@@ -270,7 +315,10 @@ fn default_handlers_validate_drafts_and_inspect_without_claiming_authenticity() 
         })
         .unwrap();
     assert!(validated.ok);
-    assert_eq!(validated.data.as_ref().unwrap()["licenseId"], "cli-default-draft");
+    assert_eq!(
+        validated.data.as_ref().unwrap()["licenseId"],
+        "cli-default-draft"
+    );
 
     let factory = majik_license::factory::MajikLicenseFactory::new(
         majik_license::factory::LicenseDocumentCodecs::default(),
@@ -305,7 +353,10 @@ fn default_handlers_distinguish_lifecycle_provider_from_verifier_setup() {
         })
         .unwrap();
     assert!(!lifecycle.ok);
-    assert_eq!(lifecycle.code.as_deref(), Some("CLI_PROVIDER_NOT_CONFIGURED"));
+    assert_eq!(
+        lifecycle.code.as_deref(),
+        Some("CLI_PROVIDER_NOT_CONFIGURED")
+    );
 
     let verification = handlers
         .verify(VerifyCliOptions {

@@ -1,7 +1,7 @@
 //! Clap command surface, result rendering, and executable entrypoint.
 
-use crate::cli_core::provider::{load_cli_handlers, serve_cli_provider_stdio, PROVIDER_ARGUMENT};
 use crate::cli_core::operations::DefaultCliHandlers;
+use crate::cli_core::provider::{load_cli_handlers, serve_cli_provider_stdio, PROVIDER_ARGUMENT};
 use crate::cli_core::types::*;
 use clap::{Arg, ArgAction, Command};
 use std::ffi::OsString;
@@ -62,9 +62,21 @@ pub fn command() -> Command {
         Command::new("accept")
             .about("Add the designated recipient's acceptance signature")
             .arg(path_arg("pending", "Pending .mjklic document"))
-            .arg(required_option("subject", "subject", "Issuer-designated subject ID"))
-            .arg(required_option("audience", "audience", "Exact application audience"))
-            .arg(required_option("key", "key", "Local recipient Majik Key reference"))
+            .arg(required_option(
+                "subject",
+                "subject",
+                "Issuer-designated subject ID",
+            ))
+            .arg(required_option(
+                "audience",
+                "audience",
+                "Exact application audience",
+            ))
+            .arg(required_option(
+                "key",
+                "key",
+                "Local recipient Majik Key reference",
+            ))
             .arg(required_option(
                 "trust-store",
                 "trust-store",
@@ -83,8 +95,14 @@ pub fn command() -> Command {
     let collect = json_flag(
         Command::new("collect")
             .about("Verify and collect one recipient response into the current pending document")
-            .arg(path_arg("current-pending", "Latest pending .mjklic document"))
-            .arg(path_arg("recipient-response", "Recipient response .mjklic document"))
+            .arg(path_arg(
+                "current-pending",
+                "Latest pending .mjklic document",
+            ))
+            .arg(path_arg(
+                "recipient-response",
+                "Recipient response .mjklic document",
+            ))
             .arg(required_option(
                 "issuer-key",
                 "issuer-key",
@@ -336,16 +354,18 @@ where
         })
         .unwrap_or(false);
 
-    let result = dispatch(&matches, handlers).unwrap_or_else(|error| {
-        CliResult::failure("operation", error.code, error.message)
-    });
+    let result = dispatch(&matches, handlers)
+        .unwrap_or_else(|error| CliResult::failure("operation", error.code, error.message));
     print_result(&result, json_output);
     i32::from(!result.ok)
 }
 
 /// Production CLI entrypoint used by the optional mjklic binary.
 pub fn main() -> i32 {
-    if std::env::args_os().skip(1).any(|argument| argument == OsString::from(PROVIDER_ARGUMENT)) {
+    if std::env::args_os()
+        .skip(1)
+        .any(|argument| argument == OsString::from(PROVIDER_ARGUMENT))
+    {
         return match serve_cli_provider_stdio(&DefaultCliHandlers) {
             Ok(()) => 0,
             Err(error) => {

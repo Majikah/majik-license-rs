@@ -73,18 +73,20 @@ fn decode_json(bytes: &[u8]) -> Result<Value, CliError> {
         .map_err(|error| protocol_error(format!("Provider response is not strict JSON: {error}")))
 }
 
-pub fn validate_provider_handshake(
-    value: &Value,
-) -> Result<ProviderHandshake, CliError> {
+pub fn validate_provider_handshake(value: &Value) -> Result<ProviderHandshake, CliError> {
     let response: ProviderHandshakeResponse = serde_json::from_value(value.clone())
         .map_err(|_| protocol_error("Provider handshake has an invalid response shape"))?;
     if response.protocol != PROVIDER_PROTOCOL || response.version != PROVIDER_PROTOCOL_VERSION {
-        return Err(protocol_error("Provider protocol name or version is unsupported"));
+        return Err(protocol_error(
+            "Provider protocol name or version is unsupported",
+        ));
     }
     let mut seen = std::collections::HashSet::new();
     for handler in &response.handlers {
         if !seen.insert(handler.as_str()) {
-            return Err(protocol_error("Provider handshake contains duplicate handler names"));
+            return Err(protocol_error(
+                "Provider handshake contains duplicate handler names",
+            ));
         }
     }
     if REQUIRED_HANDLERS
@@ -106,7 +108,9 @@ fn invoke_provider(executable: &OsString, request: &ProviderRequest) -> Result<V
     let encoded = serde_json::to_vec(request)
         .map_err(|error| CliError::from_display("CLI_PROVIDER_REQUEST_INVALID", error))?;
     if encoded.len() > MAX_PROVIDER_FRAME_BYTES {
-        return Err(protocol_error("Provider request exceeds the protocol frame limit"));
+        return Err(protocol_error(
+            "Provider request exceeds the protocol frame limit",
+        ));
     }
 
     let mut child = Command::new(executable)
@@ -146,7 +150,9 @@ fn invoke_provider(executable: &OsString, request: &ProviderRequest) -> Result<V
     if output.len() > MAX_PROVIDER_FRAME_BYTES {
         let _ = child.kill();
         let _ = child.wait();
-        return Err(protocol_error("Provider response exceeds the protocol frame limit"));
+        return Err(protocol_error(
+            "Provider response exceeds the protocol frame limit",
+        ));
     }
     let status = child
         .wait()
@@ -160,7 +166,11 @@ fn invoke_provider(executable: &OsString, request: &ProviderRequest) -> Result<V
     decode_json(&output)
 }
 
-fn request(executable: &OsString, operation: &'static str, options: Value) -> Result<CliResult, CliError> {
+fn request(
+    executable: &OsString,
+    operation: &'static str,
+    options: Value,
+) -> Result<CliResult, CliError> {
     let request = ProviderRequest {
         protocol: PROVIDER_PROTOCOL,
         version: PROVIDER_PROTOCOL_VERSION,
@@ -171,7 +181,9 @@ fn request(executable: &OsString, operation: &'static str, options: Value) -> Re
     let response: ProviderResponse = serde_json::from_value(value)
         .map_err(|_| protocol_error("Provider operation response has an invalid shape"))?;
     if response.protocol != PROVIDER_PROTOCOL || response.version != PROVIDER_PROTOCOL_VERSION {
-        return Err(protocol_error("Provider operation response protocol is unsupported"));
+        return Err(protocol_error(
+            "Provider operation response protocol is unsupported",
+        ));
     }
     Ok(response.result)
 }
@@ -207,7 +219,11 @@ impl ProcessCliHandlers {
         Ok(handler)
     }
 
-    fn invoke<T: Serialize>(&self, operation: &'static str, options: &T) -> Result<CliResult, CliError> {
+    fn invoke<T: Serialize>(
+        &self,
+        operation: &'static str,
+        options: &T,
+    ) -> Result<CliResult, CliError> {
         request(&self.executable, operation, encode_options(options)?)
     }
 }
@@ -269,16 +285,23 @@ pub fn dispatch_provider_request(
         .ok_or_else(|| protocol_error("Provider request must be a JSON object"))?;
     if object.len() != 4
         || object.keys().any(|key| {
-            !matches!(key.as_str(), "protocol" | "version" | "operation" | "options")
+            !matches!(
+                key.as_str(),
+                "protocol" | "version" | "operation" | "options"
+            )
         })
     {
-        return Err(protocol_error("Provider request contains missing or unexpected fields"));
+        return Err(protocol_error(
+            "Provider request contains missing or unexpected fields",
+        ));
     }
     if object.get("protocol").and_then(Value::as_str) != Some(PROVIDER_PROTOCOL)
         || object.get("version").and_then(Value::as_u64)
             != Some(u64::from(PROVIDER_PROTOCOL_VERSION))
     {
-        return Err(protocol_error("Provider request protocol name or version is unsupported"));
+        return Err(protocol_error(
+            "Provider request protocol name or version is unsupported",
+        ));
     }
     let operation = object
         .get("operation")
@@ -307,7 +330,8 @@ pub fn dispatch_provider_request(
         "entitlements" => handlers.entitlements(parse_options(options)?),
         _ => return Err(protocol_error("Provider request operation is unsupported")),
     };
-    let result = result.unwrap_or_else(|error| CliResult::failure(operation, error.code, error.message));
+    let result =
+        result.unwrap_or_else(|error| CliResult::failure(operation, error.code, error.message));
     Ok(json!({
         "protocol": PROVIDER_PROTOCOL,
         "version": PROVIDER_PROTOCOL_VERSION,
@@ -317,23 +341,25 @@ pub fn dispatch_provider_request(
 
 /// Provider executable entrypoint. Read exactly one bounded JSON request from stdin
 /// and write exactly one JSON response to stdout. Reserve stdout for protocol data.
-pub fn serve_cli_provider_stdio(
-    handlers: &dyn MajikLicenseCliHandlers,
-) -> Result<(), CliError> {
+pub fn serve_cli_provider_stdio(handlers: &dyn MajikLicenseCliHandlers) -> Result<(), CliError> {
     let mut input = Vec::new();
     std::io::stdin()
         .take((MAX_PROVIDER_FRAME_BYTES + 1) as u64)
         .read_to_end(&mut input)
         .map_err(|error| CliError::from_display("CLI_PROVIDER_REQUEST_FAILED", error))?;
     if input.len() > MAX_PROVIDER_FRAME_BYTES {
-        return Err(protocol_error("Provider request exceeds the protocol frame limit"));
+        return Err(protocol_error(
+            "Provider request exceeds the protocol frame limit",
+        ));
     }
     let request = decode_json(&input)?;
     let response = dispatch_provider_request(handlers, &request)?;
     let encoded = serde_json::to_vec(&response)
         .map_err(|error| CliError::from_display("CLI_PROVIDER_RESPONSE_FAILED", error))?;
     if encoded.len() > MAX_PROVIDER_FRAME_BYTES {
-        return Err(protocol_error("Provider response exceeds the protocol frame limit"));
+        return Err(protocol_error(
+            "Provider response exceeds the protocol frame limit",
+        ));
     }
     let mut stdout = std::io::stdout().lock();
     stdout

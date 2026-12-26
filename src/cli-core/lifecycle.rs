@@ -15,18 +15,12 @@ use crate::core::model::MajikLicense;
 use crate::core::types::activation::ActivationStatus;
 use crate::core::types::issuer::IssuerDescriptor;
 use crate::core::types::options::VerificationOptions;
-use crate::core::types::result::{
-    VerificationCheck, VerificationCheckStatus, VerificationResult,
-};
+use crate::core::types::result::{VerificationCheck, VerificationCheckStatus, VerificationResult};
 use crate::factory::MajikLicenseFactory;
-use crate::issuer::{
-    IssueOptions, MajikLicenseIssuerPort, MajikLicenseLifecycleError,
-};
+use crate::issuer::{IssueOptions, MajikLicenseIssuerPort, MajikLicenseLifecycleError};
 use crate::recipient::{MajikLicenseRecipientPort, RecipientAcceptOptions};
 use crate::serialization::json::{StrictJsonCodec, StrictJsonCodecV1, StrictJsonDecodeOptions};
-use crate::verifier::{
-    LicenseVerificationInput, MajikLicenseVerifierV1Service,
-};
+use crate::verifier::{LicenseVerificationInput, MajikLicenseVerifierV1Service};
 use serde_json::{json, Value};
 use std::path::Path;
 use std::sync::Arc;
@@ -143,14 +137,19 @@ fn read_license(factory: &MajikLicenseFactory, path: &Path) -> Result<MajikLicen
         .map_err(|error| CliError::from_display("MJKLIC_DOCUMENT_INVALID", error))
 }
 
-fn read_draft(factory: &MajikLicenseFactory, path: &Path) -> Result<crate::core::model::MajikLicenseDraft, CliError> {
+fn read_draft(
+    factory: &MajikLicenseFactory,
+    path: &Path,
+) -> Result<crate::core::model::MajikLicenseDraft, CliError> {
     let input = decode_strict_json(path)?;
     factory
         .create_draft(&input)
         .map_err(|error| CliError::from_display("LICENSE_DRAFT_INVALID", error))
 }
 
-fn read_activation_receipt(path: &Path) -> Result<crate::core::types::activation::ActivationReceiptV1, CliError> {
+fn read_activation_receipt(
+    path: &Path,
+) -> Result<crate::core::types::activation::ActivationReceiptV1, CliError> {
     let text = read_utf8(path)?;
     let value = StrictJsonCodecV1::new()
         .decode(&text, StrictJsonDecodeOptions::default())
@@ -267,7 +266,9 @@ fn verification_failure(command: &str, result: &VerificationResult) -> CliResult
         .or_else(|| result.issues.first());
     CliResult::failure(
         command,
-        issue.map(|value| value.code.as_str()).unwrap_or("LICENSE_INVALID"),
+        issue
+            .map(|value| value.code.as_str())
+            .unwrap_or("LICENSE_INVALID"),
         issue
             .map(|value| value.message.as_str())
             .unwrap_or("License verification failed."),
@@ -366,7 +367,9 @@ impl MajikLicenseCliHandlers for LifecycleCliHandlers {
                 issuer_key_path: options.issuer_key_path,
                 issuer: draft.payload().issuer.clone(),
             })?;
-        let license = issuer.issue(&draft, &IssueOptions::default()).map_err(lifecycle_error)?;
+        let license = issuer
+            .issue(&draft, &IssueOptions::default())
+            .map_err(lifecycle_error)?;
         write_license(&self.factory, "issue", &license, &options.output_path)
     }
 

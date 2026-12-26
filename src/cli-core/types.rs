@@ -19,11 +19,7 @@ pub struct CliResult {
 }
 
 impl CliResult {
-    pub fn success(
-        command: impl Into<String>,
-        data: Value,
-        message: impl Into<String>,
-    ) -> Self {
+    pub fn success(command: impl Into<String>, data: Value, message: impl Into<String>) -> Self {
         Self {
             ok: true,
             command: command.into(),

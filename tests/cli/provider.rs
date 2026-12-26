@@ -1,6 +1,6 @@
 use majik_license::cli::{
-    dispatch_provider_request, load_cli_handlers, validate_provider_handshake,
-    DefaultCliHandlers, ProcessCliHandlers, PROVIDER_PROTOCOL, PROVIDER_PROTOCOL_VERSION,
+    dispatch_provider_request, load_cli_handlers, validate_provider_handshake, DefaultCliHandlers,
+    ProcessCliHandlers, PROVIDER_PROTOCOL, PROVIDER_PROTOCOL_VERSION,
 };
 use serde_json::json;
 use std::ffi::OsString;
@@ -43,13 +43,15 @@ fn rejects_provider_modules_that_omit_handlers_or_duplicate_exports() {
 #[test]
 fn uses_safe_defaults_when_no_provider_is_configured() {
     let handlers = load_cli_handlers(Some(OsString::new())).unwrap();
-    let result = handlers.verify(majik_license::cli::VerifyCliOptions {
-        input_path: "license.mjklic".into(),
-        trust_store_path: "trust.json".to_owned(),
-        audience: None,
-        subject_id: None,
-        activation_receipt_path: None,
-    }).unwrap();
+    let result = handlers
+        .verify(majik_license::cli::VerifyCliOptions {
+            input_path: "license.mjklic".into(),
+            trust_store_path: "trust.json".to_owned(),
+            audience: None,
+            subject_id: None,
+            activation_receipt_path: None,
+        })
+        .unwrap();
     assert!(!result.ok);
     assert_eq!(result.code.as_deref(), Some("CLI_VERIFIER_NOT_CONFIGURED"));
 }
@@ -82,6 +84,7 @@ fn provider_protocol_dispatches_handshake_without_running_a_license_operation() 
             "operation": "handshake",
             "options": null
         }),
-    ).unwrap();
+    )
+    .unwrap();
     assert_eq!(response["handlers"].as_array().unwrap().len(), 8);
 }

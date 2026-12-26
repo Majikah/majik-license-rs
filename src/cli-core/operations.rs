@@ -8,7 +8,7 @@ use crate::cli_core::types::{
 };
 use crate::core::limits::DEFAULT_LICENSE_LIMITS;
 use crate::factory::{LicenseDocumentCodecs, MajikLicenseFactory};
-use crate::serialization::json::{StrictJsonCodecV1, StrictJsonDecodeOptions, StrictJsonCodec};
+use crate::serialization::json::{StrictJsonCodec, StrictJsonCodecV1, StrictJsonDecodeOptions};
 use serde_json::{json, Value};
 
 pub(crate) fn default_factory() -> Result<MajikLicenseFactory, CliError> {
@@ -19,7 +19,10 @@ pub(crate) fn default_factory() -> Result<MajikLicenseFactory, CliError> {
 pub(crate) fn decode_strict_json(path: &std::path::Path) -> Result<Value, CliError> {
     let text = read_utf8(path)?;
     StrictJsonCodecV1::new()
-        .decode(&text, StrictJsonDecodeOptions::required(DEFAULT_LICENSE_LIMITS))
+        .decode(
+            &text,
+            StrictJsonDecodeOptions::required(DEFAULT_LICENSE_LIMITS),
+        )
         .map_err(|error| CliError::from_display("CLI_JSON_INVALID", error))
 }
 

@@ -9,8 +9,8 @@ use std::path::Path;
 pub const MAX_CLI_FILE_BYTES: usize = DEFAULT_LICENSE_LIMITS.max_document_bytes();
 
 pub fn read_bounded(path: &Path) -> Result<Vec<u8>, CliError> {
-    let file = File::open(path)
-        .map_err(|error| CliError::from_display("CLI_FILE_READ_FAILED", error))?;
+    let file =
+        File::open(path).map_err(|error| CliError::from_display("CLI_FILE_READ_FAILED", error))?;
     let mut bytes = Vec::new();
     file.take((MAX_CLI_FILE_BYTES + 1) as u64)
         .read_to_end(&mut bytes)
@@ -25,8 +25,12 @@ pub fn read_bounded(path: &Path) -> Result<Vec<u8>, CliError> {
 }
 
 pub fn read_utf8(path: &Path) -> Result<String, CliError> {
-    String::from_utf8(read_bounded(path)?)
-        .map_err(|_| CliError::new("CLI_INPUT_INVALID_UTF8", "CLI text input must be valid UTF-8"))
+    String::from_utf8(read_bounded(path)?).map_err(|_| {
+        CliError::new(
+            "CLI_INPUT_INVALID_UTF8",
+            "CLI text input must be valid UTF-8",
+        )
+    })
 }
 
 /// Reject an already-present output path before an operation invokes a host signer.

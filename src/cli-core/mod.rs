@@ -17,8 +17,8 @@ pub mod types;
 #[cfg(feature = "cli")]
 pub use lifecycle::{
     create_lifecycle_cli_handlers, CliIssuerResolverRequest, CliRecipientContext,
-    CliRecipientResolverRequest, CliVerifier, CliVerifierResolverRequest,
-    LifecycleCliDependencies, LifecycleCliHandlers,
+    CliRecipientResolverRequest, CliVerifier, CliVerifierResolverRequest, LifecycleCliDependencies,
+    LifecycleCliHandlers,
 };
 #[cfg(feature = "cli")]
 pub use operations::DefaultCliHandlers;
