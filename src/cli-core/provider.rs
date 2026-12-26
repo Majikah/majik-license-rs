@@ -157,7 +157,11 @@ fn run_bounded_provider_command(
 
     let (sender, receiver) = mpsc::channel();
     let request_sender = sender.clone();
-    let request_bytes = request.to_vec();
+    let mut request_bytes = Vec::new();
+    request_bytes.try_reserve_exact(request.len()).map_err(|_| {
+        protocol_error("Provider request exceeds the available allocation budget")
+    })?;
+    request_bytes.extend_from_slice(request);
     let mut writer = match thread::Builder::new()
         .name("mjklic-provider-stdin".to_owned())
         .spawn(move || {

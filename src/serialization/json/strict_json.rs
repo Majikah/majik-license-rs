@@ -267,6 +267,12 @@ fn normalize_json(
             Ok(Value::Array(result))
         }
         Value::Object(values) => {
+            if values.len() > limits.max_nodes().saturating_sub(budget.nodes) / 2 {
+                return Err(MajikLicenseLimitError::new(
+                    "JSON object exceeds the configured aggregate node limit",
+                )
+                .into());
+            }
             let mut result = Map::new();
             for (key, item) in values {
                 count_node(limits, depth + 1, budget)?;
