@@ -77,6 +77,19 @@ The names below are the source Vitest case descriptions observed in the TypeScri
 - rejects malformed detached activation receipt JSON before verification
 - fails closed when the host has not configured a verifier resolver
 
+### Rust Phase 9 CLI implementation — review and execution pending
+
+Rust integration target: `tests/cli.rs`, enabled only by the `cli` Cargo feature.
+
+- `tests/cli/program.rs`: exercises the command tree and handler dispatch, required audience/trust/issuer options, help/version behavior, default draft validation and structural inspection, unverified inspection status, and separate lifecycle-provider/verifier configuration errors.
+- `tests/cli/lifecycle.rs`: exercises issuer/recipient delegation, CBOR output persistence, host resolver failure propagation, and exclusive output creation.
+- `tests/cli/provider.rs`: exercises versioned provider handshake validation, missing/duplicate handler rejection, safe defaults, executable startup, and one provider operation.
+- `tests/cli/verification.rs`: exercises independent verifier resolution, activation receipt parsing before verifier invocation, usable-entitlement gating, and failure when no verifier is configured.
+
+The Rust provider boundary is intentionally adapted from the TypeScript ESM loader. The Rust CLI cannot safely cast arbitrary dynamic-library exports into Rust trait objects, so it uses a versioned `MJKLIC-CLI-PROVIDER` subprocess protocol. The in-process `MajikLicenseCliHandlers` and dependency traits remain available for embedded hosts. Suite 3's JavaScript-specific invalid-export-shape scenario is represented by Rust handshake validation for a complete, duplicate-free set of named operations; it is not claimed to be a byte-for-byte ESM module-loader test.
+
+These are grouped initial counterparts, not proof of complete suite parity. The CLI target has not yet been run locally; every source scenario and Cargo gate must be reviewed before marking suites 1–4 complete.
+
 ### End-to-end lifecycle — suite 5
 - runs draft → issue → recipient acceptance → collection → finalization → CBOR/JSON round-trips → verification → runtime
 - enforces only the feature entitlements explicitly granted by the publisher
@@ -496,6 +509,7 @@ The names below are the source Vitest case descriptions observed in the TypeScri
 - [ ] Rust counterparts implemented for all 36 source suites.
 - [ ] Every source assertion ported.
 - [ ] Cross-language conformance tests pass.
+- [x] Initial CLI suite counterparts added under `tests/cli/` behind the optional `cli` feature; test execution and case-by-case source review remain pending.
 
 
 ## Implemented Rust suites awaiting local verification

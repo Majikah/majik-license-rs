@@ -76,13 +76,20 @@ This file is the live acceptance ledger for the Rust port. Do not mark an item c
 
 ## CLI and packaging
 
-- [ ] Port CLI provider loading, validation, output, and error handling.
-- [ ] Keep CLI optional behind the cli Cargo feature.
-- [ ] Preserve CLI commands and lifecycle semantics.
-- [ ] Add installation, usage, security, and API documentation.
-- [ ] Verify library builds without default features.
-- [ ] Verify CLI builds when explicitly enabled.
-- [ ] Review package metadata and release readiness.
+- [x] Add the optional `mjklic` binary and keep Clap/CLI modules behind the `cli` Cargo feature.
+- [x] Add typed command inputs/results and injectable in-process operation handlers.
+- [x] Add draft validation and explicitly unverified structural inspection defaults.
+- [x] Add issuer/recipient lifecycle delegation and independent verifier resolution boundaries.
+- [x] Add versioned host-provider process protocol, strict bounded JSON frames, and handshake validation.
+- [x] Add bounded input reads and exclusive license output creation; reject overwriting existing files.
+- [x] Add usage, security, and provider integration documentation.
+- [x] Add grouped Rust CLI counterparts for source suites 1–4.
+- [ ] Verify the base library builds with `--no-default-features`.
+- [ ] Verify the CLI binary and integration target build with `--features cli`.
+- [ ] Run CLI suite, strict Clippy, formatting, and all-feature Cargo tests.
+- [ ] Review package metadata and release readiness after the verification gates pass.
+
+Phase 9 implementation is consolidated on `feat/phase-9-cli-developer-experience`. The provider API deliberately adapts the TypeScript ESM loader to a versioned Rust subprocess protocol; see `docs/CLI_PROVIDER_PROTOCOL.md`. Local Cargo verification and complete case-by-case suite parity remain pending.
 
 ## Test parity register
 

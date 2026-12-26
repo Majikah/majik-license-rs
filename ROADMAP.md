@@ -72,11 +72,19 @@ Focused Phase 8 coverage is in `tests/unit/verifier_runtime_phase8.rs`. This is 
 Exit gate: all verifier/runtime source scenarios are represented and pass; issuer trust is never inferred from embedded document keys; stale/unknown/revoked evidence fails closed; activation and proof gates are independently enforced; and protected callbacks cannot run without a currently usable entitlement.
 
 ## Phase 9 — CLI and developer experience
-**Status: Not started**
+**Status: Consolidated implementation on `feat/phase-9-cli-developer-experience` — PR review and local Cargo verification pending.**
 
-Port provider-module loading and all existing CLI operations. Keep CLI dependency compilation optional. Add comprehensive usage, integration, provider, and error documentation.
+Adds the optional `mjklic` binary and a provider-neutral handler API behind the existing `cli` Cargo feature. The command tree covers draft validation, issue, accept, collect, finalize, structural inspection, full verification, and verified entitlement listing. Draft parsing reuses the strict JSON codec; document inspection reads the deterministic-CBOR `.mjklic` container and explicitly reports that cryptographic verification has not been performed.
 
-Exit gate: CLI suite parity passes and the base library remains usable without the cli feature.
+Lifecycle operations use the existing issuer and recipient ports and delegate local key custody, issuer identity enforcement, and independent trust resolution to host-supplied dependencies. Verification resolves a host-configured verifier and parses detached activation receipts before invoking it. Entitlements are returned only when verification says the finalized license is currently usable.
+
+The provider contract is Rust-native: because Rust trait objects do not define a stable cross-version dynamic-library ABI, an external host executable can expose the versioned `MJKLIC-CLI-PROVIDER` JSON standard-I/O protocol. The `MJKLIC_CLI_PROVIDER_MODULE` environment setting names that executable; the compatibility name is retained from the TypeScript CLI. An in-process handler API is also available. Both paths keep secret key bytes and passphrases out of command-line arguments. The CLI uses bounded input/provider frames and exclusive output creation.
+
+Focused parity coverage is grouped under `tests/cli.rs` and `tests/cli/` for program parsing, lifecycle delegation, provider negotiation, verification, activation gating, and output safety. This is an initial grouped port of TypeScript CLI suites 1–4; execution, case-by-case parity review, and package checks remain pending. Usage and host integration are documented in `docs/CLI.md` and `docs/CLI_PROVIDER_PROTOCOL.md`.
+
+No new dependencies, Cargo.lock changes, or CI workflows are introduced. Clap was already an optional dependency.
+
+Exit gate: all four CLI source suites are represented and reviewed; `cargo check --locked --no-default-features`, CLI-feature build, strict Clippy, formatting, and all-feature tests pass; the base library remains independent of CLI dependencies; and provider/trust boundaries have been security-reviewed.
 
 ## Phase 10 — Cross-language assurance and release readiness
 **Status: Not started**

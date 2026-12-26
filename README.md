@@ -4,7 +4,7 @@ Native Rust port of the [MajikLicense TypeScript SDK](https://github.com/Majikah
 
 The purpose of this crate is to preserve the TypeScript SDK's public behavior, MJKLIC V1 protocol semantics, wire representations, lifecycle rules, and security guarantees while using idiomatic Rust ownership, traits, and memory-management patterns.
 
-> **Development status:** Phases 0–7 are merged on `main`. Phase 8 (full verification, revocation, and runtime entitlement gating) is under review. The SDK is not production-ready: local Cargo gates, cross-language interoperability, and complete TypeScript case-by-case parity remain pending.
+> **Development status:** The Phase 8 full verifier, revocation, and runtime implementation is merged on `main`. Phase 9 (optional CLI and developer experience) is under review. The SDK is not production-ready: local Cargo gates, cross-language interoperability, security review, and complete TypeScript case-by-case parity remain pending.
 
 ## Compatibility source of truth
 
@@ -26,7 +26,28 @@ The implementation will reuse the native Rust ecosystem libraries:
 - ciborium plus a strict scanner and canonical encoder for the MJKLIC RFC 8949 core-deterministic CBOR profile.
 - zeroize for owned secret buffers and sensitive temporary values.
 
-The command-line interface will be optional behind the cli feature. The core library will not require an async runtime.
+The command-line interface is optional behind the `cli` Cargo feature; default library users do not compile Clap or the CLI binary. The core library does not require an async runtime. See [`docs/CLI.md`](docs/CLI.md) for usage and [`docs/CLI_PROVIDER_PROTOCOL.md`](docs/CLI_PROVIDER_PROTOCOL.md) for host-provider integration.
+
+## Optional CLI
+
+Build and run the optional command-line tool:
+
+```powershell
+cargo run --locked --features cli --bin mjklic -- --help
+cargo run --locked --features cli --bin mjklic -- draft validate .\license-draft.json
+cargo run --locked --features cli --bin mjklic -- inspect .\license.mjklic
+```
+
+The CLI provides draft validation, issue, accept, collect, finalize, structural inspection, full verification, and verified entitlement listing. Lifecycle and verification operations that need key custody or independent trust require a host provider. The CLI never accepts passphrases or private-key bytes as command-line arguments, and it never overwrites an existing license output.
+
+The Rust provider integration uses a versioned subprocess protocol rather than loading Rust trait objects from a dynamic library. The environment variable `MJKLIC_CLI_PROVIDER_MODULE` names the trusted provider executable. This preserves the TypeScript CLI setting name while using a Rust-native boundary. See the provider protocol guide before connecting a host application.
+
+The `cli` feature is opt-in:
+
+```bash
+cargo check --locked --no-default-features
+cargo check --locked --no-default-features --features cli --all-targets
+```
 
 ## Development commands
 
@@ -47,6 +68,8 @@ Run cargo fmt --all to apply formatting before committing. No CI workflow is inc
 - ROADMAP.md — phased delivery sequence and completion gates.
 - docs/superpowers/specs/ — approved design.
 - docs/superpowers/plans/ — implementation plan.
+- docs/CLI.md — optional CLI installation, commands, and security behavior.
+- docs/CLI_PROVIDER_PROTOCOL.md — versioned host-provider integration.
 - tests/TEST_PARITY.md — one-to-one mapping of all TypeScript Vitest suites to Rust tests.
 
 ## License
