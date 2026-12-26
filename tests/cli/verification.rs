@@ -147,7 +147,7 @@ fn verifies_a_parsed_license_with_an_independently_resolved_verifier() {
     }).unwrap();
     assert!(output.ok);
     assert_eq!(output.command, "verify");
-    assert_eq!(output.data.as_ref().unwrap()["verification"]["usable"], true);
+    assert!(output.data.as_ref().and_then(|data| data["verification"]["usable"].as_bool()).unwrap_or(false));
     assert_eq!(calls.load(Ordering::SeqCst), 1);
 }
 

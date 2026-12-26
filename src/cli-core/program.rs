@@ -340,7 +340,7 @@ where
         CliResult::failure("operation", error.code, error.message)
     });
     print_result(&result, json_output);
-    if result.ok { 0 } else { 1 }
+    i32::from(!result.ok)
 }
 
 /// Production CLI entrypoint used by the optional mjklic binary.
