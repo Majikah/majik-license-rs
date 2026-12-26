@@ -212,6 +212,28 @@ fn consume_bytes(
     Ok(())
 }
 
+fn duplicate_cbor_text(value: &str, field: &str) -> Result<String, MajikLicenseCodecError> {
+    let mut output = String::new();
+    output.try_reserve_exact(value.len()).map_err(|_| {
+        MajikLicenseLimitError::new(format!(
+            "{field} exceeds the available CBOR normalization allocation budget"
+        ))
+    })?;
+    output.push_str(value);
+    Ok(output)
+}
+
+fn duplicate_cbor_bytes(value: &[u8], field: &str) -> Result<Vec<u8>, MajikLicenseCodecError> {
+    let mut output = Vec::new();
+    output.try_reserve_exact(value.len()).map_err(|_| {
+        MajikLicenseLimitError::new(format!(
+            "{field} exceeds the available CBOR normalization allocation budget"
+        ))
+    })?;
+    output.extend_from_slice(value);
+    Ok(output)
+}
+
 fn normalize_value(
     value: &Value,
     limits: LicenseLimits,
@@ -244,7 +266,7 @@ fn normalize_value(
                 ))
                 .into());
             }
-            Ok(Value::Bytes(value.clone()))
+            Ok(Value::Bytes(duplicate_cbor_bytes(value, path)?))
         }
         Value::Text(value) => {
             consume_bytes(limits, budget, value.len(), path)?;
@@ -254,7 +276,7 @@ fn normalize_value(
                 ))
                 .into());
             }
-            Ok(Value::Text(value.clone()))
+            Ok(Value::Text(duplicate_cbor_text(value, path)?))
         }
         Value::Array(values) => {
             if values.len() > limits.max_nodes().saturating_sub(budget.nodes) {
@@ -263,7 +285,12 @@ fn normalize_value(
                 )
                 .into());
             }
-            let mut result = Vec::with_capacity(values.len());
+            let mut result = Vec::new();
+            result.try_reserve_exact(values.len()).map_err(|_| {
+                MajikLicenseLimitError::new(
+                    "CBOR array exceeds the available normalization allocation budget",
+                )
+            })?;
             for (index, item) in values.iter().enumerate() {
                 result.push(normalize_value(
                     item,
@@ -282,7 +309,12 @@ fn normalize_value(
                 )
                 .into());
             }
-            let mut normalized = Vec::with_capacity(entries.len());
+            let mut normalized = Vec::new();
+            normalized.try_reserve_exact(entries.len()).map_err(|_| {
+                MajikLicenseLimitError::new(
+                    "CBOR map exceeds the available normalization allocation budget",
+                )
+            })?;
             for (key, item) in entries {
                 let Value::Text(text_key) = key else {
                     return Err(MajikLicenseInputError::new(format!(
@@ -312,9 +344,9 @@ fn normalize_value(
                     budget,
                 )?;
                 let encoded_key = encode_deterministic_text_key(text_key)?;
-                normalized.push((encoded_key, Value::Text(text_key.clone()), normalized_item));
+                normalized.push((encoded_key, Value::Text(duplicate_cbor_text(text_key, path)?), normalized_item));
             }
-            normalized.sort_by(|left, right| left.0.cmp(&right.0));
+            normalized.sort_unstable_by(|left, right| left.0.cmp(&right.0));
             for pair in normalized.windows(2) {
                 if pair[0].0 == pair[1].0 {
                     return Err(MajikLicenseInputError::new(format!(
@@ -323,12 +355,16 @@ fn normalize_value(
                     .into());
                 }
             }
-            Ok(Value::Map(
-                normalized
-                    .into_iter()
-                    .map(|(_, key, item)| (key, item))
-                    .collect(),
-            ))
+            let mut result = Vec::new();
+            result.try_reserve_exact(normalized.len()).map_err(|_| {
+                MajikLicenseLimitError::new(
+                    "CBOR map exceeds the available output allocation budget",
+                )
+            })?;
+            for (_, key, item) in normalized {
+                result.push((key, item));
+            }
+            Ok(Value::Map(result))
         }
         Value::Tag(_, _) => {
             Err(MajikLicenseInputError::new(format!("{path} CBOR tags are not permitted")).into())
@@ -639,7 +675,10 @@ impl Scanner<'_> {
 fn encode_deterministic_text_key(value: &str) -> Result<Vec<u8>, MajikLicenseCodecError> {
     let bytes = value.as_bytes();
     let length = bytes.len();
-    let mut encoded = Vec::with_capacity(length + 5);
+    let mut encoded = Vec::new();
+    encoded.try_reserve_exact(length.saturating_add(5)).map_err(|_| {
+        MajikLicenseLimitError::new("CBOR map key exceeds the available encoding allocation budget")
+    })?;
     match length {
         0..=23 => encoded.push(0x60 | length as u8),
         24..=255 => encoded.extend_from_slice(&[0x78, length as u8]),
