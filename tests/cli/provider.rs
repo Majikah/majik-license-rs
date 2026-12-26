@@ -1,6 +1,6 @@
 use majik_license::cli::{
     dispatch_provider_request, load_cli_handlers, validate_provider_handshake, DefaultCliHandlers,
-    ProcessCliHandlers, PROVIDER_PROTOCOL, PROVIDER_PROTOCOL_VERSION,
+    MajikLicenseCliHandlers, ProcessCliHandlers, PROVIDER_PROTOCOL, PROVIDER_PROTOCOL_VERSION,
 };
 use serde_json::json;
 use std::ffi::OsString;
