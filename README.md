@@ -2,12 +2,19 @@
 
 **A native Rust SDK for issuing and verifying cryptographically authenticated software licenses.**
 
-[![Rust](https://img.shields.io/badge/Rust-1.89%2B-orange?logo=rust)](https://www.rust-lang.org/)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![Developed by Zelijah](https://img.shields.io/badge/Developed%20by-Zelijah-red?logo=github&logoColor=white&style=for-the-badge)](https://thezelijah.world) ![GitHub Sponsors](https://img.shields.io/github/sponsors/jedlsf?style=for-the-badge&label=Sponsors&link=https%3A%2F%2Fgithub.com%2Fsponsors%2Fjedlsf)
+
+[![Crates.io](https://img.shields.io/crates/v/majik-license?logo=rust)](https://crates.io/crates/majik-license) ![crates downloads](https://img.shields.io/crates/d/majik-license?logo=rust&color=D34516&label=Downloads) [![Socket Badge](https://badge.socket.dev/cargo/package/majik-license)](https://badge.socket.dev/cargo/package/majik-license) [![Documentation](https://docs.rs/majik-license/badge.svg)](https://docs.rs/majik-license) [![License](https://img.shields.io/badge/License-Apache_2.0-D34516.svg)](./LICENSE) ![Rust](https://img.shields.io/badge/Rust-1.88%2B-D34516)
+
+[![IANA MJKLIC](https://img.shields.io/badge/IANA-vnd.majikah.mjklic-green?style=for-the-badge)](https://www.iana.org/assignments/media-types/application/vnd.majikah.mjklic)
+
 
 MajikLicense helps software publishers create signed license documents, collect optional recipient acceptance, finalize grants, and verify whether a license may be used by a particular application and account.
 
 The Rust crate is the native Rust implementation of the [MajikLicense TypeScript SDK](https://github.com/Majikah/majik-license). Both implementations follow the MJKLIC V1 document and lifecycle rules. The Rust implementation uses Rust-native types, traits, ownership, and synchronous provider interfaces.
+
+[![API reference](https://img.shields.io/badge/API_reference-EA7F05?style=for-the-badge)](./API_REFERENCE.md)
+
 
 > **Important:** MajikLicense is a licensing SDK, not a DRM system or a complete licensing service. It does not authenticate your customers, host your trust store, create your activation/revocation servers, or make a client application impossible to modify. Your application must supply trusted identity, key custody, issuer trust, durable state, and server-side enforcement for valuable operations.
 
@@ -36,6 +43,9 @@ To build the optional command-line tool into a local checkout, enable the `cli` 
 ```bash
 cargo run --locked --features cli --bin mjklic -- --help
 ```
+
+[![Full CLI guide](https://img.shields.io/badge/Read_the_Full_CLI_Guide-EA7F05?style=for-the-badge)](./CLI_README.md)
+
 
 The default feature set is empty. Library consumers do not compile the optional Clap dependency unless they enable `cli`.
 
@@ -99,16 +109,16 @@ A license with no recipient acceptance requirement can be finalized during issua
 
 ## Key concepts
 
-| Term | Meaning |
-|---|---|
-| Issuer | The publisher or authority that signs the license. |
-| Subject | A person, account, or organization receiving rights. |
-| Audience | The exact application or product identifier allowed to use the license. |
-| Entitlement | A named right, such as image export, audio rendering, or document conversion. |
-| Acceptance | An optional recipient signature accepting the issuer-signed grant. |
-| Activation | A separate, optional gate that requires a detached activation receipt. |
+| Term         | Meaning                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------ |
+| Issuer       | The publisher or authority that signs the license.                                         |
+| Subject      | A person, account, or organization receiving rights.                                       |
+| Audience     | The exact application or product identifier allowed to use the license.                    |
+| Entitlement  | A named right, such as image export, audio rendering, or document conversion.              |
+| Acceptance   | An optional recipient signature accepting the issuer-signed grant.                         |
+| Activation   | A separate, optional gate that requires a detached activation receipt.                     |
 | Verification | Checks structure, trust, signatures, validity, audience, subject, and configured policies. |
-| Usable | The final authorization outcome after all required runtime gates pass. |
+| Usable       | The final authorization outcome after all required runtime gates pass.                     |
 
 ## Design and security boundaries
 
@@ -126,10 +136,29 @@ The Rust crate forbids unsafe Rust and applies bounded JSON/CBOR processing and 
 
 The TypeScript repository remains the behavioral reference for cross-language compatibility. Rust and TypeScript licenses are intended to interoperate under MJKLIC V1. The protocol specification is still subject to independent interoperability and security review; passing the repository tests is not a protocol certification or security audit.
 
+---
+
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+[Apache-2.0](LICENSE) — free for personal and commercial use.
 
-## Project
+---
 
-Developed by [Majikah Solutions OPC](https://majikah.solutions) · [Majikah](https://github.com/Majikah) · [TypeScript SDK](https://github.com/Majikah/majik-license)
+## Author
+
+Developed by **Josef Elijah Fabian (Zelijah)** | [Majikah Solutions OPC](https://majikah.solutions/about)
+
+**Developer**: [Josef Elijah Fabian](https://github.com/jedlsf)
+
+**GitHub**: [https://github.com/Majikah](https://github.com/Majikah)
+
+**Project Repository**: [https://github.com/Majikah/majik-license-rs](https://github.com/Majikah/majik-license-rs)
+
+---
+
+## Contact
+
+- **Business Email**: [business@majikah.solutions](mailto:business@majikah.solutions)
+- **Official Website**: [https://www.thezelijah.world](https://www.thezelijah.world)
+- **Majikah Ecosystem**: [https://majikah.solutions](https://majikah.solutions)
+
