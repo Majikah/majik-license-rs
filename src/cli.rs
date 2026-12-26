@@ -1,15 +1,15 @@
-//! Optional executable CLI entry-point surface.
+//! Optional executable CLI entry point and embedding API.
 //!
-//! This module is enabled only by the Cargo feature named `cli`. Provider
-//! operations and license lifecycle subcommands are added in the CLI phase.
+//! Enable with Cargo's cli feature. Provider operations are delegated to a
+//! trusted host executable or an in-process handler implementation.
 
-/// Build the optional command-line application's root command.
-///
-/// Returning a builder keeps argument parsing under the embedding binary's
-/// control while ensuring the optional CLI dependency is exercised only when
-/// the `cli` feature is enabled.
-pub fn command() -> clap::Command {
-    clap::Command::new("majik-license")
-        .version(env!("CARGO_PKG_VERSION"))
-        .about("Manage cryptographically authenticated Majik software licenses")
-}
+pub use crate::cli_core::{
+    command, create_lifecycle_cli_handlers, dispatch_provider_request, load_cli_handlers, main,
+    run_program, serve_cli_provider_stdio, validate_provider_handshake, AcceptCliOptions, CliError,
+    CliIssuerResolverRequest, CliRecipientContext, CliRecipientResolverRequest, CliResult,
+    CliVerifier, CliVerifierResolverRequest, CollectCliOptions, DefaultCliHandlers,
+    DraftValidateCliOptions, EntitlementsCliOptions, FinalizeCliOptions, InspectCliOptions,
+    IssueCliOptions, LifecycleCliDependencies, LifecycleCliHandlers, MajikLicenseCliHandlers,
+    ProcessCliHandlers, ProviderHandshake, VerifyCliOptions, PROVIDER_ARGUMENT, PROVIDER_PROTOCOL,
+    PROVIDER_PROTOCOL_VERSION,
+};

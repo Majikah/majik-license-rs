@@ -15,6 +15,16 @@ categories = ["cryptography", "authentication"]
 name = "majik_license"
 crate-type = ["lib"]
 
+[[bin]]
+name = "mjklic"
+path = "src/bin/mjklic.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "cli"
+path = "tests/cli.rs"
+required-features = ["cli"]
+
 [features]
 default = []
 # The CLI remains opt-in so library consumers do not compile command-line dependencies.
