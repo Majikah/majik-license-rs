@@ -109,7 +109,9 @@ fn json_to_external_inner(
         ))
         .into());
     }
-    budget.node(limits, field).map_err(map_json_cbor_budget_error)?;
+    budget
+        .node(limits, field)
+        .map_err(map_json_cbor_budget_error)?;
 
     match input {
         serde_json::Value::Null => Ok(ExternalCborValue::Null),
@@ -508,7 +510,10 @@ mod json_cbor_security_tests {
     use crate::core::limits::{resolve_license_limits, LicenseLimitsOverrides};
     use serde_json::{json, Value};
 
-    fn convert(value: &Value, limits: crate::core::limits::LicenseLimits) -> Result<super::ExternalCborValue, JsonCborValueError> {
+    fn convert(
+        value: &Value,
+        limits: crate::core::limits::LicenseLimits,
+    ) -> Result<super::ExternalCborValue, JsonCborValueError> {
         json_to_external_cbor_value(
             value,
             limits,

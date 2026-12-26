@@ -437,12 +437,7 @@ fn clone_bounded_json_inner(
                         field_context(field),
                     ));
                 }
-                consume_clone_string(
-                    budget,
-                    key,
-                    maximum_string_bytes,
-                    &format!("{field} key"),
-                )?;
+                consume_clone_string(budget, key, maximum_string_bytes, &format!("{field} key"))?;
                 let mut cloned_key = String::new();
                 cloned_key.try_reserve_exact(key.len()).map_err(|_| {
                     limit_error(

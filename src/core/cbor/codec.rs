@@ -344,7 +344,11 @@ fn normalize_value(
                     budget,
                 )?;
                 let encoded_key = encode_deterministic_text_key(text_key)?;
-                normalized.push((encoded_key, Value::Text(duplicate_cbor_text(text_key, path)?), normalized_item));
+                normalized.push((
+                    encoded_key,
+                    Value::Text(duplicate_cbor_text(text_key, path)?),
+                    normalized_item,
+                ));
             }
             normalized.sort_unstable_by(|left, right| left.0.cmp(&right.0));
             for pair in normalized.windows(2) {
@@ -676,9 +680,13 @@ fn encode_deterministic_text_key(value: &str) -> Result<Vec<u8>, MajikLicenseCod
     let bytes = value.as_bytes();
     let length = bytes.len();
     let mut encoded = Vec::new();
-    encoded.try_reserve_exact(length.saturating_add(5)).map_err(|_| {
-        MajikLicenseLimitError::new("CBOR map key exceeds the available encoding allocation budget")
-    })?;
+    encoded
+        .try_reserve_exact(length.saturating_add(5))
+        .map_err(|_| {
+            MajikLicenseLimitError::new(
+                "CBOR map key exceeds the available encoding allocation budget",
+            )
+        })?;
     match length {
         0..=23 => encoded.push(0x60 | length as u8),
         24..=255 => encoded.extend_from_slice(&[0x78, length as u8]),

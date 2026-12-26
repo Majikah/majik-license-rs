@@ -98,23 +98,24 @@ fn encode_provider_json(value: &Value) -> Result<Vec<u8>, CliError> {
         .map_err(|_| protocol_error("Provider JSON value exceeds protocol validation limits"))?;
     // The protocol frame includes the terminating newline written to the pipe.
     if encoded.len().saturating_add(1) > MAX_PROVIDER_FRAME_BYTES {
-        return Err(protocol_error("Provider frame exceeds the protocol byte limit"));
+        return Err(protocol_error(
+            "Provider frame exceeds the protocol byte limit",
+        ));
     }
     Ok(encoded.into_bytes())
 }
 
 fn decode_json(bytes: &[u8]) -> Result<Value, CliError> {
     if bytes.len() > MAX_PROVIDER_FRAME_BYTES {
-        return Err(protocol_error("Provider frame exceeds the protocol byte limit"));
+        return Err(protocol_error(
+            "Provider frame exceeds the protocol byte limit",
+        ));
     }
     let text = std::str::from_utf8(bytes)
         .map_err(|_| protocol_error("Provider response must be UTF-8 JSON"))?;
     let codec = provider_codec()?;
     codec
-        .decode(
-            text,
-            StrictJsonDecodeOptions::required(codec.limits()),
-        )
+        .decode(text, StrictJsonDecodeOptions::required(codec.limits()))
         .map_err(|_| protocol_error("Provider response is not valid bounded strict JSON"))
 }
 
@@ -136,15 +137,17 @@ fn run_bounded_provider_command(
 ) -> Result<Vec<u8>, CliError> {
     // The request worker appends one newline, so it is part of the frame bound.
     if request.len().saturating_add(1) > MAX_PROVIDER_FRAME_BYTES {
-        return Err(protocol_error("Provider request exceeds the protocol frame limit"));
+        return Err(protocol_error(
+            "Provider request exceeds the protocol frame limit",
+        ));
     }
 
     // Complete all fallible request/channel setup before launching the child so
     // allocation or channel setup failures cannot leave an orphan process.
     let mut request_bytes = Vec::new();
-    request_bytes.try_reserve_exact(request.len()).map_err(|_| {
-        protocol_error("Provider request exceeds the available allocation budget")
-    })?;
+    request_bytes
+        .try_reserve_exact(request.len())
+        .map_err(|_| protocol_error("Provider request exceeds the available allocation budget"))?;
     request_bytes.extend_from_slice(request);
     let (sender, receiver) = mpsc::sync_channel(2);
     let request_sender = sender.clone();
@@ -168,11 +171,11 @@ fn run_bounded_provider_command(
     };
 
     let mut writer = match writer_builder.spawn(move || {
-            let result = stdin
-                .write_all(&request_bytes)
-                .and_then(|()| stdin.write_all(b"\n"));
-            let _ = request_sender.send(ProviderIoMessage::RequestWritten(result));
-        }) {
+        let result = stdin
+            .write_all(&request_bytes)
+            .and_then(|()| stdin.write_all(b"\n"));
+        let _ = request_sender.send(ProviderIoMessage::RequestWritten(result));
+    }) {
         Ok(handle) => Some(handle),
         Err(error) => {
             terminate_child(&mut child);
@@ -181,18 +184,21 @@ fn run_bounded_provider_command(
     };
 
     let mut reader = match reader_builder.spawn(move || {
-            let mut output = Vec::new();
-            let result = stdout
-                .take((MAX_PROVIDER_FRAME_BYTES + 1) as u64)
-                .read_to_end(&mut output)
-                .map(|_| output);
-            let _ = sender.send(ProviderIoMessage::ResponseRead(result));
-        }) {
+        let mut output = Vec::new();
+        let result = stdout
+            .take((MAX_PROVIDER_FRAME_BYTES + 1) as u64)
+            .read_to_end(&mut output)
+            .map(|_| output);
+        let _ = sender.send(ProviderIoMessage::ResponseRead(result));
+    }) {
         Ok(handle) => Some(handle),
         Err(error) => {
             terminate_child(&mut child);
             drop(writer);
-            return Err(CliError::from_display("CLI_PROVIDER_RESPONSE_FAILED", error));
+            return Err(CliError::from_display(
+                "CLI_PROVIDER_RESPONSE_FAILED",
+                error,
+            ));
         }
     };
 
@@ -217,7 +223,9 @@ fn run_bounded_provider_command(
                 Ok(ProviderIoMessage::ResponseRead(Ok(bytes))) => {
                     if bytes.len() > MAX_PROVIDER_FRAME_BYTES {
                         terminate_child(&mut child);
-                        return Err(protocol_error("Provider response exceeds the protocol frame limit"));
+                        return Err(protocol_error(
+                            "Provider response exceeds the protocol frame limit",
+                        ));
                     }
                     response_bytes = Some(bytes);
                     if let Some(handle) = reader.take() {
@@ -226,7 +234,10 @@ fn run_bounded_provider_command(
                 }
                 Ok(ProviderIoMessage::ResponseRead(Err(error))) => {
                     terminate_child(&mut child);
-                    return Err(CliError::from_display("CLI_PROVIDER_RESPONSE_FAILED", error));
+                    return Err(CliError::from_display(
+                        "CLI_PROVIDER_RESPONSE_FAILED",
+                        error,
+                    ));
                 }
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) if request_written && response_bytes.is_some() => {
@@ -234,7 +245,9 @@ fn run_bounded_provider_command(
                 }
                 Err(TryRecvError::Disconnected) => {
                     terminate_child(&mut child);
-                    return Err(protocol_error("Provider process closed its communication channels unexpectedly"));
+                    return Err(protocol_error(
+                        "Provider process closed its communication channels unexpectedly",
+                    ));
                 }
             }
         }
@@ -244,7 +257,10 @@ fn run_bounded_provider_command(
                 Ok(status) => status,
                 Err(error) => {
                     terminate_child(&mut child);
-                    return Err(CliError::from_display("CLI_PROVIDER_RESPONSE_FAILED", error));
+                    return Err(CliError::from_display(
+                        "CLI_PROVIDER_RESPONSE_FAILED",
+                        error,
+                    ));
                 }
             };
         }
@@ -286,7 +302,9 @@ pub fn validate_provider_handshake(value: &Value) -> Result<ProviderHandshake, C
                 || !handler.bytes().all(|byte| byte.is_ascii_alphanumeric())
         })
     {
-        return Err(protocol_error("Provider handshake handler list is outside protocol limits"));
+        return Err(protocol_error(
+            "Provider handshake handler list is outside protocol limits",
+        ));
     }
     if response.protocol != PROVIDER_PROTOCOL || response.version != PROVIDER_PROTOCOL_VERSION {
         return Err(protocol_error(
@@ -354,14 +372,20 @@ fn request(
         ));
     }
     if response.result.command.len() > 128
-        || response.result.code.as_ref().is_some_and(|value| value.len() > 128)
+        || response
+            .result
+            .code
+            .as_ref()
+            .is_some_and(|value| value.len() > 128)
         || response
             .result
             .message
             .as_ref()
             .is_some_and(|value| value.len() > MAX_PROVIDER_STRING_BYTES as usize)
     {
-        return Err(protocol_error("Provider operation result fields exceed protocol limits"));
+        return Err(protocol_error(
+            "Provider operation result fields exceed protocol limits",
+        ));
     }
     Ok(response.result)
 }
@@ -581,7 +605,6 @@ pub fn serve_cli_provider_stdio(handlers: &dyn MajikLicenseCliHandlers) -> Resul
         .map_err(|error| CliError::from_display("CLI_PROVIDER_RESPONSE_FAILED", error))
 }
 
-
 #[cfg(test)]
 mod security_tests {
     use super::{run_bounded_provider_command, ProcessCliHandlers};
@@ -602,8 +625,8 @@ mod security_tests {
         let mut command = Command::new("/bin/sleep");
         command.arg("5");
         let started = Instant::now();
-        let error = run_bounded_provider_command(command, b"{}", Duration::from_millis(40))
-            .unwrap_err();
+        let error =
+            run_bounded_provider_command(command, b"{}", Duration::from_millis(40)).unwrap_err();
         assert_eq!(error.code, "CLI_PROVIDER_TIMEOUT");
         assert!(started.elapsed() < Duration::from_secs(2));
     }
@@ -612,12 +635,8 @@ mod security_tests {
     fn provider_runner_rejects_oversized_requests_before_spawning() {
         let command = Command::new("this-provider-must-not-be-started");
         let oversized = vec![0u8; super::MAX_PROVIDER_FRAME_BYTES + 1];
-        let error = run_bounded_provider_command(
-            command,
-            &oversized,
-            Duration::from_millis(50),
-        )
-        .unwrap_err();
+        let error = run_bounded_provider_command(command, &oversized, Duration::from_millis(50))
+            .unwrap_err();
         assert_eq!(error.code, "CLI_PROVIDER_PROTOCOL_INVALID");
     }
 
@@ -626,8 +645,8 @@ mod security_tests {
     fn provider_runner_stops_reading_and_kills_a_provider_with_oversized_output() {
         let command = Command::new("/usr/bin/yes");
         let started = Instant::now();
-        let error = run_bounded_provider_command(command, b"{}", Duration::from_secs(5))
-            .unwrap_err();
+        let error =
+            run_bounded_provider_command(command, b"{}", Duration::from_secs(5)).unwrap_err();
         assert_eq!(error.code, "CLI_PROVIDER_PROTOCOL_INVALID");
         assert!(started.elapsed() < Duration::from_secs(3));
     }
@@ -643,8 +662,8 @@ mod security_tests {
             "Start-Sleep -Seconds 5",
         ]);
         let started = Instant::now();
-        let error = run_bounded_provider_command(command, b"{}", Duration::from_millis(100))
-            .unwrap_err();
+        let error =
+            run_bounded_provider_command(command, b"{}", Duration::from_millis(100)).unwrap_err();
         assert_eq!(error.code, "CLI_PROVIDER_TIMEOUT");
         assert!(started.elapsed() < Duration::from_secs(3));
     }

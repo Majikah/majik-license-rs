@@ -117,7 +117,6 @@ fn bounded_json_object_clone_requires_an_object() {
     assert!(clone_bounded_json_object(&json!(["not", "an", "object"]), 2, "metadata", 64).is_err());
 }
 
-
 #[test]
 fn bounded_json_clone_enforces_node_and_property_name_limits_for_in_memory_values() {
     use majik_license::core::limits::DEFAULT_LICENSE_LIMITS;
@@ -159,12 +158,7 @@ fn bounded_json_clone_enforces_aggregate_utf8_byte_budget() {
     }
 
     assert!(matches!(
-        clone_bounded_json(
-            &Value::Object(object),
-            16,
-            "metadata",
-            maximum_string_bytes,
-        ),
+        clone_bounded_json(&Value::Object(object), 16, "metadata", maximum_string_bytes,),
         Err(ValidationGuardError::Limit(_))
     ));
 }

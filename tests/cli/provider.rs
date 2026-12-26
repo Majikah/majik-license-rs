@@ -89,7 +89,6 @@ fn provider_protocol_dispatches_handshake_without_running_a_license_operation() 
     assert_eq!(response["handlers"].as_array().unwrap().len(), 8);
 }
 
-
 #[test]
 fn rejects_provider_values_that_exceed_string_depth_or_node_limits() {
     let oversized_handler = json!({

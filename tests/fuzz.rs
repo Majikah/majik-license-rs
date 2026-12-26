@@ -37,7 +37,10 @@ fn next_random(state: &mut u64) -> u64 {
 fn assert_cbor_parser_never_panics(bytes: &[u8]) {
     let codec = CborV1Codec::new();
     let parsed = catch_unwind(AssertUnwindSafe(|| codec.decode(bytes, cbor_options())));
-    assert!(parsed.is_ok(), "CBOR parser panicked for input: {bytes:02x?}");
+    assert!(
+        parsed.is_ok(),
+        "CBOR parser panicked for input: {bytes:02x?}"
+    );
 
     if let Ok(value) = parsed.expect("panic was checked") {
         let encoded = codec
@@ -181,8 +184,14 @@ fn parsers_reject_documents_larger_than_the_protocol_hard_ceiling() {
     let cbor_result = catch_unwind(AssertUnwindSafe(|| {
         codec.decode(&oversized_cbor, cbor_options())
     }));
-    assert!(cbor_result.is_ok(), "CBOR parser panicked on oversized input");
-    assert!(cbor_result.unwrap().is_err(), "oversized CBOR must be rejected");
+    assert!(
+        cbor_result.is_ok(),
+        "CBOR parser panicked on oversized input"
+    );
+    assert!(
+        cbor_result.unwrap().is_err(),
+        "oversized CBOR must be rejected"
+    );
 
     let json_codec = StrictJsonCodecV1::new();
     let oversized_json = format!(
@@ -192,6 +201,12 @@ fn parsers_reject_documents_larger_than_the_protocol_hard_ceiling() {
     let json_result = catch_unwind(AssertUnwindSafe(|| {
         json_codec.decode(&oversized_json, StrictJsonDecodeOptions::default())
     }));
-    assert!(json_result.is_ok(), "JSON parser panicked on oversized input");
-    assert!(json_result.unwrap().is_err(), "oversized JSON must be rejected");
+    assert!(
+        json_result.is_ok(),
+        "JSON parser panicked on oversized input"
+    );
+    assert!(
+        json_result.unwrap().is_err(),
+        "oversized JSON must be rejected"
+    );
 }
