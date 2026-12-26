@@ -4,7 +4,7 @@ Native Rust port of the [MajikLicense TypeScript SDK](https://github.com/Majikah
 
 The purpose of this crate is to preserve the TypeScript SDK's public behavior, MJKLIC V1 protocol semantics, wire representations, lifecycle rules, and security guarantees while using idiomatic Rust ownership, traits, and memory-management patterns.
 
-> **Development status:** Phases 8 and 9 are implemented and merged on `main`. The SDK is not production-ready: local Cargo gates, cross-language interoperability, security review, and complete TypeScript case-by-case parity remain pending.
+> **Development status:** Phases 8 and 9 are implemented and merged on `main`; consolidated security hardening is under review in PR #17. The SDK is not production-ready: local Cargo gates, cross-language interoperability, security review, and complete TypeScript case-by-case parity remain pending.
 
 ## Compatibility source of truth
 
@@ -49,6 +49,12 @@ cargo check --locked --no-default-features
 cargo check --locked --no-default-features --features cli --all-targets
 ```
 
+## Security hardening
+
+The Rust implementation includes bounded strict JSON/CBOR parsers, aggregate limits for in-memory JSON cloning, zeroizing secret wrappers, exclusive CLI output creation, and a bounded provider subprocess protocol. The deterministic adversarial corpus in `tests/fuzz.rs` is repeatable regression coverage, not sustained coverage-guided fuzzing. Passing tests are not an independent security audit or certification.
+
+See [SECURITY.md](SECURITY.md), [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md), and [docs/SECURITY_HARDENING.md](docs/SECURITY_HARDENING.md) for controls and residual risks.
+
 ## TypeScript/Rust compatibility testing
 
 The Rust repository includes an opt-in integration target that executes the built TypeScript CLI as the behavioral reference and the Rust CLI against the same inputs. It also checks deterministic MJKLIC document interoperability in both directions. The test requires a separate built TypeScript checkout and is intentionally excluded from ordinary Cargo test runs.
@@ -76,6 +82,9 @@ Run cargo fmt --all to apply formatting before committing. No CI workflow is inc
 - docs/superpowers/plans/ — implementation plan.
 - docs/CLI.md — optional CLI installation, commands, and security behavior.
 - docs/CLI_PROVIDER_PROTOCOL.md — versioned host-provider integration.
+- SECURITY.md — vulnerability reporting and security boundaries.
+- docs/THREAT_MODEL.md — Rust-specific trust boundaries and residual risks.
+- docs/SECURITY_HARDENING.md — hardening controls and adversarial tests.
 - tests/TEST_PARITY.md — one-to-one mapping of all TypeScript Vitest suites to Rust tests.
 
 ## License

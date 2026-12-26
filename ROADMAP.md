@@ -108,6 +108,13 @@ Security-specific JSON and CBOR scanners, resource budgets, protocol error mappi
 
 Exit gate: formatting, strict Clippy, the complete locked all-feature Rust suite, and the opt-in TypeScript/Rust CLI and byte-compatibility target pass; observable behavior and deterministic MJKLIC bytes remain unchanged.
 
+## Phase 12 — Consolidated Rust security hardening
+**Status: Implemented in PR #17; local Rust, cross-language, and independent security verification pending.**
+
+Combines the security baseline, parser/serialization, CLI/process, cryptographic/secret, and lifecycle/replay work into one reviewable phase. Adds a Rust-specific threat model; deterministic hostile JSON/CBOR mutation tests; oversized-input and in-memory JSON aggregate-budget tests; and provider frame/string/depth/node limits, absolute executable resolution, concurrent bounded I/O, and a 30-second process deadline. Existing signature-policy, secret, issuer/recipient, activation, session/device proof, revocation, and runtime regressions remain part of the security baseline.
+
+No MJKLIC V1 signed bytes, domain separators, public lifecycle contracts, Cargo dependencies, or CI workflows are intentionally changed. Local Rust gates and TypeScript/Rust compatibility are required. Independent cryptographic review, sustained coverage-guided fuzzing, process-tree/OS sandboxing, and production host-state concurrency tests remain external assurance gates.
+
 ## Release policy
 
 No phase is considered complete from documentation or code presence alone. Do not publish a crate, claim production readiness, or change MJKLIC protocol semantics until the relevant gates have passed. CI is intentionally not part of the initialization PR.

@@ -26,7 +26,9 @@ Each invocation is one process and one JSON request:
 4. The provider writes one UTF-8 JSON response followed by a newline to standard output and exits.
 5. The CLI checks the process exit status and validates the response shape.
 
-The maximum encoded request or response frame is 1 MiB. JSON is parsed using the SDK's strict duplicate-aware JSON codec. The provider should not emit logs, banners, or progress text on standard output.
+The maximum encoded request or response frame is 1 MiB. Provider JSON is additionally restricted to 4 KiB per string/key, 12 levels of nesting, and 16,384 aggregate value nodes. Requests and responses use the strict duplicate-aware JSON codec; over-limit values are rejected before dispatch or response serialization.
+
+The configured executable path must be absolute, canonicalize to a regular file, and (on Unix) have an executable permission bit. It is launched directly without a shell. Provider stdin/stdout are reserved for protocol messages.
 
 ## Protocol version 1
 
@@ -159,3 +161,10 @@ The SDK also exports `LifecycleCliDependencies`, `CliVerifier`, `create_lifecycl
 - Return entitlements only after the full verifier reports a valid, finalized, currently usable license.
 - Treat malformed requests, unknown operations, oversized frames, and unsupported versions as protocol errors.
 - Keep protocol stdout free of logging and never include secret values in result messages.
+
+
+## Execution deadline and residual process boundary
+
+Each handshake and operation has a 30-second execution deadline. Stdin and stdout are serviced concurrently; the response reader stops after the frame limit plus one byte. Timeout and oversized output terminate the directly launched child.
+
+This is not an OS sandbox. The SDK does not impose a portable CPU/memory quota, clear the provider environment, or guarantee termination of descendants that inherit the child pipes. Treat the configured executable as trusted host code and use OS account/container/job policies when it requires sensitive access.
