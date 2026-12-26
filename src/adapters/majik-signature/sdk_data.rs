@@ -164,7 +164,7 @@ fn json_to_external_inner(
             Ok(ExternalCborValue::Array(converted))
         }
         serde_json::Value::Object(values) => {
-            if values.len() > limits.max_nodes().saturating_sub(budget.nodes) {
+            if values.len() > limits.max_nodes().saturating_sub(budget.nodes) / 2 {
                 return Err(MajikLicenseLimitError::new(format!(
                     "{field} exceeds the configured adapter node limit"
                 ))
@@ -183,6 +183,9 @@ fn json_to_external_inner(
                     ))
                     .into());
                 }
+                budget
+                    .node(limits, &format!("{field} map key"))
+                    .map_err(map_json_cbor_budget_error)?;
                 budget
                     .bytes(limits, key.len(), &format!("{field} map key"))
                     .map_err(map_json_cbor_budget_error)?;
@@ -550,6 +553,19 @@ mod json_cbor_security_tests {
         .unwrap();
         assert!(matches!(
             convert(&json!([1, 2, 3, 4, 5]), limits),
+            Err(JsonCborValueError::Limit(_))
+        ));
+    }
+
+    #[test]
+    fn counts_json_map_keys_and_values_against_the_node_budget() {
+        let limits = resolve_license_limits(Some(&LicenseLimitsOverrides {
+            max_nodes: Some(4),
+            ..LicenseLimitsOverrides::default()
+        }))
+        .unwrap();
+        assert!(matches!(
+            convert(&json!({ "a": 1, "b": 2 }), limits),
             Err(JsonCborValueError::Limit(_))
         ));
     }
