@@ -52,10 +52,7 @@ fn execute(command: &mut Command, description: &str) -> Output {
 
 fn run_typescript(repository: &Path, cli: &Path, args: &[String]) -> Output {
     let mut command = Command::new(node_binary());
-    command
-        .arg(cli)
-        .args(args)
-        .current_dir(repository);
+    command.arg(cli).args(args).current_dir(repository);
     execute(&mut command, "the TypeScript MajikLicense CLI")
 }
 
@@ -176,11 +173,7 @@ fn typescript_and_rust_cli_results_and_document_bytes_are_compatible() {
     ];
     let typescript_draft = run_typescript(&repository, &cli, &draft_args);
     let rust_draft = run_rust(&draft_args);
-    compare_complete_results(
-        &typescript_draft,
-        &rust_draft,
-        "draft validation",
-    );
+    compare_complete_results(&typescript_draft, &rust_draft, "draft validation");
 
     let ts_document_path = directory.join("typescript-pending.mjklic");
     let ts_generator = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -210,11 +203,9 @@ fn typescript_and_rust_cli_results_and_document_bytes_are_compatible() {
     let rust_document_path = directory.join("rust-pending.mjklic");
     let rust_bytes = rust_document_bytes();
     fs::write(&rust_document_path, &rust_bytes).expect("write Rust-generated document");
-    let typescript_bytes =
-        fs::read(&ts_document_path).expect("read TypeScript-generated document");
+    let typescript_bytes = fs::read(&ts_document_path).expect("read TypeScript-generated document");
     assert_eq!(
-        typescript_bytes,
-        rust_bytes,
+        typescript_bytes, rust_bytes,
         "TypeScript and Rust SDKs produced different deterministic MJKLIC V1 bytes"
     );
 
@@ -237,7 +228,10 @@ fn typescript_and_rust_cli_results_and_document_bytes_are_compatible() {
         "--issuer-key".to_owned(),
         "compat-test-issuer".to_owned(),
         "--output".to_owned(),
-        directory.join("not-created.mjklic").to_string_lossy().into_owned(),
+        directory
+            .join("not-created.mjklic")
+            .to_string_lossy()
+            .into_owned(),
         "--json".to_owned(),
     ];
     let typescript_issue = run_typescript(&repository, &cli, &issue_args);
@@ -343,8 +337,16 @@ fn typescript_and_rust_cli_results_and_document_bytes_are_compatible() {
     ];
     let typescript_invalid = run_typescript(&repository, &cli, &invalid_accept_args);
     let rust_invalid = run_rust(&invalid_accept_args);
-    assert_eq!(exit_code(&typescript_invalid), 2, "TypeScript CLI must require --audience");
-    assert_eq!(exit_code(&rust_invalid), 2, "Rust CLI must require --audience");
+    assert_eq!(
+        exit_code(&typescript_invalid),
+        2,
+        "TypeScript CLI must require --audience"
+    );
+    assert_eq!(
+        exit_code(&rust_invalid),
+        2,
+        "Rust CLI must require --audience"
+    );
 
     let root_help_args = vec!["--help".to_owned()];
     let typescript_root_help = run_typescript(&repository, &cli, &root_help_args);
@@ -359,7 +361,11 @@ fn typescript_and_rust_cli_results_and_document_bytes_are_compatible() {
         "verify",
         "entitlements",
     ];
-    assert_help_contract(&typescript_root_help, &root_commands, "TypeScript root help");
+    assert_help_contract(
+        &typescript_root_help,
+        &root_commands,
+        "TypeScript root help",
+    );
     assert_help_contract(&rust_root_help, &root_commands, "Rust root help");
 
     let help_cases = [
@@ -367,18 +373,37 @@ fn typescript_and_rust_cli_results_and_document_bytes_are_compatible() {
         ("issue", vec!["--issuer-key", "--output", "--json"]),
         (
             "accept",
-            vec!["--subject", "--audience", "--key", "--trust-store", "--output", "--json"],
+            vec![
+                "--subject",
+                "--audience",
+                "--key",
+                "--trust-store",
+                "--output",
+                "--json",
+            ],
         ),
         ("collect", vec!["--issuer-key", "--output", "--json"]),
         ("finalize", vec!["--issuer-key", "--output", "--json"]),
         ("inspect", vec!["--json"]),
         (
             "verify",
-            vec!["--trust-store", "--audience", "--subject", "--activation-receipt", "--json"],
+            vec![
+                "--trust-store",
+                "--audience",
+                "--subject",
+                "--activation-receipt",
+                "--json",
+            ],
         ),
         (
             "entitlements",
-            vec!["--trust-store", "--audience", "--subject", "--activation-receipt", "--json"],
+            vec![
+                "--trust-store",
+                "--audience",
+                "--subject",
+                "--activation-receipt",
+                "--json",
+            ],
         ),
     ];
     for (command, expected) in help_cases {
@@ -389,11 +414,18 @@ fn typescript_and_rust_cli_results_and_document_bytes_are_compatible() {
             .collect::<Vec<_>>();
         let typescript = run_typescript(&repository, &cli, &args);
         let rust = run_rust(&args);
-        assert_help_contract(&typescript, &expected, &format!("TypeScript {command} help"));
+        assert_help_contract(
+            &typescript,
+            &expected,
+            &format!("TypeScript {command} help"),
+        );
         assert_help_contract(&rust, &expected, &format!("Rust {command} help"));
     }
 
     let version_args = vec!["--version".to_owned()];
-    assert_eq!(exit_code(&run_typescript(&repository, &cli, &version_args)), 0);
+    assert_eq!(
+        exit_code(&run_typescript(&repository, &cli, &version_args)),
+        0
+    );
     assert_eq!(exit_code(&run_rust(&version_args)), 0);
 }
