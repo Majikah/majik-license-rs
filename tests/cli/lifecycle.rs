@@ -246,8 +246,8 @@ fn delegates_issue_accept_collect_and_finalize_and_persists_cbor_outputs() {
     assert!(
         handlers
             .collect(majik_license::cli::CollectCliOptions {
-                current_pending_path: pending_path,
-                recipient_response_path: accepted_path,
+                current_pending_path: pending_path.clone(),
+                recipient_response_path: accepted_path.clone(),
                 issuer_key_path: "issuer-key-ref".to_owned(),
                 output_path: collected_path.clone(),
             })
