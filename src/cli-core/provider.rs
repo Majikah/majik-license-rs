@@ -139,6 +139,18 @@ fn run_bounded_provider_command(
         return Err(protocol_error("Provider request exceeds the protocol frame limit"));
     }
 
+    // Complete all fallible request/channel setup before launching the child so
+    // allocation or channel setup failures cannot leave an orphan process.
+    let mut request_bytes = Vec::new();
+    request_bytes.try_reserve_exact(request.len()).map_err(|_| {
+        protocol_error("Provider request exceeds the available allocation budget")
+    })?;
+    request_bytes.extend_from_slice(request);
+    let (sender, receiver) = mpsc::sync_channel(2);
+    let request_sender = sender.clone();
+    let writer_builder = thread::Builder::new().name("mjklic-provider-stdin".to_owned());
+    let reader_builder = thread::Builder::new().name("mjklic-provider-stdout".to_owned());
+
     let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -155,16 +167,7 @@ fn run_bounded_provider_command(
         return Err(protocol_error("Provider stdout pipe is unavailable"));
     };
 
-    let (sender, receiver) = mpsc::channel();
-    let request_sender = sender.clone();
-    let mut request_bytes = Vec::new();
-    request_bytes.try_reserve_exact(request.len()).map_err(|_| {
-        protocol_error("Provider request exceeds the available allocation budget")
-    })?;
-    request_bytes.extend_from_slice(request);
-    let mut writer = match thread::Builder::new()
-        .name("mjklic-provider-stdin".to_owned())
-        .spawn(move || {
+    let mut writer = match writer_builder.spawn(move || {
             let result = stdin
                 .write_all(&request_bytes)
                 .and_then(|()| stdin.write_all(b"\n"));
@@ -177,9 +180,7 @@ fn run_bounded_provider_command(
         }
     };
 
-    let mut reader = match thread::Builder::new()
-        .name("mjklic-provider-stdout".to_owned())
-        .spawn(move || {
+    let mut reader = match reader_builder.spawn(move || {
             let mut output = Vec::new();
             let result = stdout
                 .take((MAX_PROVIDER_FRAME_BYTES + 1) as u64)
