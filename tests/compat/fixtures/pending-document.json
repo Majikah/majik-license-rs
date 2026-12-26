@@ -1,0 +1,49 @@
+{
+  "format": "MJKLIC",
+  "protocolVersion": 1,
+  "containerVersion": 1,
+  "payload": {
+    "schema": "MJKLIC-PAYLOAD",
+    "schemaVersion": 1,
+    "licenseId": "license-001",
+    "issuer": {
+      "issuerId": "publisher.example",
+      "keyId": "issuer-key",
+      "signerId": "issuer-fingerprint"
+    },
+    "audience": ["com.publisher.desktop"],
+    "subjects": [{ "subjectId": "subject-001" }],
+    "entitlements": [{
+      "name": "feature.premium",
+      "scope": { "kind": "license" },
+      "quantity": 5
+    }],
+    "validity": { "issuedAt": "2026-01-01T00:00:00.000Z" },
+    "acceptancePolicy": { "mode": "none" },
+    "activationPolicy": { "mode": "none" }
+  },
+  "proofs": {
+    "signatureEnvelope": {
+      "version": 2,
+      "alg": ["classic:ed25519"],
+      "signatures": [{
+        "version": 2,
+        "payloadVersion": 2,
+        "signerId": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk=",
+        "keys": [{
+          "id": "classic:ed25519",
+          "publicKey": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="
+        }],
+        "contentHash": {
+          "alg": "hash:sha-256",
+          "hash": "0404040404040404040404040404040404040404040404040404040404040404"
+        },
+        "timestamp": "2026-01-01T00:00:00.000Z",
+        "signatures": [{
+          "alg": "classic:ed25519",
+          "signature": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQ=="
+        }]
+      }]
+    }
+  }
+}

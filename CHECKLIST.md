@@ -2,6 +2,21 @@
 
 This file is the live acceptance ledger for the Rust port. Do not mark an item complete based only on code presence; attach test or review evidence.
 
+## Cross-language CLI compatibility (PR #15)
+
+- [x] Add an opt-in typescript_compat Cargo integration target behind the cli feature.
+- [x] Invoke the built TypeScript CLI as a real child process; do not mock command execution.
+- [x] Compare complete draft-validation JSON results.
+- [x] Compare complete structural-inspection JSON results.
+- [x] Compare stable provider/verifier error codes and process exit behavior.
+- [x] Generate the same pending document independently with the TypeScript and Rust SDKs.
+- [x] Compare the two deterministic MJKLIC byte streams.
+- [x] Inspect TypeScript-produced bytes with both CLIs and Rust-produced bytes with both CLIs.
+- [x] Keep the reference TypeScript checkout and Node.js as opt-in test-only prerequisites.
+- [x] Do not add a CI workflow or Rust runtime dependency for Node.js.
+- [ ] Run the compatibility target locally against a freshly built TypeScript CLI and record the result.
+- [ ] Resolve any field, byte, error-code, or exit-code divergence found during execution.
+
 ## Repository initialization
 
 - [x] Create the Rust repository bootstrap commit.

@@ -1,0 +1,19 @@
+{
+  "schema": "MJKLIC-PAYLOAD",
+  "schemaVersion": 1,
+  "licenseId": "compat-draft-001",
+  "issuer": {
+    "issuerId": "publisher.example",
+    "keyId": "issuer-key",
+    "signerId": "issuer-fingerprint"
+  },
+  "audience": ["com.publisher.desktop"],
+  "subjects": [{ "subjectId": "subject-001" }],
+  "entitlements": [],
+  "validity": {
+    "issuedAt": "2026-01-01T00:00:00.000Z",
+    "expiresAt": "2027-01-01T00:00:00.000Z"
+  },
+  "acceptancePolicy": { "mode": "none" },
+  "activationPolicy": { "mode": "none" }
+}
