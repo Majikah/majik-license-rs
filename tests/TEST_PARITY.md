@@ -633,3 +633,22 @@ The public API also includes combined challenge and verification orchestration f
 These are meaningful focused integration and serialization tests, but they do **not** yet replace every source Vitest assertion in suites 8, 9, 14, and 32, nor do they complete every suite 31 subject-enrollment case. Outstanding parity cases include the complete negative-case matrix for malformed/expired/replayed challenges, partial hybrid signatures, alternate audiences and key substitution, all activation state-provider outcomes, retired/revoked/issuer-restricted authority combinations, first-time proof mismatch cases, and failure-path/transaction behavior. The provider traits define the durable and atomic host boundary; production hosts must implement those invariants with shared durable storage and secure randomness.
 
 Phase 7 does not mark the full verifier/runtime suites (34–36) complete. Those remain Phase 8, including independent license trust, full document verification, revocation, critical extensions, and entitlement gating. Cargo formatting, Clippy, and all-feature tests remain pending until run locally.
+
+
+## Phase 8 verifier, revocation, and runtime — initial implementation coverage, full parity pending
+
+The Phase 8 implementation is concentrated in `src/verifier/service.rs`, the existing proof composition helpers in `src/verifier/mod.rs`, `src/revocation/mod.rs`, `src/runtime/mod.rs`, and the host-provider contracts in `src/core/types/`.
+
+Initial Rust coverage: `tests/unit/verifier_runtime_phase8.rs`:
+- verifies an issuer-signed/finalized license using an independently resolved issuer key, including issuer signature, V2 envelope seal, and detached finalization attestation;
+- rejects an independently trusted issuer key marked revoked;
+- accepts fresh identity-bound `good` revocation evidence and rejects stale evidence;
+- fails closed when critical extension evaluation is unavailable and accepts only after the trusted evaluator supports and evaluates the signed extension;
+- rejects critical-extension capability lookup failures;
+- keeps activation separate from document validity and prevents entitlement use/protected callback execution while activation remains required.
+
+The public verifier supports validated model, V1 document, JSON value, and CBOR byte inputs. `VerificationOptions` carries trusted host context (time, audience, subject, application version, region, device count/fingerprint) and detached Phase 7 evidence. The runtime repeats verification on entitlement-sensitive calls rather than caching a prior successful result.
+
+These tests do **not** complete all TypeScript assertions in verifier suite 34, runtime suite 35, or activation integration suite 36. Remaining parity includes the full signature/envelope/finalization tampering matrix, all trust-provider outcomes and historical retired-key cases, exact expiry boundary and full validity matrix, all constraint branches and malformed contexts, revocation unknown/revoked/mismatch/provider-error and invalid-age matrices, critical evaluator unsupported/invalid/malformed-result cases, activation receipt error-code/first-time/pre-enrolled combinations, combined proof provider failures, and runtime dynamic-options/subject scoping/callback argument/error parity. Exact cross-language behavior and all locked Cargo gates still need local verification.
+
+Production host boundaries remain explicit: the application must provide independent issuer trust, revocation status retrieval, critical-extension semantics, activation receipt verification, device registry data, durable challenge state, and authenticated request context. The generic verifier rejects custom constraints rather than treating an unknown rule as allowed.

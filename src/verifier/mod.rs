@@ -1,8 +1,9 @@
-//! Composition helpers for MJKLIC V1 subject-session and registered-device proofs.
+//! Full MJKLIC V1 verifier, proof orchestration, and authenticated trust evaluation.
 //!
-//! This module orchestrates proof requirements already authenticated by a
-//! finalized license. It does not replace Phase 8's complete license verifier,
-//! issuer trust evaluation, revocation, or entitlement evaluation.
+//! The full verifier authenticates issuer trust, signatures, envelope seals,
+//! finalization attestations, and host-supplied policy evidence before license
+//! claims can influence authorization. Proof orchestration helpers remain
+//! independently available for trusted hosts that prepare or verify challenges.
 
 use crate::adapters::majik_signature::MajikSignatureAdapter;
 use crate::core::cbor::DeterministicCborCodec;
@@ -272,3 +273,10 @@ pub fn proof_verification_error_code(error: &MajikLicenseLifecycleError) -> &'st
         _ => "PROOF_VERIFICATION_FAILED",
     }
 }
+
+mod service;
+
+pub use service::{
+    LicenseVerificationInput, MajikLicenseVerifier, MajikLicenseVerifierV1Service,
+    MajikLicenseVerifierV1ServiceOptions,
+};

@@ -66,3 +66,14 @@ pub struct RevocationCheckContext {
     pub now: IsoDateTime,
     pub maximum_status_age_seconds: u64,
 }
+
+/// Host-owned trusted revocation lookup. Implementations should obtain status from
+/// an independently authenticated source; the verifier still validates every
+/// returned identity and timestamp before accepting a "good" result.
+pub trait RevocationProvider: Send + Sync {
+    fn check(
+        &self,
+        reference: &RevocationReference,
+        context: &RevocationCheckContext,
+    ) -> Result<RevocationStatus, Box<dyn std::error::Error + Send + Sync + 'static>>;
+}

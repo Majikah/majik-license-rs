@@ -109,7 +109,7 @@ define_error!(
 /// Verification failure that retains the complete structured verification result.
 pub struct MajikLicenseVerificationError {
     inner: MajikLicenseError,
-    result: VerificationResult,
+    result: Box<VerificationResult>,
 }
 
 impl MajikLicenseVerificationError {
@@ -125,12 +125,12 @@ impl MajikLicenseVerificationError {
                 MajikLicenseErrorCategory::Verification,
                 options,
             ),
-            result,
+            result: Box::new(result),
         }
     }
 
     pub fn result(&self) -> &VerificationResult {
-        &self.result
+        self.result.as_ref()
     }
 }
 

@@ -66,11 +66,13 @@ This file is the live acceptance ledger for the Rust port. Do not mark an item c
 - [x] Implement strict detached activation receipt parsing, independent authority trust, and signature verification (Phase 7 implementation; source-suite parity pending).
 - [x] Implement atomic activation challenge consumption and seat-reservation provider contract (host provider implementation required).
 - [ ] Complete all source-suite parity cases and local Cargo verification for Phase 7.
-- [ ] Implement structured full-license verifier and independent issuer trust (Phase 8).
-- [ ] Implement validity and exact expiry-boundary checks.
-- [ ] Implement revocation binding, freshness, and fail-closed behavior.
-- [ ] Implement critical extension evaluation and fail-closed behavior.
-- [ ] Implement runtime usability and entitlement gating.
+- [x] Implement structured full-license verifier and independent issuer trust (Phase 8 implementation added; Cargo and complete source-case verification pending).
+- [x] Implement validity, audience/subject checks, and expiry-boundary enforcement (exact-boundary regression case still required).
+- [x] Implement revocation identity binding, freshness, expiry, and fail-closed good/revoked/unknown handling.
+- [x] Implement critical extension support/evaluation and fail-closed provider-error handling.
+- [x] Implement runtime usability, activation separation, verified entitlement checks, and protected callbacks.
+- [ ] Complete TypeScript verifier/runtime/activation integration parity (source suites 34–36).
+- [ ] Run locked Cargo formatting, strict Clippy, and all-feature tests before merge.
 
 ## CLI and packaging
 
@@ -117,6 +119,17 @@ All 36 source test files must have Rust counterparts. Track suite-level completi
 - [ ] README and API reference reflect implemented behavior, not roadmap promises.
 - [ ] Release readiness approved.
 
+
+## Phase 8 implementation added — verification pending
+
+- `src/verifier/service.rs` adds full V1 document verification for model, document, JSON, and CBOR inputs. The verifier checks independent issuer trust, issuer key status and issuance-time validity, V2 issuer/recipient signatures, exact signer allowlists and algorithm policies, envelope seal integrity, and the detached finalization attestation.
+- Verification evaluates license time boundaries, optional authenticated audience and subject context, signed max-device/version/region constraints, critical extension policy, and revocation evidence bound to the exact revocation ID, license, and issuer. Revocation status must be canonical, fresh, unexpired, and `good`; revoked, unknown, stale, mismatched, malformed, or unavailable evidence fails closed.
+- The verifier composes the Phase 7 subject-session/device-proof flows and detached activation receipt verification. Activation-required licenses may be cryptographically valid while remaining unusable until a trusted activation receipt is accepted.
+- `src/runtime/mod.rs` adds repeated verification for entitlement lookup/assertion and protected callbacks. Subject-scoped entitlements require a matching authenticated host subject; callback code is invoked only after all verification/usability gates and the requested grant pass.
+- Host-provider contracts are explicit for issuer trust, revocation status, critical extensions, activation receipt validation, device registry, and durable proof state. This crate does not ship production trust/revocation/activation/device storage.
+- Focused tests are in `tests/unit/verifier_runtime_phase8.rs`. They cover real signed issuer/finalization verification, revoked issuer, fresh/stale revocation, critical extension allow/fail paths, activation-required usability, and callback suppression.
+- These tests are an initial implementation slice, not full parity for TypeScript suites 34–36. Exact expiry-boundary, complete tampering/trust matrix, every revocation/provider failure variant, activation integration matrix, and runtime dynamic-options parity remain outstanding.
+- No dependencies, lockfile, or CI workflows are added.
 
 ## Phase 3 implementation merged in PR #8 — final verification status unrecorded
 

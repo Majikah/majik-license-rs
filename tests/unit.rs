@@ -55,3 +55,6 @@ mod phase4_fixture;
 mod protocol_dispatch;
 #[path = "unit/root_orchestrator.rs"]
 mod root_orchestrator;
+
+#[path = "unit/verifier_runtime_phase8.rs"]
+mod verifier_runtime_phase8;
