@@ -4,7 +4,7 @@ Native Rust port of the [MajikLicense TypeScript SDK](https://github.com/Majikah
 
 The purpose of this crate is to preserve the TypeScript SDK's public behavior, MJKLIC V1 protocol semantics, wire representations, lifecycle rules, and security guarantees while using idiomatic Rust ownership, traits, and memory-management patterns.
 
-> **Development status:** The Phase 8 full verifier, revocation, and runtime implementation is merged on `main`. Phase 9 (optional CLI and developer experience) is under review. The SDK is not production-ready: local Cargo gates, cross-language interoperability, security review, and complete TypeScript case-by-case parity remain pending.
+> **Development status:** Phases 8 and 9 are implemented and merged on `main`. The SDK is not production-ready: local Cargo gates, cross-language interoperability, security review, and complete TypeScript case-by-case parity remain pending.
 
 ## Compatibility source of truth
 
@@ -48,6 +48,12 @@ The `cli` feature is opt-in:
 cargo check --locked --no-default-features
 cargo check --locked --no-default-features --features cli --all-targets
 ```
+
+## TypeScript/Rust compatibility testing
+
+The Rust repository includes an opt-in integration target that executes the built TypeScript CLI as the behavioral reference and the Rust CLI against the same inputs. It also checks deterministic MJKLIC document interoperability in both directions. The test requires a separate built TypeScript checkout and is intentionally excluded from ordinary Cargo test runs.
+
+See [tests/compat/README.md](tests/compat/README.md) for setup and the manual command. Node.js and the TypeScript SDK are test-only prerequisites; they are not Rust runtime dependencies. No CI workflow is introduced.
 
 ## Development commands
 

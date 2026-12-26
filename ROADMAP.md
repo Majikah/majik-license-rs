@@ -87,11 +87,17 @@ No new dependencies, Cargo.lock changes, or CI workflows are introduced. Clap wa
 Exit gate: all four CLI source suites are represented and reviewed; `cargo check --locked --no-default-features`, CLI-feature build, strict Clippy, formatting, and all-feature tests pass; the base library remains independent of CLI dependencies; and provider/trust boundaries have been security-reviewed.
 
 ## Phase 10 — Cross-language assurance and release readiness
-**Status: Not started**
+**Status: Compatibility harness introduced in PR #15 — manual execution and full parity verification pending.**
 
-Run bidirectional TypeScript/Rust document fixtures, canonical-byte comparisons, deterministic parser mutation tests, dependency/license review, full Clippy and test verification, threat-model review, and release packaging.
+Adds an opt-in Rust integration target that invokes the built TypeScript CLI as the behavioral reference and the Rust CLI as the implementation under test. The harness compares machine-readable draft-validation and structural-inspection results, stable provider/verifier error codes, process exit behavior, and required-argument rejection. It compares semantic help/version exit behavior rather than framework-specific help text or package-version strings.
 
-Exit gate: every source test is represented, all cross-language conformance vectors match, and the release checklist is complete.
+A shared V1 pending-document fixture is serialized independently by the TypeScript and Rust SDKs. The resulting MJKLIC files are compared byte-for-byte, then both CLIs inspect both language-produced files. The TypeScript fixture generator imports the built TypeScript SDK entrypoint and uses its deterministic-CBOR codec; it does not use a mock codec or a hand-written CBOR encoder.
+
+The compatibility target is opt-in and ignored by default because it requires a separately checked-out, installed, and built TypeScript repository. Configure MJKLIC_TYPESCRIPT_REPO (and optionally MJKLIC_TYPESCRIPT_CLI / MJKLIC_NODE_BINARY) and run the command documented in tests/compat/README.md. This does not add Node.js or the TypeScript package as a Rust runtime dependency. No CI workflow is introduced.
+
+This harness is an executable CLI/wire-compatibility foundation, not proof of complete SDK parity. The existing 36-suite source inventory, every source assertion, real cryptographic signing interoperability, provider-backed lifecycle operations, verifier/activation/revocation parity, parser mutation, and security review remain release gates.
+
+Exit gate: every TypeScript source test is represented and passes; bidirectional document interoperability and canonical bytes match; observable CLI differences are resolved or explicitly documented; and locked Cargo checks, strict Clippy, tests, dependency/license, threat-model, and release reviews are complete.
 
 ## Release policy
 

@@ -81,7 +81,7 @@ impl MajikLicenseCliHandlers for DefaultCliHandlers {
                 "acceptanceMode": acceptance_mode,
                 "activationMode": activation_mode
             }),
-            "Draft claims passed structural validation. This does not issue or authorize a license.",
+            "Draft claims passed Phase 1 validation. This does not issue or authorize a license.",
         ))
     }
 

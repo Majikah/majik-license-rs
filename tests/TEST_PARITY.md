@@ -666,3 +666,34 @@ The public verifier supports validated model, V1 document, JSON value, and CBOR 
 These tests do **not** complete all TypeScript assertions in verifier suite 34, runtime suite 35, or activation integration suite 36. Remaining parity includes the full signature/envelope/finalization tampering matrix, all trust-provider outcomes and historical retired-key cases, exact expiry boundary and full validity matrix, all constraint branches and malformed contexts, revocation unknown/revoked/mismatch/provider-error and invalid-age matrices, critical evaluator unsupported/invalid/malformed-result cases, activation receipt error-code/first-time/pre-enrolled combinations, combined proof provider failures, and runtime dynamic-options/subject scoping/callback argument/error parity. Exact cross-language behavior and all locked Cargo gates still need local verification.
 
 Production host boundaries remain explicit: the application must provide independent issuer trust, revocation status retrieval, critical-extension semantics, activation receipt verification, device registry data, durable challenge state, and authenticated request context. The generic verifier rejects custom constraints rather than treating an unknown rule as allowed.
+
+
+## Cross-language CLI compatibility harness
+
+The typescript_compat integration target supplements, but does not replace, the 36-suite source-case migration inventory above. It is enabled by the Rust cli feature and ignored during ordinary test runs because it requires a separate TypeScript checkout with dependencies installed and dist/ built.
+
+The harness executes the actual TypeScript CLI through Node.js and the actual Rust mjklic binary. It does not mock either CLI and does not load either SDK into the other's runtime.
+
+Initial coverage:
+
+- compares complete JSON result envelopes for successful draft validation;
+- compares complete JSON result envelopes for structural inspection;
+- compares stable operation name, success state, error code, and exit status for unconfigured lifecycle/verifier operations;
+- verifies required CLI arguments fail with matching process exit codes;
+- confirms help and version commands exit successfully without comparing framework-specific help rendering or package-version strings;
+- serializes a shared V1 pending-document fixture independently through the TypeScript and Rust SDKs and requires byte-identical deterministic-CBOR output;
+- inspects TypeScript-produced bytes with both CLIs and Rust-produced bytes with both CLIs.
+
+Manual setup and execution instructions: tests/compat/README.md.
+
+Required environment:
+
+- MJKLIC_TYPESCRIPT_REPO: absolute path to the TypeScript repository after npm ci and npm run build;
+- MJKLIC_TYPESCRIPT_CLI: optional absolute path to the compiled CLI entrypoint; defaults to <repo>/dist/cli.js;
+- MJKLIC_NODE_BINARY: optional Node.js executable; defaults to node.
+
+Run:
+
+    cargo test --locked --features cli --test typescript_compat -- --ignored --nocapture
+
+Do not mark cross-language compatibility complete until this command has passed on the current TypeScript and Rust source revisions. Cryptographic signing, lifecycle operations with real host providers, verifier trust configuration, activation/revocation, and remaining source-suite assertions continue to require their own conformance tests.
