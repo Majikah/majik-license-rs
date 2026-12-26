@@ -78,7 +78,7 @@ impl<'license, 'service, 'dependencies> MajikLicenseRuntime<'license, 'service, 
         if validate_requirement(requirement).is_err() {
             return false;
         }
-        let effective = self.options_with_requirement_subject(requirement, per_call);
+        let effective = merge_options(&self.options, per_call);
         let result = self
             .verifier
             .verify_detailed(LicenseVerificationInput::License(self.license), &effective);
@@ -103,7 +103,7 @@ impl<'license, 'service, 'dependencies> MajikLicenseRuntime<'license, 'service, 
     ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         validate_requirement(requirement)
             .map_err(|error| Box::new(error) as Box<dyn std::error::Error + Send + Sync>)?;
-        let effective = self.options_with_requirement_subject(requirement, per_call);
+        let effective = merge_options(&self.options, per_call);
         let result = self
             .verifier
             .verify_detailed(LicenseVerificationInput::License(self.license), &effective);
@@ -156,15 +156,6 @@ impl<'license, 'service, 'dependencies> MajikLicenseRuntime<'license, 'service, 
     {
         self.assert_entitlement_with(requirement, per_call)?;
         Ok(operation())
-    }
-
-    fn options_with_requirement_subject(
-        &self,
-        requirement: &EntitlementRequirement,
-        per_call: &VerificationOptions,
-    ) -> VerificationOptions {
-        let effective = merge_options(&self.options, per_call);
-        effective
     }
 
     fn has_entitlement_after_verification(

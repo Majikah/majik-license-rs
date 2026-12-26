@@ -101,7 +101,7 @@ impl<'a> MajikLicenseVerifierV1Service<'a> {
                     &mut issues,
                     VerificationCheck::Structure,
                     "DOCUMENT_INVALID",
-                    message,
+                    &message,
                 );
                 checks.version = VerificationCheckStatus::Failed;
                 return finish(checks, issues, false, ActivationStatus::Invalid);
