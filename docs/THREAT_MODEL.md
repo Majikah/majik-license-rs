@@ -47,6 +47,8 @@ Assume arbitrary JSON, CBOR, MJKLIC files, receipts, proof bundles, provider req
 - Crate root forbids unsafe Rust.
 - JSON and CBOR keep independent bounded scanners and materialization budgets. The JSON scanner bounds encoded string length before decoding, using the maximum six-to-one expansion ratio of Unicode escapes.
 - `clone_bounded_json` now counts aggregate nodes and UTF-8 bytes, including object keys, even for caller-built in-memory JSON.
+- JSON-to-CBOR adapter conversion applies depth, node, per-string, and aggregate byte limits before constructing its second owned tree. The external CBOR adapter checks collection sizes before reserving output buffers.
+- Large string/byte and collection copies use `try_reserve`-based fallible allocation paths where the Rust standard containers expose them; allocation failure becomes a typed limit error.
 - CLI file input is bounded; outputs use exclusive creation and request Unix mode `0600`.
 - Provider paths must be absolute, canonical, regular files and executable on Unix. No shell is invoked.
 - Provider JSON is limited to 1 MiB, 4 KiB per string/key, depth 12, and 16,384 nodes.

@@ -710,6 +710,7 @@ The refactor centralizes implementation primitives only where their semantics ar
 
 - `tests/fuzz.rs`: deterministic malformed/truncated/mutated JSON and CBOR, no-panic, canonical re-encoding, JSON round-trip, and hard document-size ceiling tests.
 - `tests/unit/validation_guards.rs`: aggregate node and UTF-8 byte limits for in-memory JSON clones, including property names.
+- Internal `src/adapters/majik-signature/sdk_data.rs` tests: JSON-to-CBOR depth, node, string, aggregate byte, and unsafe-key bounds; adapter output collection prechecks and fallible copies.
 - `tests/cli/provider.rs`: provider string, nesting, and handler-count bounds.
 - `src/cli-core/provider.rs` unit tests: relative executable path rejection, bounded request/output, and child execution deadline.
 - Existing crypto-adapter, secret, issuer/recipient, activation, session/device-proof, and verifier/runtime suites remain the regression baseline for their trust boundaries. They still require execution against the exact PR commit. In-memory providers do not establish production multi-process atomicity.

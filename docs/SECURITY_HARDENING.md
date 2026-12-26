@@ -8,6 +8,8 @@ This records the consolidated hardening work in PR #17. Code presence is not evi
 - Strict JSON keeps duplicate-key detection, prototype-sensitive key rejection, safe-integer policy, bounded strings/depth/nodes, and strict trailing-data handling. Its scanner also bounds encoded string length before allocating a decoded string, using the maximum six-to-one expansion of JSON Unicode escapes.
 - Deterministic CBOR retains preflight checks for deterministic encodings, tags/indefinite items, map keys, duplicates, trailing bytes, and resource bounds.
 - Caller-built `serde_json::Value` trees are cloned under aggregate node and UTF-8 byte budgets, including key strings.
+- JSON-to-CBOR conversion now enforces depth, aggregate nodes, per-string and aggregate byte bounds before allocating the external tree. External CBOR collection sizes are checked before output-buffer reservations.
+- Large string/byte and collection copies use fallible reservations and return typed limit errors when reservations fail.
 - `tests/fuzz.rs` exercises truncated and bit-mutated CBOR, trailing items, deterministic random bytes/text, malformed JSON, duplicate/prototype keys, round trips, and protocol-size overflow.
 
 ### CLI and OS boundary
@@ -24,7 +26,7 @@ Existing regression suites cover exact signer/algorithm policies, envelope seal/
 | Area | Tests |
 |---|---|
 | JSON/CBOR parser attacks | `tests/fuzz.rs`, `tests/unit/strict_json_codec.rs`, `tests/unit/cbor_codec.rs` |
-| In-memory JSON bounds | `tests/unit/validation_guards.rs` |
+| In-memory JSON and JSON-to-CBOR adapter bounds | `tests/unit/validation_guards.rs`, internal `sdk_data.rs` security tests |
 | Provider input bounds | `tests/cli/provider.rs` |
 | Provider timeout/output/path | Unit tests in `src/cli-core/provider.rs` |
 | Secret wrappers | `tests/unit/secrets.rs` |

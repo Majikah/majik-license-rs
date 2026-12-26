@@ -41,6 +41,9 @@ This file is the live acceptance ledger for the Rust port. Do not mark an item c
 - [x] Check parser panic freedom, canonical CBOR re-encoding, and JSON round trips.
 - [x] Test protocol hard-ceiling rejection for oversized JSON and CBOR.
 - [x] Bound aggregate nodes and UTF-8 bytes when cloning already-materialized JSON, including property names.
+- [x] Bound JSON-to-CBOR conversion depth, nodes, per-string and aggregate bytes before building the intermediate tree.
+- [x] Bound external CBOR collection sizes before reserving output buffers; use fallible reservations for byte/string/collection copies.
+- [x] Preserve caller input-versus-limit error categories through lifecycle error conversion.
 - [x] Bound provider JSON to 1 MiB, 4 KiB strings/keys, depth 12, and 16,384 nodes.
 - [x] Require canonical absolute regular executable paths and Unix execute permission.
 - [x] Bound concurrent provider stdin/stdout and enforce a 30-second execution deadline.
